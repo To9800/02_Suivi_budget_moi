@@ -1,24 +1,3 @@
 {
-  "_note": "Réglages propres à chaque appli. Tout le reste vient de l'appli de Théo (dossier racine de ce dépôt), qui sert de modèle. « jd_defaut » : périodes de jours avec dépenses non saisies proposées au départ (le voyage du 7 au 15 novembre 2026 : Clément et Devlin en étaient). « jd_retires » : périodes à retirer une seule fois de la préférence déjà enregistrée (vide ; le retrait fait par erreur chez Clément en 9.33 est annulé en 9.34 : jdMig 1 → 2, voyage remis).",
-  "devlin": {
-    "depot": "06_Suivi_budget_Devlin",
-    "titre": "Budget · Devlin",
-    "nom_appli": "Jauge · Devlin",
-    "nom_court": "Jauge Devlin",
-    "lien_script": "https://script.google.com/macros/s/AKfycbyq1DoL_nP5dOMlHvWdxubnv2gW63MWgHeZ3wo_ZYZuXotnNHjrIjnXrTmSt5BQYAv90Q/exec",
-    "prefixe_stockage": "jauge-devlin.",
-    "prefixe_cache": "jauge-devlin-v",
-    "jd_defaut": [
-      [
-        "2026-11-07",
-        "2026-11-15"
-      ]
-    ],
-    "jd_retires": [],
-    "nom_script": "du budget de Devlin",
-    "id_fichier": "1TFXRVMLuVv_NauUH7VyJ4Pgd-Us5JuD3_3lzN_ojfvQ",
-    "commentaire_fichier": "fichier budget de Devlin",
-    "script_id": "1A9SuNl_I6zYsdN8Xm0ZEWaMthxEqdFjAo5G4fQa_WBNj0v_G5fCVE51U",
-    "deploiement": "AKfycbyq1DoL_nP5dOMlHvWdxubnv2gW63MWgHeZ3wo_ZYZuXotnNHjrIjnXrTmSt5BQYAv90Q"
-  }
+  "_note": "Réglages des copies personnelles. Depuis le 30/11/2026, plus aucune : Clément (25/11) et Devlin (29/11) utilisent l'appli commune (commun/commun.json, dépôt Mon_Budget). Garder ce fichier pour une éventuelle future copie."
 }
