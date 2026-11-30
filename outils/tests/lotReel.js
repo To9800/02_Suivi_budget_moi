@@ -45,6 +45,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const clic = n => { const b = document.querySelector(`#sheetIn [data-act="cat"][data-cat="${n}"]`); if (b) b.click(); else { S.form.cat = n; majReelBox(); } };
     clic('Streaming'); r.push(!!document.querySelector('.reelsai')); clic('Courses'); r.push(!!document.querySelector('.reelsai')); return r; });
   ok('G_categorieDirecte', JSON.stringify(g) === '[false,true,false]', g);
+  // H (9.61) : ÉPARGNE « compter pour décembre » le 27/11 : rangé en décembre avec la vraie date, novembre ne bouge pas, modifiable
+  const h = await p.evaluate(() => { const ep11 = calc(2026, 11).ep, ep12 = calc(2026, 12).ep; ouvrirSaisie(null); S.form.type = 'Épargne'; S.form.sens = 'verser'; S.form.cat = 'Livret A'; rendreForm();
+    const r = { bouton: /Compter pour décembre/.test(document.querySelector('#sheetIn').innerText) }; document.querySelector('[data-act="mois-suiv"]').click(); S.form.montant = '200'; S.form.lib = 'LDDS'; S._saveT = 0; enregistrer();
+    const e = S.journal[S.journal.length - 1]; memo = new Map(); r.e = [e.mois, e.y, e.m, e.date]; r.nov = Math.round((calc(2026, 11).ep - ep11) * 100) / 100; r.dec = Math.round((calc(2026, 12).ep - ep12) * 100) / 100; r.vue = [S.y, S.m];
+    ouvrirSaisie(e); r.edit = [S.form.mode, estPrevu(S.form)]; return r; });
+  ok('H_moisSuivant', h.bouton && JSON.stringify(h.e) === '["Décembre 2026",2026,12,"2026-11-27"]' && h.nov === 0 && h.dec === 200 && JSON.stringify(h.vue) === '[2026,11]' && h.edit[0] === 'edit' && h.edit[1] === false, h);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
