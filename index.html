@@ -291,6 +291,7 @@ body.discret .pbh b{filter:blur(7px)}
 .cit{position:relative}.nbadge{position:absolute;top:-7px;left:50%;transform:translateX(-50%);font-style:normal;font-family:var(--mono);font-size:8.5px;font-weight:700;letter-spacing:1px;background:var(--bad);color:#fff;border-radius:6px;padding:1px 5px;animation:nb 1.8s ease-in-out infinite;z-index:1}
 @keyframes nb{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.1)}}
 .nouv{color:var(--badInk);font-weight:700}
+.pnouv{display:flex!important;width:100%;align-items:center;gap:8px;text-align:left;margin:0 0 10px;font-size:13px}.pnouv span{flex:1}.pnouv>b{color:var(--accent,var(--ink));font-size:12px}
 .cit.proche{border-style:dashed;border-color:var(--ink2);opacity:.75;animation:glow 2.4s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 0 0 transparent}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 35%,transparent)}}
 .cit:active{transform:scale(.96)}.cit.on .cprev{animation:pop2 .35s ease-out}@keyframes pop2{from{transform:scale(.85)}to{transform:none}}
@@ -778,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.61';
+const VERSION = '9.62';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2023,7 +2024,7 @@ function vueAccueil() {
   const ps = solde && sc != null && b.st === 'cours' ? partageSolde(sc) : null;
   const val = ps ? ps.banque : solde ? sc : b.restant;
   let h = carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
-  if (b.st === 'cours') h += banniereEv();
+  if (b.st === 'cours') h += banniereEv() + pastilleNouv();
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
     <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › MON SOLDE' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
@@ -4872,7 +4873,7 @@ function calcResume(k) {
   const L = depCourantes(a, b), dep = L.reduce((t, e) => t + e.montant, 0);
   let t4 = 0; for (let w = 1; w <= 4; w++) { const d0 = new Date(l); d0.setDate(d0.getDate() - 7 * w); const d1 = new Date(d0); d1.setDate(d1.getDate() + 6); t4 += depCourantes(isoJ(d0), isoJ(d1)).reduce((t, e) => t + e.montant, 0); }
   const par = {}; L.forEach(e => par[e.cat] = (par[e.cat] || 0) + e.montant);
-  const top = Object.entries(par).sort((x, y) => y[1] - x[1]).slice(0, 3), gros = L.slice().sort((x, y) => y.montant - x.montant)[0] || null;
+  const top = Object.entries(par).sort((x, y) => y[1] - x[1]).slice(0, 3), gros = L.filter(e => !exclusSerie(e.date).includes(e.cat)).sort((x, y) => y.montant - x.montant)[0] || null; // (9.62) sans les essentiels (courses, cantine… cochés dans « Ne cassent pas les séries »)
   const exS = exclusSerie(), jd = new Set(L.filter(e => casseSerie(e.cat, exS, e.lib)).map(e => e.date)); let sans = 0, vus = 0; const lim = auj();
   for (let i = 0; i < 7; i++) { const d = new Date(l); d.setDate(d.getDate() + i); const s = isoJ(d); if (s > lim) break; vus++; if (!jd.has(s)) sans++; }
   const W = semaines()[k], defi = W ? { cat: W.cat, montant: W.montant, dep: depSemaine(W.cat, l) } : null;
@@ -5158,6 +5159,11 @@ function blocMascotte() {
   return `<button class="masc" data-act="masc" aria-label="Ma tirelire"><span>${M.s[1]}</span><small>${e0(M.ep)}</small></button>`;
 }
 // --- Collection (tous types) ---
+// (9.62) Accueil : pastille « ✨ N nouveautés dans ta collection » tant qu'elles n'ont pas été vues ; un toucher → Stats › Progrès › Style
+function nouvCollection() { if (!on('jeu')) return []; const e = etatJeu(), vus = LS.get('cosmVus', null); if (!vus) return [];
+  const ann = LS.get('cosmAnn', []); return tousCosm().filter(o => o.niv > 1 && debloque(o, e.niv) && !vus.includes(o.t + ':' + o.id) && !ann.includes(o.t + ':' + o.id)); }
+function pastilleNouv() { let N = []; try { N = nouvCollection(); } catch (x) {} if (!N.length) return '';
+  return `<button class="note pnouv" data-act="nouv-go" data-t="${N[0].t}">✨ <span><b>${N.length} nouveauté${N.length > 1 ? 's' : ''}</b> dans ta collection</span><b>VOIR ›</b></button>`; }
 function blocCollection(e) {
   const T = S.collT || 'skin', L = tousCosm(), types = TYPES_COSM.filter(([t]) => t === 'titre' || L.some(o => o.t === t));
   const vus = LS.get('cosmVus', null), nouveaux = L.filter(o => o.niv > 1 && debloque(o, e.niv) && vus && !vus.includes(o.t + ':' + o.id));
@@ -5243,7 +5249,7 @@ function bilanMois(y, m) {
   const cats0 = {}; Object.keys(c.par).forEach(n => { if (estCourante(n)) cats0[n] = c.par[n].j + c.par[n].e; });
   const top = Object.entries(cats0).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const lignes = S.journal.filter(e => !e.deleted && e.y === y && e.m === m && e.montant > 0 && estCourante(e.cat));
-  const gros = lignes.sort((a, b) => b.montant - a.montant)[0];
+  const gros = lignes.filter(e => !exclusSerie(e.date).includes(e.cat)).sort((a, b) => b.montant - a.montant)[0]; // (9.62) sans les essentiels
   let moy = 0, n = 0; for (let i = 1; i <= 6; i++) { let yy = y, mm = m - i; while (mm < 1) { mm += 12; yy--; } if (moisActif(yy, mm)) { moy += calc(yy, mm).vr; n++; } } moy = n ? moy / n : 0;
   const jeu = ymNum(y, m) >= ymNum(JEU_DEBUT.y, JEU_DEBUT.m);
   const jours = jeu ? joursJeu().filter(j => j[0].startsWith(y + '-' + String(m).padStart(2, '0')) && j[1]).length : null;
@@ -5437,7 +5443,7 @@ function statsMois(y, m) {
 /* ================= VERROU ================= */
 const URL_OK = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
 function oublierCompte() {
-  ['key', 'api', 'cache', 'queue', 'rejets', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
+  ['key', 'api', 'cache', 'queue', 'rejets', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
   Object.assign(S, { key: '', api: '', data: null, journal: [], queue: [], lastBig: null, lastFrac: 0, mode: 'fichier' });
 }
 // Écran de connexion : chacun branche SON script et SA clé. Rien n'est stocké ailleurs que sur ce téléphone.
@@ -5974,6 +5980,7 @@ document.addEventListener('click', ev => {
     case 'res-ban': LS.set('resumeVu', el.dataset.k); rendre(true); S.form = { mode: 'resume', k: el.dataset.k }; rendreForm(); ouvrirSheet(); break;
     case 'res-open': S.form = { mode: 'resume', k: el.dataset.k }; rendreForm(); ouvrirSheet(); break;
     case 'colt': S.collT = el.dataset.t; rendre(true); break;
+    case 'nouv-go': { const N = nouvCollection(); LS.set('cosmAnn', LS.get('cosmAnn', []).concat(N.map(o => o.t + ':' + o.id)).slice(-300)); S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'style'; LS.set('progT', 'style'); S.collT = el.dataset.t; rendre(); scrollTo(0, 0); break; }
     case 'colt-go': S.collT = el.dataset.t; S.progT = 'style'; LS.set('progT', 'style'); rendre(true); scrollTo(0, 0); break;
     case 'cosm': { finEssaiUI(); const t = el.dataset.t, id = el.dataset.id; LS.set(cleCos(t), id); const v0 = LS.get('cosmVus', []); if (!v0.includes(t + ':' + id)) LS.set('cosmVus', v0.concat(t + ':' + id)); appliquerCosmetiques(); if (t === 'fete') celebrer(); if (t === 'son') sonCaisse(); rendre(true); break; }
     case 'titre': LS.set('cos_titre', el.dataset.t); rendre(true); break;

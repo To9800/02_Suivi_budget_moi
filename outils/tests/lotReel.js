@@ -51,6 +51,13 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const e = S.journal[S.journal.length - 1]; memo = new Map(); r.e = [e.mois, e.y, e.m, e.date]; r.nov = Math.round((calc(2026, 11).ep - ep11) * 100) / 100; r.dec = Math.round((calc(2026, 12).ep - ep12) * 100) / 100; r.vue = [S.y, S.m];
     ouvrirSaisie(e); r.edit = [S.form.mode, estPrevu(S.form)]; return r; });
   ok('H_moisSuivant', h.bouton && JSON.stringify(h.e) === '["Décembre 2026",2026,12,"2026-11-27"]' && h.nov === 0 && h.dec === 200 && JSON.stringify(h.vue) === '[2026,11]' && h.edit[0] === 'edit' && h.edit[1] === false, h);
+  // I (9.61, relecture) : le 31/12, « compter pour janvier » range en Janvier 2027 (changement d'année), daté du 31/12
+  const P2 = await B.page(b, '2026-12-31T18:00:00', B.journal('2026-12-01', '2026-12-31', () => false), {}, {}, ech);
+  const i = await P2.p.evaluate(() => { ouvrirSaisie(null); S.form.type = 'Épargne'; S.form.sens = 'verser'; S.form.cat = 'Livret A'; rendreForm();
+    const r = { bouton: /Compter pour janvier/.test(document.querySelector('#sheetIn').innerText) }; const bt = document.querySelector('[data-act="mois-suiv"]'); if (bt) bt.click(); S.form.montant = '50'; S.form.lib = 'Test'; S._saveT = 0; enregistrer();
+    const e = S.journal[S.journal.length - 1]; r.e = [e.mois, e.y, e.m, e.date]; return r; });
+  ok('I_finAnnee', i.bouton && JSON.stringify(i.e) === '["Janvier 2027",2027,1,"2026-12-31"]', i);
+  errs.push(...P2.errs);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
