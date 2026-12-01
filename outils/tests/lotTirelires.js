@@ -128,6 +128,14 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     let fete = 0; const C0 = window.celebrer; window.celebrer = () => fete++; LS.set('tirPal', { rythme: 3 }); setPref('tirelires', getPref('tirelires').map(x => x.n === 'Rythme' ? Object.assign({}, x, { o: 1 }) : x)); suiviTirelires(); await new Promise(z => setTimeout(z, 1400)); window.celebrer = C0; r.fete = fete;
     setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Rythme')); return r; });
   ok('O_animationsUtiles', oo.avance === -490.32 && oo.txt && oo.marques && oo.rejoue && oo.baisse && oo.carte && oo.carte.some(x => x[0] === 'Rythme' && x[1] === 300 && !x[2]) && oo.html && JSON.stringify(oo.fait) === '[[300,true]]' && oo.fete >= 1, oo);
+  // P (9.65) : fiche d'une ligne d'épargne prévue → « POUR UN PROJET » (Japon coché, Aucun l'enlève, Japon le remet) ; détail de la tirelire : « ↻ +25 € chaque mois, le 2 »
+  const pp = await p.evaluate(() => { try { fermer(); } catch (x) {} const x = S.data.echeancier.find(e => e.lib === 'Virement · Japon'); ouvrirEch(x, false); const r = {};
+    const t = () => document.querySelector('#sheetIn').innerText, on = n => !!document.querySelector(`#sheetIn [data-act="tir-pick"][data-n="${n}"].on`);
+    r.chips = /POUR UN PROJET/.test(t()) && on('Japon'); document.querySelector('#sheetIn [data-act="tir-pick"][data-n=""]').click(); r.aucun = S.form.lib;
+    document.querySelector('#sheetIn [data-act="tir-pick"][data-n="Japon"]').click(); r.japon = S.form.lib; fermer();
+    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); r.auto = /↻ \+25,00\s€ chaque mois, le 2/.test(t()); r.txt = (t().match(/↻[^\n]*/) || [""])[0]; r.lien = !!document.querySelector('#sheetIn [data-act="ech"]'); fermer();
+    S.form = null; ouvrirEch(S.data.echeancier.find(e => e.cat !== 'Livret A') || null, false); r.pasEpargne = !/POUR UN PROJET/.test(t()); fermer(); return r; });
+  ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
