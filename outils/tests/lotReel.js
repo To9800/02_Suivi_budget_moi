@@ -58,6 +58,17 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const e = S.journal[S.journal.length - 1]; r.e = [e.mois, e.y, e.m, e.date]; return r; });
   ok('I_finAnnee', i.bouton && JSON.stringify(i.e) === '["Janvier 2027",2027,1,"2026-12-31"]', i);
   errs.push(...P2.errs);
+  // J (9.63) : plusieurs lignes de l'Échéancier dans la même catégorie ce mois-là (ex. Spliit 42,70 et Clément 39) → chacune ses propres écarts
+  const ech2 = [ech[1]].concat([{ ligne: 7, lib: 'Remboursements Spliit', cat: 'Salaire', montant: 42.7, freq: 'Mensuel', jour: 5, f: 1, g: 12, h: null, i: null, pause: false },
+    { ligne: 8, lib: 'Équilibrage Clément', cat: 'Salaire', montant: 39, freq: 'Mensuel', jour: 2, f: 1, g: 12, h: null, i: null, pause: false },
+    { ligne: 9, lib: 'Équilibrage Clément bis', cat: 'Sorties', montant: 10, freq: 'Mensuel', jour: 2, f: 1, g: 12, h: null, i: null, pause: false }]);
+  const P3 = await B.page(b, '2026-11-27T13:30:00', B.journal('2026-11-01', '2026-11-27', () => false), {}, {}, ech2);
+  const j = await P3.p.evaluate(() => { const r = [], note = (lib, v) => { ouvrirSaisie(null); S.form.type = 'Revenu'; S.form.cat = 'Salaire'; rendreForm();
+      const i = [...document.querySelectorAll('.reelsai')].find(z => (S.data.echeancier.find(o => String(o.id) === z.dataset.id) || {}).lib === lib); i.value = v; i.closest('div').querySelector('[data-act="reel-saisie"]').click();
+      const t = l => Math.round(S.journal.filter(e => e.m === 11 && e.cat === 'Salaire' && e.lib.startsWith('Écart ' + l + ' ')).reduce((a, e) => a + e.montant, 0) * 100) / 100; r.push([t('Remboursements Spliit'), t('Équilibrage Clément')]); try { fermer(); } catch (x) {} };
+    note('Remboursements Spliit', '39,16'); note('Équilibrage Clément', '45'); note('Remboursements Spliit', '39,16'); note('Équilibrage Clément', '39'); return r; });
+  ok('J_ecartsParLigne', JSON.stringify(j) === '[[-3.54,0],[-3.54,6],[-3.54,6],[-3.54,0]]', j);
+  errs.push(...P3.errs);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');

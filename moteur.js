@@ -150,12 +150,14 @@
     const sel = lignes.filter(x => x.L[0] === mcur || x.L[0] === mprev), cle = x => x.L[0] + '|' + x.L[1] + '|' + x.L[2] + '|' + x.L[3], nb = {};
     sel.forEach(x => { nb[cle(x)] = (nb[cle(x)] || 0) + 1; });
     sel.filter(x => nb[cle(x)] > 1).forEach(x => res.push(['Doublon possible', 'Journal, ligne ' + x.r]));
-    // Déjà dans l'Échéancier ? (colonne L : même catégorie, même mois de l'année, montant à 10 % près ; libellé finissant par ✓ ignoré)
+    // Déjà dans l'Échéancier ? (colonne L : même catégorie, même mois de l'année, montant identique, ou à 10 % près avec le même 1er mot du libellé ; libellé finissant par ✓ ignoré)
     lignes.forEach(x => {
       const p = String(x.L[0]).split(' '), mo = MOIS.indexOf(p[0]) + 1, an = +p[1];
       if (an !== Y || mo < 1 || /✓\s*$/.test(String(x.L[1] || ''))) return;
       const d = typeof x.L[3] === 'number' ? x.L[3] : 0;
-      if (E.some(e => e.L[1] === x.L[2] && (() => { const a = montantEch(e.L, Y, mo, debut); return a > 0 && Math.abs(d - a) <= 0.1 * a; })())) res.push(["Déjà dans l'Échéancier ?", 'Journal, ligne ' + x.r]);
+      // (9.63) à 10 % près seulement si le 1er mot du libellé est le même (« Netflix » / « Netflix (Spliit) ») ; montant identique : toujours
+      const mot = v => (String(v || '').toLowerCase().match(/[a-z0-9à-ÿ]+/) || [''])[0], mj = mot(x.L[1]) || '#';
+      if (E.some(e => e.L[1] === x.L[2] && (() => { const a = montantEch(e.L, Y, mo, debut); return a > 0 && (Math.abs(d - a) < 0.005 || (Math.abs(d - a) <= 0.1 * a && mj === (mot(e.L[0]) || '§'))); })())) res.push(["Déjà dans l'Échéancier ?", 'Journal, ligne ' + x.r]);
     });
     // Échéancier
     E.forEach(e => { const [a, , , d, , f, g, h, i] = e.L; if (a === '') return; const R = 'Échéancier, ligne ' + e.r;

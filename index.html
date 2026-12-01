@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.62';
+const VERSION = '9.63';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2917,7 +2917,12 @@ function rendreEch() {
   lierChamps(); majEchApercu(); majReel();
 }
 // (9.57) Écarts déjà notés ce mois-là pour cette catégorie (lignes « Écart … ») : noter deux fois le même montant réel ne double rien.
-function dejaEcart(x, y, m) { return Math.round(S.journal.filter(e => !e.deleted && e.y === y && e.m === m && e.cat === x.cat && /^[ée]carts?\b/i.test(String(e.lib || '').trim())).reduce((t, e) => t + (+e.montant || 0), 0) * 100) / 100; }
+// (9.63) Écarts déjà notés ce mois-là pour CETTE ligne de l'Échéancier. Une seule ligne dans la catégorie ce mois-là : tous les « Écart … » de la catégorie
+// (même écrits à la main). Plusieurs lignes (ex. Autres revenus : remboursements Spliit + équilibrage Clément) : seulement « Écart <libellé de la ligne> … ».
+function dejaEcart(x, y, m) {
+  const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const plusieurs = ((S.data && S.data.echeancier) || []).filter(o => o.cat === x.cat && echMontant(o, y, m)).length > 1, debut = norm('Écart ' + x.lib);
+  return Math.round(S.journal.filter(e => !e.deleted && e.y === y && e.m === m && e.cat === x.cat && /^[ée]carts?\b/i.test(String(e.lib || '').trim()) && (!plusieurs || (norm(e.lib) + ' ').startsWith(debut + ' '))).reduce((t, e) => t + (+e.montant || 0), 0) * 100) / 100; }
 const txtDeja = v => Math.abs(v) < 0.005 ? '' : ` (déjà noté ce mois-ci : ${v > 0 ? '+' : '−'}${e2(Math.abs(v))} €)`;
 function majReel() {
   const z = $('#reelh'), f = S.form; if (!z) return;
