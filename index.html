@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.63';
+const VERSION = '9.64';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -796,6 +796,10 @@ const API_UID = '5.14';
 // ou si ce téléphone est déjà passé en mode téléphone.
 const REEL_DEFAUT = true; // (9.63) « Montant réel » (écarts sur l'Échéancier) actif par défaut ? Théo : oui ; appli commune : non (Réglages › Mon budget)
 const reelOn = () => !!LS.get('reelOn', REEL_DEFAUT);
+// (9.64) Rappel « montant réel » : le lendemain du jour prévu, l'accueil demande le vrai montant (lignes choisies dans leur fiche, Prévu › 🔔).
+const RAPPELS_DEFAUT = ['Remboursements Spliit']; // début de libellé des lignes rappelées par défaut (Théo seulement ; appli commune : aucune)
+const rapReel = () => { const l = LS.get('rapReel', null); return Array.isArray(l) ? l : RAPPELS_DEFAUT; };
+const aRappel = x => !!x && rapReel().some(d => String(x.lib || '').toLowerCase().startsWith(String(d).toLowerCase()));
 const LIVRETS_LIES = true; // (9.48) Théo seulement : boutons Livret A / LDDS / LEP dans ÉPARGNE ; son fichier Portefeuille & Épargne recopie ces lignes (copies : false)
 // Livret réglementé reconnu au début du libellé (sans tenir compte des majuscules/accents) : « Livret A », « LDDS », « LEP ».
 // Même règle que le script du fichier Portefeuille & Épargne de Théo : ne pas la changer sans changer l'autre.
@@ -2027,7 +2031,7 @@ function vueAccueil() {
   const ps = solde && sc != null && b.st === 'cours' ? partageSolde(sc) : null;
   const val = ps ? ps.banque : solde ? sc : b.restant;
   let h = carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
-  if (b.st === 'cours') h += banniereEv() + pastilleNouv();
+  if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
     <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › MON SOLDE' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
@@ -2890,6 +2894,7 @@ function rendreEch() {
     const nomM = MOIS[f.ctx.m - 1].toUpperCase(), fut = statut(f.ctx.y, f.ctx.m) === 'futur';
     extra += `<div class="grp" style="margin-top:20px">MONTANT RÉEL EN ${nomM} ${f.ctx.y}${fut ? ' (CONNU À L\'AVANCE)' : ''}</div>`
       + `<div style="display:flex;gap:8px;align-items:center"><input class="libin" data-f="reel" inputmode="decimal" placeholder="Prévu : ${e2(x.montant)} €" value="${esc(f.reel)}" style="margin:6px 0"><button class="chip" data-act="ech-reel" style="height:42px;white-space:nowrap">OK</button></div><div class="hint" id="reelh" style="text-align:left;margin:0"></div><div class="note" style="margin-top:4px">Ce mois-ci seulement : les autres mois gardent le montant habituel.</div>`;
+    extra += `<button class="chip ${aRappel(x) ? 'on' : ''}" data-act="rap-reel" style="margin:2px 0 4px">🔔 ${aRappel(x) ? 'Rappel le ' + Math.min(31, (x.jour || 1) + 1) + ' de chaque mois ✓' : 'Me le rappeler chaque mois'}</button>`; // (9.64)
     reelHaut = extra; extra = '';
   }
   if (x && mens && !echTermine(x)) {
@@ -3018,6 +3023,12 @@ function avPayerDirect(id) { const a = trouverAv(id); if (!a) return; S.form = {
 function aConfirmer() {
   const A = auj(); return ((S.data && S.data.avenir) || []).filter(a => !a.fait && !a.deleted && a.y && (ymNum(a.y, a.m) < nowYM() || (ymNum(a.y, a.m) === nowYM() && (a.jour ? a.y + '-' + pad2(a.m) + '-' + pad2(a.jour) <= A : false))))
     .sort((a, b) => ymNum(a.y, a.m) - ymNum(b.y, b.m) || (a.jour || 0) - (b.jour || 0));
+}
+function blocRappelReel() {
+  if (!reelOn()) return ''; const y = now.getFullYear(), m = now.getMonth() + 1, j = now.getDate(), vus = LS.get('rapReelVu', []);
+  return ((S.data && S.data.echeancier) || []).filter(x => aRappel(x) && echMontant(x, y, m) && j > Math.min(x.jour || 1, dim(y, m)) && !vus.includes(nowYM() + '|' + x.id) && Math.abs(dejaEcart(x, y, m)) < 0.005)
+    .map(x => `<div class="note rapreel" style="display:block;margin:0 0 10px">🔔 <b>${esc(x.lib)}</b> : prévu <b>${e2(echMontant(x, y, m))} €</b> le ${x.jour || 1}. Combien as-tu vraiment ${(catMap()[x.cat] || {}).type === 'Revenu' ? 'reçu' : 'payé'} ?
+      <div style="display:flex;gap:6px;margin-top:8px"><button class="chip" data-act="rapreel-go" data-id="${esc(x.id)}">Noter le montant ›</button><button class="chip" data-act="rapreel-ok" data-id="${esc(x.id)}">Pareil que prévu ✓</button></div></div>`).join('');
 }
 function blocAConfirmer() {
   const L = aConfirmer(); if (!L.length) return '';
@@ -5454,7 +5465,7 @@ function statsMois(y, m) {
 /* ================= VERROU ================= */
 const URL_OK = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
 function oublierCompte() {
-  ['key', 'api', 'cache', 'queue', 'rejets', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
+  ['key', 'api', 'cache', 'queue', 'rejets', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
   Object.assign(S, { key: '', api: '', data: null, journal: [], queue: [], lastBig: null, lastFrac: 0, mode: 'fichier' });
 }
 // Écran de connexion : chacun branche SON script et SA clé. Rien n'est stocké ailleurs que sur ce téléphone.
@@ -6146,6 +6157,10 @@ document.addEventListener('click', ev => {
     case 'ordreBud': LS.set('ordreBud', el.dataset.t); rendreReglages(); rendre(true); break;
     case 'seuil': LS.set('seuil', +el.dataset.t); rendreReglages(); rendre(true); break;
     case 'discret': LS.set('discret', !LS.get('discret', false)); if (S.form && S.form.mode === 'reglages') rendreReglages(); rendre(true); break;
+    case 'rap-reel': { const x = trouverEch(S.form.id); if (!x) break; const l = rapReel().slice(), deb = String(x.lib).toLowerCase(); const k = l.findIndex(d => deb.startsWith(String(d).toLowerCase()));
+      if (k >= 0) l.splice(k, 1); else l.push(x.lib); LS.set('rapReel', l); rendreForm(); toast(k >= 0 ? 'Rappel retiré' : 'Rappel ajouté : le ' + Math.min(31, (x.jour || 1) + 1) + ' de chaque mois'); break; }
+    case 'rapreel-go': { const x = trouverEch(el.dataset.id); if (x) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; ouvrirEch(x, true); } break; }
+    case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(nowYM() + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
     case 'aides': LS.set('aidesOff', !LS.get('aidesOff', false)); rendreReglages(); rendre(true); break;
     case 'regaff': LS.set('regAff', !LS.get('regAff', false)); rendreReglages(); break;

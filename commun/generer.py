@@ -34,6 +34,7 @@ def fabriquer(p):
     html = remplacer(html, r"const API_DEFAUT = '[^']*';", f"const API_DEFAUT = '{p['lien_script']}';", regex=True)
     html = remplacer(html, "'jauge.' + k", f"'{p['prefixe_stockage']}' + k", n=4)
     html = remplacer(html, 'const REEL_DEFAUT = true;', f'const REEL_DEFAUT = {"true" if p.get("montant_reel", False) else "false"};')   # (9.63) montant réel : désactivé par défaut hors Théo
+    html = remplacer(html, "const RAPPELS_DEFAUT = ['Remboursements Spliit'];", 'const RAPPELS_DEFAUT = [];')   # (9.64) rappels par défaut : Théo seulement
     html = remplacer(html, 'const LIVRETS_LIES = true;', f'const LIVRETS_LIES = {"true" if p.get("livrets_lies", False) else "false"};')   # lien livrets → Portefeuille : Théo seulement
     html = remplacer(html, r'const HEURES_SEMAINE_DEFAUT = [0-9.]+;', f'const HEURES_SEMAINE_DEFAUT = {p.get("heures_semaine", 35)};', regex=True)
     jd = '[' + ', '.join(f"['{a}', '{b}']" for a, b in p['jd_defaut']) + ']'   # jours avec dépenses non saisies (voyage)

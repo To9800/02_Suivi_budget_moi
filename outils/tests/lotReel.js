@@ -80,6 +80,21 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
       const x = S.data.echeancier.find(o => o.cat === 'Streaming'); S.form = { mode: 'ech', id: x.id, ctx: { y: 2026, m: 11 }, lib: x.lib, montant: x.montant, cat: x.cat, freq: 'Mensuel', jour: 14, f: 1, g: 12, all: false, nm: 12, ny: 2026 }; try { rendreForm(); } catch (e) { return [a, 'err ' + e.message]; } const b = /MONTANT RÉEL/.test(document.querySelector('#sheetIn').innerText); fermer(); return [a, b]; };
     LS.set('reelOn', false); const off = vu(); LS.set('reelOn', true); const on2 = vu(); return [off, on2, REEL_DEFAUT]; });
   ok('L_interrupteur', JSON.stringify(l) === '[[false,false],[true,true],true]', l);
+  // M (9.64) : rappel le lendemain du jour prévu (ligne « Remb… » le 5 → carte dès le 6), « Noter » ouvre la fiche, disparaît après l'écart ; « Pareil ✓ » masque pour le mois
+  const ech3 = [{ ligne: 5, lib: 'Remboursements test', cat: 'Salaire', montant: 40, freq: 'Mensuel', jour: 5, f: 1, g: 12, h: null, i: null, pause: false }];
+  const r5 = await B.page(b, '2026-12-05T20:00:00', B.journal('2026-12-01', '2026-12-05', () => false), {}, {}, ech3);
+  const m5 = await r5.p.evaluate(() => { LS.set('rapReel', ['Remboursements']); S.tab = 'home'; rendre(true); return !!document.querySelector('.rapreel'); });
+  const P6 = await B.page(b, '2026-12-06T09:00:00', B.journal('2026-12-01', '2026-12-05', () => false), {}, {}, ech3);
+  const m6 = await P6.p.evaluate(() => { LS.set('rapReel', ['Remboursements']); S.tab = 'home'; rendre(true); const r = [!!document.querySelector('.rapreel'), /prévu 40,00 € le 5/.test((document.querySelector('.rapreel') || {}).innerText || '')];
+    window.scrollTo(0, 0); return r; });
+  if (SHOTS) for (const th of ['light', 'dark']) { await P6.p.evaluate(t => { document.documentElement.dataset.theme = t; }, th); await P6.p.screenshot({ path: path.join(SHOTS, 'rappel-' + th + '.png') }); }
+  m6.push(...await P6.p.evaluate(() => { const r = []; document.querySelector('[data-act="rapreel-go"]').click(); r.push(S.form && S.form.mode, /MONTANT RÉEL/.test(document.querySelector('#sheetIn').innerText), /Rappel le 6/.test(document.querySelector('#sheetIn').innerText));
+    S.form.reel = '36'; ecartReel(); rendre(true); r.push(!!document.querySelector('.rapreel')); return r; }));
+  const P7 = await B.page(b, '2026-12-07T09:00:00', B.journal('2026-12-01', '2026-12-05', () => false), {}, {}, ech3);
+  const m7 = await P7.p.evaluate(() => { LS.set('rapReel', ['Remboursements']); S.tab = 'home'; rendre(true); const a = !!document.querySelector('.rapreel'); document.querySelector('[data-act="rapreel-ok"]').click(); const bb = !!document.querySelector('.rapreel');
+    LS.set('reelOn', false); LS.del('rapReelVu'); rendre(true); return [a, bb, !!document.querySelector('.rapreel')]; });
+  ok('M_rappel', m5 === false && JSON.stringify(m6) === '[true,true,"ech",true,true,false]' && JSON.stringify(m7) === '[true,false,false]', { m5, m6, m7 });
+  errs.push(...r5.errs, ...P6.errs, ...P7.errs);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
