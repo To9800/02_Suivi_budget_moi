@@ -145,6 +145,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const pg = document.querySelector('#sheetIn [data-act="tir-prog"]'); r.lien = !!pg; pg.click(); r.prog = [S.form.mode, S.form.lib, (catMap()[S.form.cat] || {}).type, S.retourTir]; fermer(); fermer();
     setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Vélo')); return r; });
   ok('Q_retours', qq.mois && qq.infoRetour && qq.retour && qq.lien && JSON.stringify(qq.prog) === '["ech","Virement · Vélo","Épargne","Vélo"]', qq);
+  // R (9.66) : fiche d'épargne prévue sans aucune tirelire → « Créer une tirelire » ; créée → retour à la fiche, tirelire choisie
+  const rr = await p.evaluate(() => { const T0 = getPref('tirelires'); setPref('tirelires', []); const x = S.data.echeancier.find(e => e.lib === 'Virement · Japon'); ouvrirEch(x, false); S.form.lib = 'Ldds';
+    rendreForm(); const r = { lien: !!document.querySelector('#sheetIn [data-act="tir-new-saisie"]'), chips: !!document.querySelector('#sheetIn [data-act="tir-pick"]') };
+    document.querySelector('#sheetIn [data-act="tir-new-saisie"]').click(); S.form.n = 'Moto'; document.querySelector('#sheetIn [data-act="tir-ok"]').click(); r.apres = [S.form.mode, S.form.lib]; fermer(); setPref('tirelires', T0); return r; });
+  ok('R_creerDepuisPrevu', rr.lien && !rr.chips && JSON.stringify(rr.apres) === '["ech","Ldds · Moto"]', rr);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));

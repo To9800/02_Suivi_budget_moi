@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.65';
+const VERSION = '9.66';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2911,8 +2911,8 @@ function rendreEch() {
     <div class="grp" style="margin-top:${reelHaut ? 20 : 4}px">${x ? 'MONTANT HABITUEL · CHANGE TOUS LES MOIS' : 'MONTANT'}</div>
     <input class="libin" data-f="montant" inputmode="decimal" placeholder="Montant en €" value="${esc(f.montant)}" style="margin-top:6px">
     <div class="chips">${sel}</div>${tout}
-    ${(() => { const A = tirelires().filter(t => !t.f), c = catMap()[f.cat]; if (!A.length || !c || c.type !== 'Épargne' || estAv(f.cat)) return ''; const cur = tirelireDe(f.lib, A); // (9.65) épargne prévue → tirelire
-      return `<div class="grp" style="margin:10px 0 4px">POUR UN PROJET ${qi('projetEch')}</div><div class="chips" style="margin:0 0 8px">${A.map(t => `<button class="chip ${cur && cur.n === t.n ? 'on' : ''}" data-act="tir-pick" data-n="${esc(t.n)}">${icoTirSp(t)}${esc(t.n)}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="tir-pick" data-n="">Aucun</button></div>`; })()}
+    ${(() => { const A = tirelires().filter(t => !t.f), c = catMap()[f.cat]; if (!c || c.type !== 'Épargne' || estAv(f.cat)) return ''; if (!A.length) return `<button class="lnk" data-act="tir-new-saisie" style="display:block;margin:10px 0 8px">🐷 CRÉER UNE TIRELIRE DE PROJET (EX. UN VOYAGE) ›</button>`; const cur = tirelireDe(f.lib, A); // (9.65) épargne prévue → tirelire
+      return `<div class="grp" style="margin:10px 0 4px">POUR UN PROJET ${qi('projetEch')}</div><div class="chips" style="margin:0 0 8px">${A.map(t => `<button class="chip ${cur && cur.n === t.n ? 'on' : ''}" data-act="tir-pick" data-n="${esc(t.n)}">${icoTirSp(t)}${esc(t.n)}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="tir-pick" data-n="">Aucun</button><button class="chip" data-act="tir-new-saisie" style="border-style:dashed">+ Nouvelle</button></div>`; })()}
     <div class="seg">${FREQS.map(q => `<button class="${f.freq === q ? 'on' : ''}" data-act="ech-freq" data-t="${q}">${{ Mensuel: 'MENSUEL', Trimestriel: 'TRIM.', Semestriel: 'SEMEST.', Annuel: 'ANNUEL' }[q]}</button>`).join('')}</div>
     ${stp('JOUR DU MOIS', 'jour', 'le ' + f.jour)}
     ${mens ? '' : stp(f.freq === 'Annuel' ? 'TOMBE EN' : 'PREMIER MOIS', 'f', MC[f.f - 1])}
