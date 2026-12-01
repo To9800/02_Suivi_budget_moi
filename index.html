@@ -2228,7 +2228,7 @@ function sectionsModeEmploi() {
       ['🧾', 'LE JOURNAL', "Chaque dépense, revenu ou épargne saisi, du plus récent au plus ancien. Change de mois avec ‹ ›, cherche un libellé ou filtre par catégorie. <b>Touche une ligne</b> pour la corriger ou la supprimer."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
       ['🔁', "L'ÉCHÉANCIER", "Loyer, abonnements, salaire, virement d'épargne automatique : saisis-les <b>une fois</b>, ils comptent chaque mois tout seuls (ou chaque trimestre, chaque année…). Touche une ligne pour la modifier, la mettre en pause, noter le montant réel du mois ou un nouveau montant à partir d'un mois."],
-      ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Mon budget) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes)."],
+      ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Mon budget) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes). <b>Rappel</b> : dans la même fiche, touche « 🔔 Me le rappeler chaque mois » : le lendemain du jour prévu, l'accueil te demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
       ['🛒', 'ACHATS ET REVENUS À VENIR', "Un achat prévu pour plus tard compte déjà dans ta fin de mois. Le jour venu, l'accueil te demande « C'est fait ? » : PAYÉ ✓ l'ajoute au Journal."]]],
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
       ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : la vue de l'année (mois par mois, ton épargne, la comparaison des années) ou celle du mois (le détail par catégorie). Pratique pour voir où part l'argent. <b>Astuce</b> : glisse le doigt de droite à gauche (ou l'inverse) au milieu de l'écran pour passer d'une vue à l'autre (et, dans Progrès, de Bilans à Défis, Succès, Style). Sur l'accueil et dans le Journal, le même geste change de mois ; dans Prévu, il passe de « Ce mois-ci » à « Tout l'échéancier »."]]],
@@ -2894,7 +2894,7 @@ function rendreEch() {
     const nomM = MOIS[f.ctx.m - 1].toUpperCase(), fut = statut(f.ctx.y, f.ctx.m) === 'futur';
     extra += `<div class="grp" style="margin-top:20px">MONTANT RÉEL EN ${nomM} ${f.ctx.y}${fut ? ' (CONNU À L\'AVANCE)' : ''}</div>`
       + `<div style="display:flex;gap:8px;align-items:center"><input class="libin" data-f="reel" inputmode="decimal" placeholder="Prévu : ${e2(x.montant)} €" value="${esc(f.reel)}" style="margin:6px 0"><button class="chip" data-act="ech-reel" style="height:42px;white-space:nowrap">OK</button></div><div class="hint" id="reelh" style="text-align:left;margin:0"></div><div class="note" style="margin-top:4px">Ce mois-ci seulement : les autres mois gardent le montant habituel.</div>`;
-    extra += `<button class="chip ${aRappel(x) ? 'on' : ''}" data-act="rap-reel" style="margin:2px 0 4px">🔔 ${aRappel(x) ? 'Rappel le ' + Math.min(31, (x.jour || 1) + 1) + ' de chaque mois ✓' : 'Me le rappeler chaque mois'}</button>`; // (9.64)
+    extra += `<button class="chip ${aRappel(x) ? 'on' : ''}" data-act="rap-reel" style="margin:2px 0 4px">🔔 ${aRappel(x) ? ((x.jour || 1) >= 28 ? 'Rappel le lendemain ✓' : 'Rappel le ' + ((x.jour || 1) + 1) + ' de chaque mois ✓') : 'Me le rappeler chaque mois'}</button>`; // (9.64)
     reelHaut = extra; extra = '';
   }
   if (x && mens && !echTermine(x)) {
@@ -2904,7 +2904,7 @@ function rendreEch() {
       <button class="ghost" data-act="ech-nouv">APPLIQUER À PARTIR DE ${esc(MC[f.nm - 1].toUpperCase())} ${f.ny}</button>
       <div class="note" style="margin-top:6px">L'ancien montant s'arrête le mois d'avant : tes mois passés restent justes.</div>`;
   }
-  $('#sheetIn').innerHTML = enteteSheet(f.id ? 'MODIFIER LE PRÉLÈVEMENT' : 'NOUVEAU PRÉLÈVEMENT') + `
+  $('#sheetIn').innerHTML = enteteSheet(f.id ? ((catMap()[f.cat] || {}).type === 'Revenu' ? 'MODIFIER LE REVENU' : 'MODIFIER LE PRÉLÈVEMENT') : 'NOUVEAU PRÉLÈVEMENT') + `
     <input class="libin" data-f="lib" placeholder="Libellé (Loyer, Netflix, Salaire…)" value="${esc(f.lib)}" maxlength="80" style="margin-top:14px">
     ${reelHaut}
     <div class="grp" style="margin-top:${reelHaut ? 20 : 4}px">${x ? 'MONTANT HABITUEL · CHANGE TOUS LES MOIS' : 'MONTANT'}</div>
@@ -3026,9 +3026,16 @@ function aConfirmer() {
 }
 function blocRappelReel() {
   if (!reelOn()) return ''; const y = now.getFullYear(), m = now.getMonth() + 1, j = now.getDate(), vus = LS.get('rapReelVu', []);
-  return ((S.data && S.data.echeancier) || []).filter(x => aRappel(x) && echMontant(x, y, m) && j > Math.min(x.jour || 1, dim(y, m)) && !vus.includes(nowYM() + '|' + x.id) && Math.abs(dejaEcart(x, y, m)) < 0.005)
-    .map(x => `<div class="note rapreel" style="display:block;margin:0 0 10px">🔔 <b>${esc(x.lib)}</b> : prévu <b>${e2(echMontant(x, y, m))} €</b> le ${x.jour || 1}. Combien as-tu vraiment ${(catMap()[x.cat] || {}).type === 'Revenu' ? 'reçu' : 'payé'} ?
-      <div style="display:flex;gap:6px;margin-top:8px"><button class="chip" data-act="rapreel-go" data-id="${esc(x.id)}">Noter le montant ›</button><button class="chip" data-act="rapreel-ok" data-id="${esc(x.id)}">Pareil que prévu ✓</button></div></div>`).join('');
+  const py = m === 1 ? y - 1 : y, pm = m === 1 ? 12 : m - 1, L = [];
+  ((S.data && S.data.echeancier) || []).filter(aRappel).forEach(x => {
+    // mois en cours : dès le lendemain du jour prévu ; ligne prévue le dernier jour du mois d'avant : rappel du 1er au 7 (sinon jamais de lendemain)
+    if (echMontant(x, y, m) && j > Math.min(x.jour || 1, dim(y, m))) L.push([x, y, m]);
+    else if (j <= 7 && echMontant(x, py, pm) && (x.jour || 1) >= dim(py, pm)) L.push([x, py, pm]);
+  });
+  const A = L.filter(([x, yy, mm]) => !vus.includes((yy * 12 + mm) + '|' + x.id) && Math.abs(dejaEcart(x, yy, mm)) < 0.005);
+  if (!A.length) return '';
+  return `<div class="alerts rapreel"><div class="ah"><span>🔔 MONTANT RÉEL ?</span><span>${A.length}</span></div>` + A.map(([x, yy, mm]) => `<div class="al"><span>🔔</span><p><b>${esc(x.lib)}</b> : prévu <b>${e2(echMontant(x, yy, mm))}\u00a0€</b> le ${Math.min(x.jour || 1, dim(yy, mm))}${mm !== m ? ' ' + MC[mm - 1] : ''}. Combien as-tu vraiment ${(catMap()[x.cat] || {}).type === 'Revenu' ? 'reçu' : 'payé'} ?
+      <span style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap"><button class="chip" data-act="rapreel-go" data-id="${esc(x.id)}" data-y="${yy}" data-m="${mm}">Noter le montant ›</button><button class="chip" data-act="rapreel-ok" data-id="${esc(x.id)}" data-k="${yy * 12 + mm}">Pareil que prévu ✓</button></span></p></div>`).join('') + '</div>';
 }
 function blocAConfirmer() {
   const L = aConfirmer(); if (!L.length) return '';
@@ -6158,9 +6165,9 @@ document.addEventListener('click', ev => {
     case 'seuil': LS.set('seuil', +el.dataset.t); rendreReglages(); rendre(true); break;
     case 'discret': LS.set('discret', !LS.get('discret', false)); if (S.form && S.form.mode === 'reglages') rendreReglages(); rendre(true); break;
     case 'rap-reel': { const x = trouverEch(S.form.id); if (!x) break; const l = rapReel().slice(), deb = String(x.lib).toLowerCase(); const k = l.findIndex(d => deb.startsWith(String(d).toLowerCase()));
-      if (k >= 0) l.splice(k, 1); else l.push(x.lib); LS.set('rapReel', l); rendreForm(); toast(k >= 0 ? 'Rappel retiré' : 'Rappel ajouté : le ' + Math.min(31, (x.jour || 1) + 1) + ' de chaque mois'); break; }
-    case 'rapreel-go': { const x = trouverEch(el.dataset.id); if (x) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; ouvrirEch(x, true); } break; }
-    case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(nowYM() + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
+      if (k >= 0) l.splice(k, 1); else l.push(x.lib); LS.set('rapReel', l); rendreForm(); toast(k >= 0 ? 'Rappel retiré' : 'Rappel ajouté : le lendemain du jour prévu, sur l\'accueil'); break; }
+    case 'rapreel-go': { const x = trouverEch(el.dataset.id); if (x) { S.y = +el.dataset.y; S.m = +el.dataset.m; ouvrirEch(x, true); const i = document.querySelector('#sheetIn [data-f="reel"]'); if (i) setTimeout(() => i.focus(), 60); } break; }
+    case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(el.dataset.k + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
     case 'aides': LS.set('aidesOff', !LS.get('aidesOff', false)); rendreReglages(); rendre(true); break;
     case 'regaff': LS.set('regAff', !LS.get('regAff', false)); rendreReglages(); break;
