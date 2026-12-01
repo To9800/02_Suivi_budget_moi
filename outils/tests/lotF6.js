@@ -42,8 +42,8 @@ function donnees() {
     return r.fulfill({ status: 200, body: '' });
   });
   const pre = html.includes("'jauge.' + k") ? 'jauge.' : (html.match(/localStorage.getItem\('([^']+)'/) || [])[1];
-  await p.addInitScript(([pre, api]) => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', '1'); localStorage.setItem(pre + 'key', JSON.stringify('k')); localStorage.setItem(pre + 'api', JSON.stringify(api)); localStorage.setItem(pre + 'apiDefautVu', JSON.stringify(api)); localStorage.setItem(pre + 'tutoVu', 'true'); } }, [pre, API]);
-  await p.goto('http://app.test/index.html'); await p.waitForTimeout(2500);
+  await p.addInitScript(([pre, api]) => { if (!sessionStorage.getItem('init')) { sessionStorage.setItem('init', '1'); localStorage.setItem(pre + 'key', JSON.stringify('k')); localStorage.setItem(pre + 'api', JSON.stringify(api)); localStorage.setItem(pre + 'apiDefautVu', JSON.stringify(api)); localStorage.setItem(pre + 'tutoVu', 'true'); const d = new Date(); localStorage.setItem(pre + 'debMoisVu', JSON.stringify(d.getFullYear() * 12 + d.getMonth() + 1)); /* carte « Nouveau mois » (1er–7) déjà vue : elle cachait le bouton */ } }, [pre, API]);
+  await p.goto('http://app.test/index.html'); await p.addStyleTag({ content: '.lvlup{display:none!important}' }); /* écran « niveau gagné » : hors sujet ici, il cachait les boutons */ await p.waitForTimeout(2500);
   const attendreFile = async () => { for (let i = 0; i < 40; i++) { if (await p.evaluate(() => !S.queue.length && !S.busy)) return; await p.waitForTimeout(250); } };
   const etat = () => p.evaluate(() => { const t = soldeCalcule(now.getFullYear(), now.getMonth() + 1), s = partageSolde(t); S.jmode = 'solde'; S.tab = 'home'; S.y = now.getFullYear(); S.m = now.getMonth() + 1; rendre(true); const l = document.querySelector('.gauge .lbl'); return { total: Math.round(t * 100) / 100, banque: s.banque, especes: s.esp, neg: s.neg, jauge: l ? l.innerText.replace(/\s+/g, ' ').trim() : null }; });
   const R = {};
