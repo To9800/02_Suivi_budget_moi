@@ -159,6 +159,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     document.querySelector('#sheetIn [data-act="tir-verser"]').click(); r.v2 = S.form.lib; S.retourTir = null; fermer();
     majTirPref('Japon', { l: undefined, k: undefined }); S.journal = S.journal.filter(e => e.id !== 'cs1'); memo = new Map(); return r; });
   ok('S_compteHabituel', ss.bloc && JSON.stringify(ss.v1) === '["LDDS · Japon","Livret A"]' && JSON.stringify(ss.pref) === '["Livret A","Livret A"]' && ss.v2 === 'Livret A · Japon', ss);
+  // T (9.67, relecture) : virement programmé avec compte habituel (LEP, catégorie inconnue → 1re catégorie d'épargne) ; « Autre placement » gardé après aller-retour → retrait sans livret
+  const tt = await p.evaluate(() => { const r = {}; setPref('tirelires', getPref('tirelires').concat([{ n: 'Vélo', o: 300, c: '2027-01', f: false, l: 'LEP', k: 'Inexistante' }]));
+    S.form = { mode: 'tirdetail', n: 'Vélo' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-prog"]').click(); r.prog = [S.form.lib, S.form.cat === catsDuType('Épargne', 'verser')[0].nom]; S.retourTir = null; fermer();
+    setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Vélo')); majTirPref('Japon', { l: '' }); setPref('tirelires', JSON.parse(JSON.stringify(getPref('tirelires'))));
+    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-retirer"]').click(); r.ret = S.form.lib; S.retourTir = null; fermer(); majTirPref('Japon', { l: undefined, k: undefined }); return r; });
+  ok('T_compteProgRetrait', JSON.stringify(tt.prog) === '["LEP · Vélo",true]' && tt.ret === 'Japon', tt);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
