@@ -87,7 +87,7 @@ let echecs = 0; const ok = (c, m, v) => { if (!c) echecs++; console.log((c ? 'OK
   await clic('#sheetIn [data-act=refresh]'); await p.waitForTimeout(500);
   // contrôle fait ce mois-ci
   await p.evaluate(() => { LS.set('ctrlFait', nowYM()); LS.set('controles', [{ date: '02/' + String(now.getMonth() + 1).padStart(2, '0'), mois: 'x', ecart: 0, solde: 1 }]); S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); });
-  t = await txt(); ok(/✓ fait le 2 nov\./.test(t), 'contrôle fait : « ✓ fait le 2 nov. »', t.slice(0, 160));
+  t = await txt(); ok(/✓ fait le 2 [a-zéû]+\.?/.test(t), 'contrôle fait : « ✓ fait le 2 <mois> »', t.slice(0, 160));
   // vibrations
   await p.evaluate(() => { S.form = null; fermer(); vibrer(); }); 
   ok(vib === 0, 'aucune vibration', vib);
