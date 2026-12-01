@@ -2921,7 +2921,7 @@ function rendreEch() {
 }
 // (9.57) Écarts déjà notés ce mois-là pour cette catégorie (lignes « Écart … ») : noter deux fois le même montant réel ne double rien.
 // (9.63) Écarts déjà notés ce mois-là pour CETTE ligne de l'Échéancier. Une seule ligne dans la catégorie ce mois-là : tous les « Écart … » de la catégorie
-// (même écrits à la main). Plusieurs lignes (ex. Autres revenus : remboursements Spliit + équilibrage Clément) : seulement « Écart <libellé de la ligne> … ».
+// (même écrits à la main). Plusieurs lignes (ex. deux remboursements dans la même catégorie) : seulement « Écart <libellé de la ligne> … ».
 function dejaEcart(x, y, m) {
   const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const L = ((S.data && S.data.echeancier) || []).filter(o => o.cat === x.cat && echMontant(o, y, m)), plusieurs = L.length > 1;

@@ -85,6 +85,11 @@ const ok = (k, v, info) => { OK[k] = !!v; if (!v) R[k] = info; };
     sa.journal = [{ row: 5, mois: mo, lib: 'Assurance auto', cat: 'Transport', montant: 46, date: null }, { row: 6, mois: mo, lib: 'Pain', cat: 'Courses', montant: 1, date: null }, { row: 7, mois: mo, lib: 'Pain', cat: 'Courses', montant: 1, date: null }, { row: 8, mois: mo, lib: 'Assurance auto ✓', cat: 'Transport', montant: 45, date: null }];
     sa.soldes = { [new Date().getFullYear()]: 1000 }; sa.avenir = [];
     await Ma.importer(sa, 'k'); out.anom = (await Ma.appel({ action: 'data', key: 'k' })).data.anomalies;
+    // (9.63) « Déjà dans l'Échéancier ? » : montant identique, ou à 10 % près avec le même 1er mot (Assurance 45 € dans l'Échéancier)
+    const Mb = new MoteurTelephone('anom2.'); const sb = JSON.parse(JSON.stringify(sa)); const nf = sb.echeancier.find(e => e.lib === 'Assurance');
+    sb.journal = [{ row: 5, mois: mo, lib: 'Assurance (moto)', cat: nf.cat, montant: 47, date: null }, { row: 6, mois: mo, lib: 'Garage', cat: nf.cat, montant: 47, date: null },
+      { row: 7, mois: mo, lib: 'Autre chose', cat: nf.cat, montant: 45, date: null }, { row: 8, mois: mo, lib: 'ASSURANCE', cat: nf.cat, montant: 41, date: null }];
+    await Mb.importer(sb, 'k'); out.anom2 = (await Mb.appel({ action: 'data', key: 'k' })).data.anomalies;
     // autre appli (préfixe différent) : rien
     out.autre = await new MoteurTelephone('autre.').appel({ action: 'data', key: 'k' });
     return out;
@@ -124,6 +129,8 @@ const ok = (k, v, info) => { OK[k] = !!v; if (!v) R[k] = info; };
   const fin = new Date().getFullYear() + 1;
   ok('B_typesRetrait', cat('Remboursements prêts') && cat('Remboursements prêts').type === 'Retrait' && cat('Retrait livret') && cat('Retrait livret').type === 'Retrait' && cat('Livret A').type === 'Épargne', [cat('Remboursements prêts'), cat('Retrait livret'), cat('Livret A')]);
   ok('B_moisProlonges', res.moisCourt.premier === 'Janvier 2026' && res.moisCourt.dernier === 'Décembre ' + fin && res.ajoutFutur.ok && res.soldeAnSuivant.ok, { m: res.moisCourt, a: res.ajoutFutur, s: res.soldeAnSuivant });
+  { const v = n => new RegExp("Déjà dans l'Échéancier \\?  —  Journal, ligne " + n).test(res.anom2 || '');
+    ok('B2_dejaEcheancier', v(5) && !v(6) && v(7) && v(8), res.anom2); }
   ok('B_anomalies', /3 ANOMALIE/.test(res.anom) && /Déjà dans l'Échéancier \?  —  Journal, ligne 5/.test(res.anom) && /Doublon possible  —  Journal, ligne 6/.test(res.anom) && /Doublon possible  —  Journal, ligne 7/.test(res.anom) && !/ligne 8/.test(res.anom), res.anom);
   // C : rechargement
   ok('C_recharge', JSON.stringify(sans(res.d4)) === JSON.stringify(sans(d3)) && res.rev2 === res.rev && res.rev > 1, { rev: [res.rev, res.rev2] });
