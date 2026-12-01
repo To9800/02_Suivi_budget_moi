@@ -165,6 +165,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Vélo')); majTirPref('Japon', { l: '' }); setPref('tirelires', JSON.parse(JSON.stringify(getPref('tirelires'))));
     S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-retirer"]').click(); r.ret = S.form.lib; S.retourTir = null; fermer(); majTirPref('Japon', { l: undefined, k: undefined }); return r; });
   ok('T_compteProgRetrait', JSON.stringify(tt.prog) === '["LEP · Vélo",true]' && tt.ret === 'Japon', tt);
+  // U (9.68) : virement programmé → « SUR QUEL COMPTE » : LDDS remplace « Virement » (« LDDS · Vélo »), Autre placement → « Vélo »
+  const uu = await p.evaluate(() => { const r = {}; setPref('tirelires', getPref('tirelires').concat([{ n: 'Vélo', o: 300, c: '2027-01', f: false }]));
+    S.form = { mode: 'tirdetail', n: 'Vélo' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-prog"]').click(); r.avant = S.form.lib; r.bloc = /SUR QUEL COMPTE/.test(document.querySelector('#sheetIn').innerText);
+    document.querySelector('#sheetIn [data-act="livret"][data-n="LDDS"]').click(); r.ldds = S.form.lib; document.querySelector('#sheetIn [data-act="livret"][data-n=""]').click(); r.autre = S.form.lib;
+    S.retourTir = null; fermer(); setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Vélo')); return r; });
+  ok('U_livretProgramme', uu.bloc && uu.avant === 'Virement · Vélo' && uu.ldds === 'LDDS · Vélo' && uu.autre === 'Vélo', uu);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));

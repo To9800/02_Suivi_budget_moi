@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.67';
+const VERSION = '9.68';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1964,6 +1964,7 @@ const INFOS = {
   budgets: ["MES BUDGETS", "Une barre par budget : dépensé / prévu, tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>. <b>Rythme</b> : 100 €/mois, le 15 → environ 50 € prévus ; tu en as dépensé 70 → « ▲ 20 € au-dessus du rythme ». Budgets annuels (voyage…) : suivis sur l'année. Touche un budget pour voir ses lignes."],
   moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "Tu mets de côté avec le salaire de fin de mois, qui compte pour le mois suivant ? Touche ce bouton : la ligne compte dans le <b>mois prochain</b> mais garde sa <b>vraie date</b>. Exemple : 200 € sur le LDDS le 28/11 → comptés en décembre, novembre ne bouge pas."],
   reel: ["MONTANT RÉEL", "Cette ligne est prévue dans l'Échéancier. Si ce mois-ci le montant est différent, tape le montant <b>vraiment reçu ou payé</b> : l'appli ajoute l'écart au Journal, ce mois-là seulement. Exemple : salaire prévu 1 757,60 €, reçu 1 795,48 € → écart <b>+37,88 €</b>. Un écart ne casse jamais un jour sans dépense."],
+  livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement chaque mois (il apparaît au début du libellé, ex. « LDDS · Japon »). Les virements programmés ne sont <b>pas</b> recopiés dans ton Portefeuille : note-les là-bas une fois, en ordre récurrent si tu en as un."],
   livrets: ["SUR QUEL COMPTE", "<b>Livret A, LDDS, LEP</b> : la ligne est recopiée toute seule dans ton fichier <b>Portefeuille &amp; Épargne</b>, dans l'heure. Corrige ou supprime-la ici, jamais là-bas. <b>Autre placement</b> : rien n'est recopié."],
   projetEch: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que ce virement automatique remplit : chaque mois, le jour prévu, elle grossit toute seule. Exemple : 50 € le 5 pour 🗾 Japon → +50 € dans la tirelire chaque 5 du mois."],
   projet: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que cet argent remplit (ou dont il sort, si tu retires). C'est une <b>partie</b> de ton épargne, pas de l'argent en plus. Exemple : 120 € pour 🗾 Japon → la tirelire passe de 620 € à 740 €."],
@@ -2911,6 +2912,8 @@ function rendreEch() {
     <div class="grp" style="margin-top:${reelHaut ? 20 : 4}px">${x ? 'MONTANT HABITUEL · CHANGE TOUS LES MOIS' : 'MONTANT'}</div>
     <input class="libin" data-f="montant" inputmode="decimal" placeholder="Montant en €" value="${esc(f.montant)}" style="margin-top:6px">
     <div class="chips">${sel}</div>${tout}
+    ${LIVRETS_LIES && (catMap()[f.cat] || {}).type === 'Épargne' && !estAv(f.cat) ? (() => { const cur = livretDe(f.lib); // (9.68) virement programmé : sur quel livret
+      return `<div class="grp" style="margin:10px 0 4px">SUR QUEL COMPTE ${qi('livretsEch')}</div><div class="chips" style="margin:0 0 4px">${LIVRETS.map(n => `<button class="chip ${cur === n ? 'on' : ''}" data-act="livret" data-n="${n}">${n}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="livret" data-n="">Autre placement</button></div>`; })() : ''}
     ${(() => { const A = tirelires().filter(t => !t.f), c = catMap()[f.cat]; if (!c || c.type !== 'Épargne' || estAv(f.cat)) return ''; if (!A.length) return `<button class="lnk" data-act="tir-new-saisie" style="display:block;margin:10px 0 8px">🐷 CRÉER UNE TIRELIRE DE PROJET (EX. UN VOYAGE) ›</button>`; const cur = tirelireDe(f.lib, A); // (9.65) épargne prévue → tirelire
       return `<div class="grp" style="margin:10px 0 4px">POUR UN PROJET ${qi('projetEch')}</div><div class="chips" style="margin:0 0 8px">${A.map(t => `<button class="chip ${cur && cur.n === t.n ? 'on' : ''}" data-act="tir-pick" data-n="${esc(t.n)}">${icoTirSp(t)}${esc(t.n)}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="tir-pick" data-n="">Aucun</button><button class="chip" data-act="tir-new-saisie" style="border-style:dashed">+ Nouvelle</button></div>`; })()}
     <div class="seg">${FREQS.map(q => `<button class="${f.freq === q ? 'on' : ''}" data-act="ech-freq" data-t="${q}">${{ Mensuel: 'MENSUEL', Trimestriel: 'TRIM.', Semestriel: 'SEMEST.', Annuel: 'ANNUEL' }[q]}</button>`).join('')}</div>
@@ -6120,7 +6123,7 @@ document.addEventListener('click', ev => {
     case 'tir-finies': S.tirFinies = !S.tirFinies; rendre(true); break;
     case 'tir-fin': { const n = S.form.n, L = tirBrut().map(t => t && t.n === n ? Object.assign({}, t, { f: !t.f }) : t); setPref('tirelires', L); const t = L.find(x => x && x.n === n); rendreForm(); rendre(true); toast(t && t.f ? 'Tirelire terminée · elle ne s\'affiche plus dans la saisie' : 'Tirelire remise en cours'); break; }
     case 'tir-del': { if (!S.form.arm) { S.form.arm = true; rendreForm(); break; } const n = S.form.n; setPref('tirelires', tirBrut().flatMap(t => !(t && t.n === n) ? [t] : t.a ? [Object.assign({}, t, { x: true, f: true })] : [])); fermer(); rendre(true); toast('Tirelire supprimée · tes lignes du Journal n\'ont pas changé'); break; } // tirelire récompensée : gardée cachée (XP acquise)
-    case 'livret': { const f = S.form, n = el.dataset.n, r = libSansLivret(f.lib); f.lib = n ? n + (r ? ' · ' + r : '') : (livretDe(f.lib) ? r : f.lib); rendreForm(); break; }
+    case 'livret': { const f = S.form, n = el.dataset.n, r = n ? libSansLivret(f.lib).replace(/^virement\s*(·\s*)?/i, '') : libSansLivret(f.lib); f.lib = n ? n + (r ? ' · ' + r : '') : (livretDe(f.lib) ? r : f.lib); rendreForm(); break; }
     case 'retrait-rev': { const f = S.form, R = catsDuType('Épargne', 'retrait'); if (R.length) { f.type = 'Épargne'; f.sens = 'retrait'; f.cat = R[0].nom; } else { f.type = 'Revenu'; f.cat = catAutreRevenu(); } if (!f.lib) f.lib = 'Retrait livret'; rendreForm(); break; } // (9.20) vers la catégorie de retrait d'épargne quand elle existe
     case 'skin': LS.set('skin', el.dataset.id); rendre(true); toast('Jauge « ' + (SKINS.find(o => o.id === el.dataset.id) || {}).nom + ' » activée'); break;
     case 'accent': LS.set('accent', el.dataset.id); appliquerAccent(); rendre(true); break;
