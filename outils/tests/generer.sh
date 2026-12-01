@@ -13,7 +13,7 @@ FICH="index.html sw.js moteur.js sauvegarde.js manifest.json apps-script/Code.js
 python3 "$G" "$T" > /dev/null && ok "mode habituel sans erreur" || ko "mode habituel en échec"
 # (b) mode --une avec les réglages de l'appli commune : tous les fichiers, préfixes de l'appli commune, sans lien ni livrets de Théo
 mkdir "$T/a" && python3 "$G" --une "$J" "$T/a" > /dev/null && { for f in $FICH; do [ -s "$T/a/$f" ] || ko "--une : $f manquant"; done
-  grep -q "'jauge-commun.' + k" "$T/a/index.html" && grep -q "const API_DEFAUT = '';" "$T/a/index.html" && grep -q "const LIVRETS_LIES = false;" "$T/a/index.html" && ok "--une : appli commune fabriquée (préfixe, sans lien, sans livrets)" || ko "--une : réglages de l'appli commune absents"; } || ko "--une en échec"
+  grep -q "'jauge-commun.' + k" "$T/a/index.html" && grep -q "const API_DEFAUT = '';" "$T/a/index.html" && grep -q "const LIVRETS_LIES = false;" "$T/a/index.html" && grep -q "const REEL_DEFAUT = false;" "$T/a/index.html" && ok "--une : appli commune fabriquée (préfixe, sans lien, sans livrets)" || ko "--une : réglages de l'appli commune absents"; } || ko "--une en échec"
 # (c) réglages contenant une valeur de Théo → refus, rien d'écrit
 for cas in "lien_script|https://script.google.com/macros/s/AKfycbzdbw1TzpRU16ftWHzSf04CE_Y6lfvfH08uuHF1na_uz97gCLdYr5fylt8F_QvUQBwRzQ/exec" "prefixe_stockage|jauge." "prefixe_cache|jauge-v"; do
   k=${cas%%|*}; v=${cas#*|}; mkdir -p "$T/c" && rm -rf "$T/c"/*

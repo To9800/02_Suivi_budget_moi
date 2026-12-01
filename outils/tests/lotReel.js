@@ -75,6 +75,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     return [note('Netflix bis', '7'), note('Netflix', '14,49')]; });
   ok('K_prefixe', kk[0][1] === 2 && kk[1][1] === 1 && /^Écart Netflix /.test(kk[1][0]), kk);
   errs.push(...P3.errs);
+  // L (9.63) : « Montant réel » coupé dans Réglages → ni encadré dans la saisie, ni « MONTANT RÉEL » dans Prévu ; rallumé → revient
+  const l = await p.evaluate(() => { const vu = () => { ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Streaming'; rendreForm(); const a = !!document.querySelector('.reelsai'); fermer();
+      const x = S.data.echeancier.find(o => o.cat === 'Streaming'); S.form = { mode: 'ech', id: x.id, ctx: { y: 2026, m: 11 }, lib: x.lib, montant: x.montant, cat: x.cat, freq: 'Mensuel', jour: 14, f: 1, g: 12, all: false, nm: 12, ny: 2026 }; try { rendreForm(); } catch (e) { return [a, 'err ' + e.message]; } const b = /MONTANT RÉEL/.test(document.querySelector('#sheetIn').innerText); fermer(); return [a, b]; };
+    LS.set('reelOn', false); const off = vu(); LS.set('reelOn', true); const on2 = vu(); return [off, on2, REEL_DEFAUT]; });
+  ok('L_interrupteur', JSON.stringify(l) === '[[false,false],[true,true],true]', l);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
