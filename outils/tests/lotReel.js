@@ -61,6 +61,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // J (9.63) : plusieurs lignes de l'Échéancier dans la même catégorie ce mois-là (ex. Spliit 42,70 et Clément 39) → chacune ses propres écarts
   const ech2 = [ech[1]].concat([{ ligne: 7, lib: 'Remboursements Spliit', cat: 'Salaire', montant: 42.7, freq: 'Mensuel', jour: 5, f: 1, g: 12, h: null, i: null, pause: false },
     { ligne: 8, lib: 'Équilibrage Clément', cat: 'Salaire', montant: 39, freq: 'Mensuel', jour: 2, f: 1, g: 12, h: null, i: null, pause: false },
+    { ligne: 10, lib: 'Netflix bis', cat: 'Streaming', montant: 5, freq: 'Mensuel', jour: 14, f: 1, g: 12, h: null, i: null, pause: false },
     { ligne: 9, lib: 'Équilibrage Clément bis', cat: 'Sorties', montant: 10, freq: 'Mensuel', jour: 2, f: 1, g: 12, h: null, i: null, pause: false }]);
   const P3 = await B.page(b, '2026-11-27T13:30:00', B.journal('2026-11-01', '2026-11-27', () => false), {}, {}, ech2);
   const j = await P3.p.evaluate(() => { const r = [], note = (lib, v) => { ouvrirSaisie(null); S.form.type = 'Revenu'; S.form.cat = 'Salaire'; rendreForm();
@@ -68,6 +69,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
       const t = l => Math.round(S.journal.filter(e => e.m === 11 && e.cat === 'Salaire' && e.lib.startsWith('Écart ' + l + ' ')).reduce((a, e) => a + e.montant, 0) * 100) / 100; r.push([t('Remboursements Spliit'), t('Équilibrage Clément')]); try { fermer(); } catch (x) {} };
     note('Remboursements Spliit', '39,16'); note('Équilibrage Clément', '45'); note('Remboursements Spliit', '39,16'); note('Équilibrage Clément', '39'); return r; });
   ok('J_ecartsParLigne', JSON.stringify(j) === '[[-3.54,0],[-3.54,6],[-3.54,6],[-3.54,0]]', j);
+  // K (9.63, relecture) : « Netflix » et « Netflix bis » : l'écart de « Netflix bis » ne compte pas pour « Netflix »
+  const kk = await P3.p.evaluate(() => { const note = (lib, v) => { ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Streaming'; rendreForm();
+      const i = [...document.querySelectorAll('.reelsai')].find(z => (S.data.echeancier.find(o => String(o.id) === z.dataset.id) || {}).lib === lib); i.value = v; i.closest('div').querySelector('[data-act="reel-saisie"]').click(); const e = S.journal[S.journal.length - 1]; try { fermer(); } catch (x) {} return [e.lib.slice(0, 18), e.montant]; };
+    return [note('Netflix bis', '7'), note('Netflix', '14,49')]; });
+  ok('K_prefixe', kk[0][1] === 2 && kk[1][1] === 1 && /^Écart Netflix /.test(kk[1][0]), kk);
   errs.push(...P3.errs);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
