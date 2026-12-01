@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.68';
+const VERSION = '9.69';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1964,7 +1964,7 @@ const INFOS = {
   budgets: ["MES BUDGETS", "Une barre par budget : dépensé / prévu, tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>. <b>Rythme</b> : 100 €/mois, le 15 → environ 50 € prévus ; tu en as dépensé 70 → « ▲ 20 € au-dessus du rythme ». Budgets annuels (voyage…) : suivis sur l'année. Touche un budget pour voir ses lignes."],
   moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "Tu mets de côté avec le salaire de fin de mois, qui compte pour le mois suivant ? Touche ce bouton : la ligne compte dans le <b>mois prochain</b> mais garde sa <b>vraie date</b>. Exemple : 200 € sur le LDDS le 28/11 → comptés en décembre, novembre ne bouge pas."],
   reel: ["MONTANT RÉEL", "Cette ligne est prévue dans l'Échéancier. Si ce mois-ci le montant est différent, tape le montant <b>vraiment reçu ou payé</b> : l'appli ajoute l'écart au Journal, ce mois-là seulement. Exemple : salaire prévu 1 757,60 €, reçu 1 795,48 € → écart <b>+37,88 €</b>. Un écart ne casse jamais un jour sans dépense."],
-  livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement chaque mois (il apparaît au début du libellé, ex. « LDDS · Japon »). Les virements programmés ne sont <b>pas</b> recopiés dans ton Portefeuille : note-les là-bas une fois, en ordre récurrent si tu en as un."],
+  livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement chaque mois (il apparaît au début du libellé, ex. « LDDS · Japon »). <b>Livret A, LDDS, LEP</b> : chaque mois, le jour du virement, il est recopié tout seul dans ton fichier <b>Portefeuille &amp; Épargne</b> (dans l'heure). <b>Autre placement</b> : rien n'est recopié."],
   livrets: ["SUR QUEL COMPTE", "<b>Livret A, LDDS, LEP</b> : la ligne est recopiée toute seule dans ton fichier <b>Portefeuille &amp; Épargne</b>, dans l'heure. Corrige ou supprime-la ici, jamais là-bas. <b>Autre placement</b> : rien n'est recopié."],
   projetEch: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que ce virement automatique remplit : chaque mois, le jour prévu, elle grossit toute seule. Exemple : 50 € le 5 pour 🗾 Japon → +50 € dans la tirelire chaque 5 du mois."],
   projet: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que cet argent remplit (ou dont il sort, si tu retires). C'est une <b>partie</b> de ton épargne, pas de l'argent en plus. Exemple : 120 € pour 🗾 Japon → la tirelire passe de 620 € à 740 €."],
