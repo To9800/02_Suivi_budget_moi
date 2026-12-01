@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.69';
+const VERSION = '9.70';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1960,7 +1960,7 @@ function alerteVersion() {
 }
 const INFOS = {
   restant: ["ARGENT RESTANT", "Revenus du mois − charges de l'Échéancier (même pas encore prélevées) − dépenses − épargne. C'est ce qu'il te reste pour finir le mois. Touche le chiffre pour voir ce qu'il y a <b>sur tes comptes</b>."],
-  fin: ["BILAN DU MOIS PRÉVU", "Ce que le mois te laissera si tu suis tes budgets : ton argent restant − ce qui doit encore être prélevé − ce que tes budgets prévoient pour <b>les jours qui restent</b>. <b>Ce n'est pas ton compte</b> : négatif = tu dépenses plus que tu ne gagnes ce mois-ci. « Jusqu'à » : si tu ne dépenses plus rien d'ici la fin du mois."],
+  fin: ["BILAN DU MOIS PRÉVU", "Ce que le mois te laissera si tu suis tes budgets : ton argent restant − ce qui doit encore être prélevé − ce que tes budgets prévoient pour <b>les jours qui restent</b>. <b>Ce n'est pas ton compte</b> (lui, c'est la carte « Ton compte », qui ajoute ce que tu avais déjà) : négatif = tu dépenses plus que tu ne gagnes ce mois-ci. « Jusqu'à » : si tu ne dépenses plus rien d'ici la fin du mois."],
   budgets: ["MES BUDGETS", "Une barre par budget : dépensé / prévu, tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>. <b>Rythme</b> : 100 €/mois, le 15 → environ 50 € prévus ; tu en as dépensé 70 → « ▲ 20 € au-dessus du rythme ». Budgets annuels (voyage…) : suivis sur l'année. Touche un budget pour voir ses lignes."],
   moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "Tu mets de côté avec le salaire de fin de mois, qui compte pour le mois suivant ? Touche ce bouton : la ligne compte dans le <b>mois prochain</b> mais garde sa <b>vraie date</b>. Exemple : 200 € sur le LDDS le 28/11 → comptés en décembre, novembre ne bouge pas."],
   reel: ["MONTANT RÉEL", "Cette ligne est prévue dans l'Échéancier. Si ce mois-ci le montant est différent, tape le montant <b>vraiment reçu ou payé</b> : l'appli ajoute l'écart au Journal, ce mois-là seulement. Exemple : salaire prévu 1 757,60 €, reçu 1 795,48 € → écart <b>+37,88 €</b>. Un écart ne casse jamais un jour sans dépense."],
@@ -1971,7 +1971,7 @@ const INFOS = {
   objectif: ["OBJECTIF D'ÉPARGNE", "Ton <b>épargne nette</b> de l'année : ce que tu as mis de côté <b>moins</b> ce que tu as retiré. Exemple : 300 € versés, 2 661 € retirés → <b>−2 361 €</b>. Un transfert livret → PEA (retrait + versement) ne change rien ; un prêt à un proche ne compte pas. Touche la jauge pour voir le détail."],
   prelever: ["À PRÉLEVER", "Les charges de l'Échéancier pas encore passées ce mois-ci, plus tes achats prévus : de l'argent déjà « réservé »."],
   nd: ["NON DÉPENSÉ", "Depuis janvier : revenus − dépenses. C'est l'argent resté sur ton compte ou mis en épargne."],
-  courbe: ["TON COMPTE JOUR PAR JOUR", "Ton argent (banque + espèces) jour par jour, calculé d'après tes saisies (pas ton relevé). Trait plein : jusqu'à aujourd'hui ; pointillés : la suite si tu suis tes budgets ; sous 0 € : découvert. En cours de mois, le gros chiffre est ton <b>point le plus bas</b> ; mois terminé : ta <b>fin de mois</b>."] };
+  courbe: ["TON COMPTE JOUR PAR JOUR", "<b>Ce qu'il y a vraiment sur ton compte</b> (banque + espèces) : ce que tu avais à la fin du mois d'avant, <b>plus</b> ce que ce mois-ci rapporte ou coûte. C'est donc le cumul de tous tes mois, pas le bilan du mois seul. Exemple : 58 € fin novembre + bilan de décembre +23 € → environ <b>81 €</b> fin décembre. En cours de mois, le gros chiffre est ton <b>point le plus bas</b> ; pointillés : la suite si tu tiens tes budgets ; sous 0 € : découvert."] };
 const qi = k => LS.get('aidesOff', false) ? '' : `<span class="qi" data-act="info" data-k="${k}" role="button" aria-label="Explication">?</span>`;
 // Détail des écritures pas encore envoyées au fichier, avec la dernière erreur
 function descOp(o) {
