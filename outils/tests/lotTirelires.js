@@ -171,6 +171,19 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     document.querySelector('#sheetIn [data-act="livret"][data-n="LDDS"]').click(); r.ldds = S.form.lib; document.querySelector('#sheetIn [data-act="livret"][data-n=""]').click(); r.autre = S.form.lib;
     S.retourTir = null; fermer(); setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Vélo')); return r; });
   ok('U_livretProgramme', uu.bloc && uu.avant === 'Virement · Vélo' && uu.ldds === 'LDDS · Vélo' && uu.autre === 'Vélo', uu);
+  // V (9.71) : « 💸 Dépenser » : dépense « Musée · Japon » + retrait « <livret> · Japon » du même montant ; tirelire −15, argent restant du mois inchangé ; catégorie retenue ; refus dans le futur
+  const vv = await p.evaluate(() => { const r = {}, T = () => etatTirelire(tirelires().find(t => t.n === 'Japon')).total; memo = new Map(); const t0 = T(), r0 = calc(2027, 1).restant, n0 = S.journal.length;
+    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-depenser"]').click();
+    r.form = [S.form.type, S.form.tirDep, S.form.cat]; r.bandeau = /Payé avec ta tirelire/.test(document.querySelector('#sheetIn').innerText);
+    S.form.cat = 'Sorties'; S.form.montant = '15'; S.form.lib = 'Musée'; S._saveT = 0; enregistrer(); memo = new Map();
+    const L = S.journal.slice(n0); r.lignes = L.map(e => [e.lib, e.cat, e.montant]); r.tir = Math.round((T() - t0) * 100) / 100; r.restant = Math.round((calc(2027, 1).restant - r0) * 100) / 100;
+    r.retour = S.form && S.form.mode; r.dc = tirelires().find(t => t.n === 'Japon').dc; fermer(); S.retourTir = null;
+    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-depenser"]').click(); r.cat2 = S.form.cat;
+    S.form.date = '2027-02-10'; S.form.montant = '5'; S._saveT = 0; const n1 = S.journal.length; enregistrer(); r.futur = S.journal.length === n1 && /jour où tu la fais/.test(document.querySelector('#ferr').textContent);
+    S.form.date = null; document.querySelector('#sheetIn [data-act="tir-dep-non"]').click(); r.non = S.form.tirDep; S.retourTir = null; fermer();
+    S.journal = S.journal.slice(0, n0); memo = new Map(); majTirPref('Japon', { dc: undefined }); return r; });
+  ok('V_depenser', JSON.stringify(vv.form) === '["Dépense","Japon",null]' && vv.bandeau && vv.lignes.length === 2 && vv.lignes[0][0] === 'Musée · Japon' && vv.lignes[0][1] === 'Sorties' && /· Japon$/.test(vv.lignes[1][0]) && vv.lignes[1][1] === "Retraits d'épargne" && vv.lignes[1][2] === 15
+    && vv.tir === -15 && vv.restant === 0 && vv.retour === 'tirdetail' && vv.dc === 'Sorties' && vv.cat2 === 'Sorties' && vv.futur && vv.non === null, vv);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
