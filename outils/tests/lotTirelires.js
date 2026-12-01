@@ -182,8 +182,15 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.form.date = '2027-02-10'; S.form.montant = '5'; S._saveT = 0; const n1 = S.journal.length; enregistrer(); r.futur = S.journal.length === n1 && /jour où tu la fais/.test(document.querySelector('#ferr').textContent);
     S.form.date = null; document.querySelector('#sheetIn [data-act="tir-dep-non"]').click(); r.non = S.form.tirDep; S.retourTir = null; fermer();
     S.journal = S.journal.slice(0, n0); memo = new Map(); majTirPref('Japon', { dc: undefined }); return r; });
-  ok('V_depenser', JSON.stringify(vv.form) === '["Dépense","Japon",null]' && vv.bandeau && vv.lignes.length === 2 && vv.lignes[0][0] === 'Musée · Japon' && vv.lignes[0][1] === 'Sorties' && /· Japon$/.test(vv.lignes[1][0]) && vv.lignes[1][1] === "Retraits d'épargne" && vv.lignes[1][2] === 15
+  ok('V_depenser', JSON.stringify(vv.form) === '["Dépense","Japon",null]' && vv.bandeau && vv.lignes.length === 2 && vv.lignes[0][0] === 'Musée · Japon' && vv.lignes[0][1] === 'Sorties' && /^[A-Za-z ]+ · Musée · Japon$/.test(vv.lignes[1][0]) && vv.lignes[1][1] === "Retraits d'épargne" && vv.lignes[1][2] === 15
     && vv.tir === -15 && vv.restant === 0 && vv.retour === 'tirdetail' && vv.dc === 'Sorties' && vv.cat2 === 'Sorties' && vv.futur && vv.non === null, vv);
+  // W (9.71, relecture) : modifier la dépense → le retrait suit ; la supprimer → le retrait part aussi
+  const ww = await p.evaluate(() => { const r = {}, n0 = S.journal.length; S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); document.querySelector('#sheetIn [data-act="tir-depenser"]').click();
+    S.form.cat = 'Sorties'; S.form.montant = '15'; S.form.lib = 'Musée'; S._saveT = 0; enregistrer(); S.retourTir = null; fermer();
+    const [d, rt] = S.journal.slice(n0); ouvrirSaisie(d); S.form.montant = '20'; S._saveT = 0; enregistrer(); r.modif = [d.montant, rt.montant, rt.lib]; fermer();
+    supprimer(d); r.suppr = [!!(trouver(d.id) && !trouver(d.id).deleted), !!(trouver(rt.id) && !trouver(rt.id).deleted)];
+    S.journal = S.journal.slice(0, n0); memo = new Map(); majTirPref('Japon', { dc: undefined }); return r; });
+  ok('W_lignesLiees', ww.modif[0] === 20 && ww.modif[1] === 20 && /· Musée · Japon$/.test(ww.modif[2]) && JSON.stringify(ww.suppr) === '[false,false]', ww);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
