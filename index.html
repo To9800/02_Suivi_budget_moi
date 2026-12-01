@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.66';
+const VERSION = '9.67';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -4711,6 +4711,15 @@ const normTir = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').to
 function tirBrut() { const v = getPref('tirelires', []); if (Array.isArray(v)) return v; if (v && typeof v === 'object') return Object.keys(v).map(k => ({ n: k, m: v[k] })); return []; }
 function tirelires(avecSuppr) { const v = tirBrut(); return (Array.isArray(v) ? v : []).filter(t => t && typeof t.n === 'string' && t.n.trim() && (avecSuppr || !t.x)).map(t => Object.assign({}, t, { c: /^\d{4}-\d\d$/.test(t.c || '') ? t.c : '2000-01' })); }
 const morceauxLib = lib => String(lib || '').split(/\s*·\s*/).map(x => x.trim()).filter(Boolean);
+// (9.67) Compte habituel d'une tirelire : livret (l : 'Livret A' | 'LDDS' | 'LEP' | '' = autre placement ; Théo seulement) et catégorie d'épargne (k).
+// Pas encore choisi : ceux du dernier versement de cette tirelire dans le Journal.
+function compteTir(t) {
+  const V = catsDuType('Épargne', 'verser').map(c => c.nom);
+  let l = t.l, k = t.k;
+  if (l === undefined || k === undefined) { let D = null; S.journal.forEach(e => { if (!e.deleted && V.includes(e.cat) && (tirelireDe(e.lib) || {}).n === t.n && (!D || String(e.date || '') >= String(D.date || ''))) D = e; }); // le plus récent ; à date égale, le dernier saisi
+    if (l === undefined) l = D ? (livretDe(D.lib) || '') : ''; if (k === undefined) k = D ? D.cat : ''; }
+  return { l: LIVRETS_LIES ? (LIVRETS.includes(l) ? l : '') : '', k: V.includes(k) ? k : (V[0] || '') };
+}
 function tirelireDe(lib, L) { const P = morceauxLib(lib); if (!P.length) return null; const k = normTir(P[P.length - 1]); return (L || tirelires()).find(t => normTir(t.n) === k) || null; }
 function libAvecTirelire(lib, n) { const P = morceauxLib(lib); if (P.length && tirelireDe(lib)) P.pop(); if (P.length === 1 && /^retrait livret$/i.test(P[0]) && n) P.pop(); if (n) P.push(n); return P.join(' · '); }
 function etatTirelire(t) {
@@ -4853,6 +4862,10 @@ function rendreTirDetail() {
   if (!e.L.length) h += `<div class="empty">Aucun mouvement pour l'instant.</div>`;
   h += e.L.slice().reverse().map(x => { const d = `<small class="muted" style="display:block;font-size:11px">${MOIS[x.m - 1]} ${x.y} · ${x.retrait ? 'retrait' : 'versement'}${x.act !== 'edit' ? ' · auto (Prévu)' : ''}</small>`, v = `<span class="${x.retrait ? 'c-bad' : ''}">${x.retrait ? '−' : '+'}${e2(x.v)}${x.act === 'edit' ? ' ›' : ''}</span>`;
     return x.act === 'edit' ? `<button class="tl objl" data-act="tir-ligne" data-id="${esc(x.id)}"><span>${esc(x.lib)}${d}</span>${v}</button>` : `<button class="tl objl" data-act="tir-ech" data-id="${esc(x.id)}" data-n="${esc(t.n)}" data-y="${x.y}" data-m="${x.m}"><span>${esc(x.lib)}${d}</span>${v.replace('</span>', ' ›</span>')}</button>`; }).join('');
+  if (!t.f) { const cp = compteTir(t), V = catsDuType('Épargne', 'verser'); // (9.67) compte habituel
+    if (LIVRETS_LIES || V.length > 1) h += `<div class="grp" style="margin:14px 0 4px">COMPTE HABITUEL</div><div class="note" style="display:block;margin:0 0 6px">Déjà choisi quand tu mets de côté, retires ou programmes un virement pour cette tirelire.</div>`
+      + (LIVRETS_LIES ? `<div class="chips" style="margin:0 0 6px">${LIVRETS.concat(['']).map(l => `<button class="chip ${cp.l === l ? 'on' : ''}" data-act="tir-compte" data-l="${esc(l)}">${l || 'Autre placement'}</button>`).join('')}</div>` : '')
+      + (V.length > 1 ? `<div class="chips" style="margin:0 0 6px">${V.map(c => `<button class="chip ${cp.k === c.nom ? 'on' : ''}" data-act="tir-compte" data-k="${esc(c.nom)}">${esc(c.nom)}</button>`).join('')}</div>` : ''); }
   h += `<div class="grp" style="margin:14px 0 4px">SON IMAGE</div>${choixImageTir(icoTir(t), 'tir-emoji')}`;
   h += `<button class="lnk" data-act="tir-son" style="display:block;margin-top:10px">${LS.get('sonTir', true) ? '🔊 SON DE LA TIRELIRE : OUI' : '🔇 SON DE LA TIRELIRE : NON'}</button>`;
   if (+t.o >= 200) h += `<div class="note" style="display:block">🏆 Jeu : objectif atteint (au plus tôt le mois suivant la création) = <b>+${XP_TIR[palierTir(t.o)][1]} XP</b>, une seule fois${t.a ? ` · ${tirRecompensee(t) ? 'gagné ✓' : 'atteint trop tôt, pas de récompense'}` : ''}.</div>`;
@@ -6086,20 +6099,22 @@ document.addEventListener('click', ev => {
       fermer(); rendre(true); toast('Tirelire « ' + n + ' » créée · choisis-la sous « POUR UN PROJET » quand tu mets de côté'); break; }
     case 'tir-new-saisie': S.form = { mode: 'tiredit', saisie: S.form }; rendreForm(); setTimeout(() => { const i = $('#tirn'); if (i) i.focus(); }, 50); break;
     case 'tir-e': S.form.e = el.dataset.e; rendreForm(); break;
+    case 'tir-compte': { const T = tirelires(true).find(t => t.n === S.form.n); if (!T) break; const cp = compteTir(T); majTirPref(S.form.n, el.dataset.l !== undefined ? { l: el.dataset.l, k: cp.k } : { l: cp.l, k: el.dataset.k }); rendreForm(); toast('Compte habituel : ' + (el.dataset.l !== undefined ? (el.dataset.l || 'autre placement') : el.dataset.k)); break; }
     case 'tir-emoji': majTirPref(S.form.n, { e: el.dataset.e }); rendreForm(); rendre(true); break;
     case 'tir-e-perso': case 'tir-emoji-perso': { const v = ($('#tirperso') || {}).value || ''; if (!emojiOK(v)) { toast('Tape un emoji (pas de lettres)'); break; } if (a === 'tir-e-perso') { S.form.e = v.trim(); rendreForm(); } else { majTirPref(S.form.n, { e: v.trim() }); rendreForm(); rendre(true); } break; }
     case 'tir-son': LS.set('sonTir', !LS.get('sonTir', true)); rendreForm(); break;
     case 'tir-verser': case 'tir-retirer': { const n = el.dataset.n, ret = a === 'tir-retirer'; ouvrirSaisie(null); if (!S.form || S.form.mode !== 'add') break;
       const f = S.form, C = catsDuType('Épargne', ret ? 'retrait' : 'verser');
-      if (ret && !C.length) { f.type = 'Revenu'; f.cat = catAutreRevenu(); } else { f.type = 'Épargne'; f.sens = ret ? 'retrait' : 'verser'; f.cat = C.length ? C[0].nom : null; }
-      f.lib = libAvecTirelire('', n); if (el.dataset.m) f.montant = String(el.dataset.m); else S.retourTir = n; rendreForm(); break; } // (9.55) depuis « Nouveau mois » : montant proposé, retour à l'accueil
+      const T = tirelires(true).find(t => t.n === n), cp = T ? compteTir(T) : { l: '', k: '' }; // (9.67) compte habituel de la tirelire
+      if (ret && !C.length) { f.type = 'Revenu'; f.cat = catAutreRevenu(); } else { f.type = 'Épargne'; f.sens = ret ? 'retrait' : 'verser'; f.cat = !ret && cp.k && C.some(c => c.nom === cp.k) ? cp.k : C.length ? C[0].nom : null; }
+      f.lib = libAvecTirelire(cp.l, n); if (el.dataset.m) f.montant = String(el.dataset.m); else S.retourTir = n; rendreForm(); break; } // (9.55) depuis « Nouveau mois » : montant proposé, retour à l'accueil
     case 'tir-rejouer': LS.set('tirTouche', true); S.tirRejoue = true; debloquerSon(); rendreForm(); S.tirRejoue = false; break; // (9.55) toucher le cochon : il se balance, une pièce retombe, avec le son
     case 'mois-suiv': S.form.moisSuiv = !S.form.moisSuiv; rendreForm(); break;
     case 'reel-saisie': { const i = document.querySelector(`#sheetIn .reelsai[data-id="${CSS.escape(el.dataset.id)}"]`), f = S.form, r = numTxt(i ? i.value : '');
       if (isNaN(r) || !(r >= 0)) { toast(f.type === 'Revenu' ? 'Tape le montant vraiment reçu' : 'Tape le montant vraiment payé'); break; }
       S.form = { mode: 'ech', id: el.dataset.id, ctx: { y: f.y, m: f.m }, reel: i.value }; ecartReel(); break; } // (9.57) même chemin que Prévu › MONTANT RÉEL
     case 'tir-ech': { const x = trouverEch(el.dataset.id); if (!x) break; S.retourTir = el.dataset.n; if (el.dataset.y) { S.y = +el.dataset.y; S.m = +el.dataset.m; } ouvrirEch(x, !!el.dataset.y); break; } // (9.65) ligne auto d'un mois → fiche de ce mois (montant réel), puis retour à la tirelire
-    case 'tir-prog': { const n = el.dataset.n, c = cats().find(c => c.type === 'Épargne' && !estAv(c.nom)); ouvrirEch(null); S.retourTir = n; S.form.lib = libAvecTirelire('Virement', n); if (c) S.form.cat = c.nom; S.form.jour = 5; rendreForm(); break; }
+    case 'tir-prog': { const n = el.dataset.n, T = tirelires(true).find(t => t.n === n), cp = T ? compteTir(T) : { l: '', k: '' }, c = cp.k ? { nom: cp.k } : cats().find(c => c.type === 'Épargne' && !estAv(c.nom)); ouvrirEch(null); S.retourTir = n; S.form.lib = libAvecTirelire(cp.l || 'Virement', n); if (c) S.form.cat = c.nom; S.form.jour = 5; rendreForm(); break; }
     case 'tir-voir': S.form = { mode: 'tirdetail', n: el.dataset.n }; rendreForm(); ouvrirSheet(); break;
     case 'tir-ligne': { const e = trouver(el.dataset.id); if (e) ouvrirSaisie(e); break; }
     case 'tir-finies': S.tirFinies = !S.tirFinies; rendre(true); break;

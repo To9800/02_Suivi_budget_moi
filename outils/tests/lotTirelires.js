@@ -111,7 +111,8 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.form.montant = '125'; S._saveT = 0; enregistrer(); r.apres = S.form && S.form.mode; r.piece = !!document.querySelector('#sheetIn .tirpiece');
     r.total = etatTirelire(tirelires().find(t => t.n === 'Japon')).total - t0;
     document.querySelector('[data-act="tir-retirer"]').click(); r.ret = [S.form.type, S.form.sens, S.form.cat, S.form.lib].join('|'); fermer(); r.retour = S.form && S.form.mode; return r; });
-  ok('N_boutonsDetail', nn.icone && nn.form === "add|Épargne|verser|Livret A|Japon" && nn.apres === 'tirdetail' && nn.piece && Math.abs(nn.total - 125) < 0.01 && nn.ret === "Épargne|retrait|Retraits d'épargne|Japon" && nn.retour === 'tirdetail', nn);
+  // (9.67) la saisie s'ouvre avec le compte habituel de la tirelire (ici Livret A, celui du dernier versement)
+  ok('N_boutonsDetail', nn.icone && nn.form === "add|Épargne|verser|Livret A|Livret A · Japon" && nn.apres === 'tirdetail' && nn.piece && Math.abs(nn.total - 125) < 0.01 && nn.ret === "Épargne|retrait|Retraits d'épargne|Livret A · Japon" && nn.retour === 'tirdetail', nn);
   // O : rythme (en avance / il manque), rejouer, baisse au retrait, marques, carte « Nouveau mois », fête à 100 %
   const oo = await p.evaluate(async () => { const r = {}; fermer();
     // Rythme : objectif 1 200 €, de nov. 2026 à avril 2027 (6 mois) ; le 15 janv. 2027 : 2 mois + 14/31 écoulés sur 6 → attendu ≈ 490,32 €
@@ -150,6 +151,14 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     rendreForm(); const r = { lien: !!document.querySelector('#sheetIn [data-act="tir-new-saisie"]'), chips: !!document.querySelector('#sheetIn [data-act="tir-pick"]') };
     document.querySelector('#sheetIn [data-act="tir-new-saisie"]').click(); S.form.n = 'Moto'; document.querySelector('#sheetIn [data-act="tir-ok"]').click(); r.apres = [S.form.mode, S.form.lib]; fermer(); setPref('tirelires', T0); return r; });
   ok('R_creerDepuisPrevu', rr.lien && !rr.chips && JSON.stringify(rr.apres) === '["ech","Ldds · Moto"]', rr);
+  // S (9.67) : compte habituel = celui du dernier versement (LDDS, 05/12) ; « Mettre de côté » s'ouvre sur « LDDS · Japon » ; choisi Livret A → saisie et virement programmé sur Livret A
+  const ss = await p.evaluate(() => { majTirPref('Japon', { l: undefined, k: undefined }); S.journal.push({ id: 'cs1', row: null, date: '2027-01-15', mois: 'Janvier 2027', lib: 'LDDS · Japon', cat: 'Livret A', montant: 10, y: 2027, m: 1 }); const r = {}, det = () => { S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); };
+    det(); r.bloc = /COMPTE HABITUEL/.test(document.querySelector('#sheetIn').innerText) && !!document.querySelector('#sheetIn [data-act="tir-compte"][data-l="LDDS"].on');
+    document.querySelector('#sheetIn [data-act="tir-verser"]').click(); r.v1 = [S.form.lib, S.form.cat]; S.retourTir = null; fermer();
+    det(); document.querySelector('#sheetIn [data-act="tir-compte"][data-l="Livret A"]').click(); r.pref = [getPref('tirelires')[0].l, getPref('tirelires')[0].k];
+    document.querySelector('#sheetIn [data-act="tir-verser"]').click(); r.v2 = S.form.lib; S.retourTir = null; fermer();
+    majTirPref('Japon', { l: undefined, k: undefined }); S.journal = S.journal.filter(e => e.id !== 'cs1'); memo = new Map(); return r; });
+  ok('S_compteHabituel', ss.bloc && JSON.stringify(ss.v1) === '["LDDS · Japon","Livret A"]' && JSON.stringify(ss.pref) === '["Livret A","Livret A"]' && ss.v2 === 'Livret A · Japon', ss);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
