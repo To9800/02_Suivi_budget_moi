@@ -191,6 +191,14 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     supprimer(d); r.suppr = [!!(trouver(d.id) && !trouver(d.id).deleted), !!(trouver(rt.id) && !trouver(rt.id).deleted)];
     S.journal = S.journal.slice(0, n0); memo = new Map(); majTirPref('Japon', { dc: undefined }); return r; });
   ok('W_lignesLiees', ww.modif[0] === 20 && ww.modif[1] === 20 && /· Musée · Japon$/.test(ww.modif[2]) && JSON.stringify(ww.suppr) === '[false,false]', ww);
+  // X (9.72) : tirelire Japon avec virement programmé (25 €/mois) et dépenses en « Sorties » → le budget Sorties n'est plus prévu sur le mois ; mention sur la barre ; virement en pause → comme avant
+  const xx = await p.evaluate(() => { const r = {}; memo = new Map(); const b0 = bilan(2027, 1), rb0 = resteBudgets(2027, 1);
+    majTirPref('Japon', { dc: 'Sorties' }); memo = new Map(); const b1 = bilan(2027, 1), rb1 = resteBudgets(2027, 1);
+    r.payees = catsPayeesTir(2027, 1); r.gain = Math.round((rb0 - rb1) * 100) / 100; r.fin = Math.round((b1.fin - b0.fin) * 100) / 100;
+    Object.assign(S, { tab: 'home', y: 2027, m: 1, allBud: true }); rendre(true); r.mention = /🐷 payé par ta tirelire Japon/.test(document.querySelector('#view').innerText);
+    const v = S.data.echeancier.find(e => e.lib === 'Virement · Japon'); v.pause = true; memo = new Map(); r.pause = Math.round((resteBudgets(2027, 1) - rb0) * 100) / 100; v.pause = false;
+    majTirPref('Japon', { dc: undefined }); memo = new Map(); S.allBud = false; return r; });
+  ok('X_budgetPayeParTirelire', JSON.stringify(xx.payees) === '{"Sorties":"Japon"}' && xx.gain > 0 && xx.fin === xx.gain && xx.mention && xx.pause === 0, xx);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
