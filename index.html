@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.75';
+const VERSION = '9.76';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1291,7 +1291,9 @@ function catsPayeesTir(y, m) { const R = {}, cm = catMap();
 // (9.73) Catégories proposées pour « ses dépenses vont dans » (création et détail d'une tirelire) : dépenses courantes, « voyage » en 1er
 const catsTirChoix = () => { const ex = exclusSerie(), use = LS.get('usage', {}), voy = n => /voyage/i.test(n.normalize('NFD').replace(/[\u0300-\u036f]/g, '')); // (9.75) pas les essentiels ni « Sans alerte » ; voyage, puis loisirs, puis les plus utilisées
   const rang = c => voy(c.nom) ? 0 : c.groupe === 'Loisirs' ? 1 : 2;
-  return cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && !estAv(c.nom) && !ex.includes(c.nom) && c.suivi !== 'Sans alerte').sort((a, b) => rang(a) - rang(b) || (use[b.nom] || 0) - (use[a.nom] || 0)); };
+  const L = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && !estAv(c.nom) && !ex.includes(c.nom) && c.suivi !== 'Sans alerte').sort((a, b) => rang(a) - rang(b) || (use[b.nom] || 0) - (use[a.nom] || 0));
+  const P = L.filter(c => /voyage|biens? perso/i.test(c.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))); // (9.76) choix de Théo : seulement Voyages et Biens personnels (si le fichier les a)
+  return P.length ? P : L; };
 // (9.74) 4 catégories puis « Voir plus » (la catégorie choisie reste toujours visible)
 const catsTirCourtes = sel => { const B = catsTirChoix(), L = S.tirCatTout ? B.slice() : B.slice(0, 4); if (sel && !L.some(c => c.nom === sel)) { const c = cats().find(c => c.nom === sel); if (c) L.push(c); } return L; };
 const plusCatsTir = () => catsTirChoix().length > 4 ? `<button class="chip" data-act="tir-cat-tout" style="border-style:dashed">${S.tirCatTout ? 'Moins ▴' : 'Voir plus ▾'}</button>` : '';
