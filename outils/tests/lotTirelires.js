@@ -195,7 +195,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // virement trimestriel → compte aussi les mois sans virement ; en pause → comme avant ; Réglages : marge ajustée
   const xx = await p.evaluate(() => { const r = {}; memo = new Map(); const b0 = bilan(2027, 1), rb0 = resteBudgets(2027, 1);
     majTirPref('Japon', { dc: 'Sorties' }); memo = new Map(); r.sansChoix = Math.round((resteBudgets(2027, 1) - rb0) * 100) / 100;
-    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); r.bloc = /BUDGET PAYÉ PAR CETTE TIRELIRE/.test(document.querySelector('#sheetIn').innerText);
+    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); r.bloc = /SES DÉPENSES VONT DANS/.test(document.querySelector('#sheetIn').innerText);
     document.querySelector('#sheetIn [data-act="tir-bp"][data-c="Sorties"]').click(); fermer(); memo = new Map(); const marge = () => { S.form = { mode: 'budgets' }; rendreBudgets(); ouvrirSheet(); const tx = document.querySelector('#sheetIn').innerText.replace(/\s+/g, ' '); fermer(); const m = /MARGE ([+−-]?[\d ]+,\d\d)/.exec(tx); return [/DONT PAYÉS PAR TES TIRELIRES \+100,00/.test(tx), m ? +m[1].replace(/ /g, '').replace('−', '-').replace(',', '.') : null]; };
     const mAvec = marge(); majTirPref('Japon', { bp: '' }); memo = new Map(); const mSans = marge(); majTirPref('Japon', { bp: 'Sorties' }); memo = new Map(); r.reglages = [mAvec[0], mSans[0], Math.round((mAvec[1] - mSans[1]) * 100) / 100]; const b1 = bilan(2027, 1), rb1 = resteBudgets(2027, 1);
     r.payees = catsPayeesTir(2027, 1); r.gain = Math.round((rb0 - rb1) * 100) / 100; r.fin = Math.round((b1.fin - b0.fin) * 100) / 100;
@@ -206,6 +206,15 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     v.pause = true; memo = new Map(); r.pause = Math.round((resteBudgets(2027, 1) - rb0) * 100) / 100; v.pause = false;
     majTirPref('Japon', { dc: undefined, bp: undefined }); memo = new Map(); S.allBud = false; return r; });
   ok('X_budgetPayeParTirelire', xx.sansChoix === 0 && xx.bloc && JSON.stringify(xx.payees) === '{"Sorties":"Japon"}' && xx.gain > 0 && xx.fin === xx.gain && xx.mention && xx.trim[0] === 0 && xx.trim[1] === '{"Sorties":"Japon"}' && xx.pause === 0 && JSON.stringify(xx.reglages) === '[true,false,100]' && JSON.stringify(xx.arret) === '["{\\"Sorties\\":\\"Japon\\"}","{}"]' && JSON.stringify(xx.debut) === '["{}","{\\"Sorties\\":\\"Japon\\"}"]', xx);
+  // Y (9.73) : à la création, « ses dépenses vont dans » Sorties → mémorisé (dc et bp) ; 💸 Dépenser s'ouvre sur Sorties ; Aucune → rien
+  const yy = await p.evaluate(() => { const r = {}; S.form = { mode: 'tiredit' }; rendreForm(); ouvrirSheet(); r.bloc = /SES DÉPENSES VONT DANS/.test(document.querySelector('#sheetIn').innerText);
+    S.form.n = 'Vélo'; document.querySelector('#sheetIn [data-act="tir-cd"][data-c="Sorties"]').click(); S.form.n = 'Vélo'; document.querySelector('#sheetIn [data-act="tir-ok"]').click();
+    const T = tirelires().find(x => x.n === 'Vélo'); r.pref = T ? [T.dc, T.bp] : null; fermer();
+    S.form = { mode: 'tirdetail', n: 'Vélo' }; rendreForm(); ouvrirSheet(); r.detail = !!document.querySelector('#sheetIn [data-act="tir-bp"][data-c="Sorties"].on');
+    document.querySelector('#sheetIn [data-act="tir-depenser"]').click(); r.cat = S.form.cat; S.retourTir = null; fermer();
+    S.form = { mode: 'tiredit' }; rendreForm(); S.form.n = 'Moto'; document.querySelector('#sheetIn [data-act="tir-ok"]').click(); const M = tirelires().find(x => x.n === 'Moto'); r.aucune = M ? [M.dc, M.bp] : null; fermer();
+    setPref('tirelires', getPref('tirelires').filter(x => x.n !== 'Vélo' && x.n !== 'Moto')); return r; });
+  ok('Y_categorieCreation', yy.bloc && JSON.stringify(yy.pref) === '["Sorties","Sorties"]' && yy.detail && yy.cat === 'Sorties' && JSON.stringify(yy.aucune) === '[null,null]', yy);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));

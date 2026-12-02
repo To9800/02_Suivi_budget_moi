@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.72';
+const VERSION = '9.73';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1288,6 +1288,8 @@ const virementsTir = (t, y, m) => ((S.data && S.data.echeancier) || []).filter(x
 function catsPayeesTir(y, m) { const R = {}, cm = catMap();
   tirelires().filter(t => !t.f && t.bp && (cm[t.bp] || {}).budget > 0).forEach(t => { if (!R[t.bp] && virementsTir(t, y, m).length) R[t.bp] = t.n; });
   return R; }
+// (9.73) Catégories proposées pour « ses dépenses vont dans » (création et détail d'une tirelire) : dépenses courantes, « voyage » en 1er
+const catsTirChoix = () => cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && !estAv(c.nom)).sort((a, b) => /voyage/i.test(b.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '')) - /voyage/i.test(a.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, '')));
 const tirTxt = x => { const n = catsPayeesTir(S.y, S.m)[x.c.nom]; return n ? ' · 🐷 payé par ta tirelire ' + esc(n) + ' (paie avec 💸 Dépenser)' : ''; };
 const budPayesTir = (y, m) => { const cm = catMap(); return Object.keys(catsPayeesTir(y, m)).reduce((a, c) => a + ((cm[c] || {}).budget > 0 ? cm[c].budget : 0), 0); };
 function resteBudgets(y, m) {
@@ -1978,7 +1980,7 @@ const INFOS = {
   reel: ["MONTANT RÉEL", "Cette ligne est prévue dans l'Échéancier. Si ce mois-ci le montant est différent, tape le montant <b>vraiment reçu ou payé</b> : l'appli ajoute l'écart au Journal, ce mois-là seulement. Exemple : salaire prévu 1 757,60 €, reçu 1 795,48 € → écart <b>+37,88 €</b>. Un écart ne casse jamais un jour sans dépense."],
   livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement chaque mois (il apparaît au début du libellé, ex. « LDDS · Japon »). <b>Livret A, LDDS, LEP</b> : chaque mois, le jour du virement, il est recopié tout seul dans ton fichier <b>Portefeuille &amp; Épargne</b> (dans l'heure). <b>Autre placement</b> : rien n'est recopié."],
   livrets: ["SUR QUEL COMPTE", "<b>Livret A, LDDS, LEP</b> : la ligne est recopiée toute seule dans ton fichier <b>Portefeuille &amp; Épargne</b>, dans l'heure. Corrige ou supprime-la ici, jamais là-bas. <b>Autre placement</b> : rien n'est recopié."],
-  budTir: ["BUDGET PAYÉ PAR LA TIRELIRE", "Tu mets déjà de l'argent de côté chaque mois pour ce projet (virement programmé). Si tu as <b>aussi</b> un budget pour ces dépenses (ex. Voyages 100\u00a0€/mois), ton mois le compte deux fois. Choisis-le ici : il n'est plus retiré de ton mois, et tu paies tes achats avec <b>💸 Dépenser</b>. Exemple : virement 100\u00a0€ + budget Voyages 100\u00a0€ → ton mois ne compte plus que les 100\u00a0€ du virement."],
+  budTir: ["SES DÉPENSES VONT DANS", "La catégorie où vont les achats payés avec cette tirelire (💸 Dépenser), ex. <b>Voyages</b> pour un voyage, <b>Biens personnels</b> pour un vélo. Si tu mets de côté chaque mois par <b>virement programmé</b> et que cette catégorie a aussi un budget, ton budget n'est plus compté une 2e fois dans ton mois. Exemple : virement 100\u00a0€ + budget Voyages 100\u00a0€ → ton mois ne compte plus que les 100\u00a0€ du virement."],
   tirDep: ["PAYÉ AVEC LA TIRELIRE", "La dépense compte normalement dans ta catégorie (« Voyages » la 1re fois, puis la dernière choisie pour cette tirelire), et le même montant est <b>retiré</b> de ta tirelire et de ton épargne (ton livret). Ton argent du mois ne bouge pas : c'est l'épargne qui paie. Exemple : musée 15\u00a0€ → Voyages +15\u00a0€, tirelire −15\u00a0€, épargne −15\u00a0€. Supprimer ou modifier la dépense corrige aussi le retrait. Si tu as choisi ce budget sous « Budget payé par cette tirelire », il n'est plus retiré de ton mois : passe alors par 💸 Dépenser pour tes achats."],
   projetEch: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que ce virement automatique remplit : chaque mois, le jour prévu, elle grossit toute seule. Exemple : 50 € le 5 pour 🗾 Japon → +50 € dans la tirelire chaque 5 du mois."],
   projet: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que cet argent remplit (ou dont il sort, si tu retires). C'est une <b>partie</b> de ton épargne, pas de l'argent en plus. Exemple : 120 € pour 🗾 Japon → la tirelire passe de 620 € à 740 €."],
@@ -4877,6 +4879,7 @@ function rendreTirEdit() {
     <div class="grp" style="margin:10px 0 4px">NOM</div><input class="libin" id="tirn" placeholder="ex. Japon" maxlength="24" autocomplete="off" value="${esc(f.n || '')}" style="margin:0">
     <div class="grp" style="margin:12px 0 4px">OBJECTIF (FACULTATIF)</div><input class="libin" id="tiro" inputmode="decimal" placeholder="ex. 2 000" value="${esc(f.o || '')}" style="margin:0">
     <div class="grp" style="margin:12px 0 4px">POUR QUAND ? (FACULTATIF)</div><input class="libin" id="tird" type="month" value="${esc(f.d || '')}" style="margin:0">
+    <div class="grp" style="margin:12px 0 4px">SES DÉPENSES VONT DANS (FACULTATIF) ${qi('budTir')}</div><div class="chips" style="margin:0">${catsTirChoix().slice(0, 10).map(c => `<button class="chip ${f.cd === c.nom ? 'on' : ''}" data-act="tir-cd" data-c="${esc(c.nom)}">${esc(c.nom)}</button>`).join('')}<button class="chip ${f.cd ? '' : 'on'}" data-act="tir-cd" data-c="">Aucune</button></div>
     <div class="grp" style="margin:12px 0 4px">SON IMAGE</div>${choixImageTir(f.e == null ? '🐷' : f.e, 'tir-e')}
     <div class="err" id="ferr"></div><button class="go" data-act="tir-ok">CRÉER LA TIRELIRE</button>`;
   ['tirn', 'tiro', 'tird'].forEach(i => $('#' + i).addEventListener('input', ev => { S.form[i.slice(3)] = ev.target.value; }));
@@ -4894,8 +4897,8 @@ function rendreTirDetail() {
   h += `<div class="note" style="display:block">Comptent : les versements et retraits où tu as choisi <b>${icoTirSp(t)}${esc(t.n)}</b> (sous « POUR UN PROJET »). C'est une partie de ton épargne, pas de l'argent en plus. Touche une ligne pour la corriger.</div>`;
   { const Y = now.getFullYear(), M = now.getMonth() + 1, auto = ((S.data && S.data.echeancier) || []).filter(x => !x.pause && !echTermine(x) && (catMap()[x.cat] || {}).type === 'Épargne' && (tirelireDe(x.lib) || {}).n === t.n); // (9.65) virements automatiques vers cette tirelire
     auto.forEach(x => { const v = echMontant(x, Y, M) || x.montant; h += `<button class="note" data-act="tir-ech" data-id="${esc(x.id)}" data-n="${esc(t.n)}" style="display:block;width:100%;text-align:left;margin:10px 0 8px;padding:10px 12px;border:1px solid var(--rule);border-radius:10px">↻ <b>+${e2(v)}\u00a0€</b> ${(x.freq || 'Mensuel') === 'Mensuel' ? 'chaque mois' : x.freq === 'Annuel' ? 'chaque année' : String(x.freq).toLowerCase()}, le ${x.jour || 1} · automatique (Prévu) ›</button>`; });
-    if (auto.length && !t.f) { const B = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && c.budget > 0), sug = catDepTir(t); B.sort((a, b) => (b.nom === sug) - (a.nom === sug));
-      if (B.length) h += `<div class="grp" style="margin:12px 0 4px">BUDGET PAYÉ PAR CETTE TIRELIRE ${qi('budTir')}</div><div class="note" style="display:block;margin:0 0 6px">Tu as aussi un budget pour ces dépenses (ex. Voyages) ? Choisis-le : il ne sera plus retiré une 2e fois de ton mois.</div><div class="chips" style="margin:0 0 8px">${B.slice(0, 8).map(c => `<button class="chip ${t.bp === c.nom ? 'on' : ''}" data-act="tir-bp" data-c="${esc(c.nom)}">${esc(c.nom)} · ${e0(c.budget)}</button>`).join('')}<button class="chip ${t.bp ? '' : 'on'}" data-act="tir-bp" data-c="">Aucun</button></div>`; }
+    if (!t.f) { const B = catsTirChoix(), cm = catMap(), paye = t.bp && auto.length && (cm[t.bp] || {}).budget > 0; // (9.73) catégorie de la tirelire, toujours modifiable
+      h += `<div class="grp" style="margin:12px 0 4px">SES DÉPENSES VONT DANS ${qi('budTir')}</div><div class="note" style="display:block;margin:0 0 6px">${paye ? `✓ Ton budget <b>${esc(t.bp)}</b> est payé par cette tirelire : il n'est plus compté deux fois dans ton mois.` : `Utilisée par 💸 Dépenser. Avec un virement programmé, le budget de cette catégorie n'est plus compté deux fois.`}</div><div class="chips" style="margin:0 0 8px">${B.slice(0, 10).map(c => `<button class="chip ${t.bp === c.nom ? 'on' : ''}" data-act="tir-bp" data-c="${esc(c.nom)}">${esc(c.nom)}${c.budget > 0 ? ' · ' + e0(c.budget) : ''}</button>`).join('')}<button class="chip ${t.bp ? '' : 'on'}" data-act="tir-bp" data-c="">Aucune</button></div>`; }
     if (!auto.length && !t.f) h += `<button class="lnk" data-act="tir-prog" data-n="${esc(t.n)}" style="display:block;margin:10px 0 8px">↻ PROGRAMMER UN VIREMENT CHAQUE MOIS ›</button>`; }
   if (!e.L.length) h += `<div class="empty">Aucun mouvement pour l'instant.</div>`;
   h += e.L.slice().reverse().map(x => { const d = `<small class="muted" style="display:block;font-size:11px">${MOIS[x.m - 1]} ${x.y} · ${x.retrait ? 'retrait' : 'versement'}${x.act !== 'edit' ? ' · auto (Prévu)' : ''}</small>`, v = `<span class="${x.retrait ? 'c-bad' : ''}">${x.retrait ? '−' : '+'}${e2(x.v)}${x.act === 'edit' ? ' ›' : ''}</span>`;
@@ -6132,12 +6135,13 @@ document.addEventListener('click', ev => {
       if (tirelires(true).some(t => normTir(t.n) === normTir(n))) { $('#ferr').textContent = 'Tu as déjà une tirelire « ' + n + ' »'; break; }
       if (livretDe(n) || normTir(n) === 'retrait livret') { $('#ferr').textContent = 'Choisis un nom de projet (pas un nom de livret)'; break; }
       const c = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
-      setPref('tirelires', tirBrut().concat({ n, o: o > 0 ? Math.round(o) : null, d: /^\d{4}-\d\d$/.test(f.d || '') ? f.d : null, c, f: false, e: f.e === '' ? '' : emojiOK(f.e) ? f.e.trim() : '🐷' }));
+      setPref('tirelires', tirBrut().concat(Object.assign({ n, o: o > 0 ? Math.round(o) : null, d: /^\d{4}-\d\d$/.test(f.d || '') ? f.d : null, c, f: false, e: f.e === '' ? '' : emojiOK(f.e) ? f.e.trim() : '🐷' }, f.cd ? { dc: f.cd, bp: f.cd } : {}))); // (9.73) catégorie de ses dépenses
       if (f.saisie) { S.form = f.saisie; S.form.lib = libAvecTirelire(S.form.lib, n); rendreForm(); toast('Tirelire « ' + n + ' » créée et choisie ✓'); break; } // créée depuis la saisie : on y revient, tirelire choisie
       fermer(); rendre(true); toast('Tirelire « ' + n + ' » créée · choisis-la sous « POUR UN PROJET » quand tu mets de côté'); break; }
     case 'tir-new-saisie': S.form = { mode: 'tiredit', saisie: S.form }; rendreForm(); setTimeout(() => { const i = $('#tirn'); if (i) i.focus(); }, 50); break;
     case 'tir-e': S.form.e = el.dataset.e; rendreForm(); break;
-    case 'tir-bp': majTirPref(S.form.n, { bp: el.dataset.c || '' }); rendreForm(); rendre(true); toast(el.dataset.c ? 'Budget ' + el.dataset.c + ' payé par ta tirelire : plus compté deux fois' : 'Aucun budget payé par cette tirelire'); break; // (9.72)
+    case 'tir-cd': S.form.cd = el.dataset.c || ''; rendreForm(); break; // (9.73)
+    case 'tir-bp': { const c = el.dataset.c || ''; majTirPref(S.form.n, c ? { bp: c, dc: c } : { bp: '' }); rendreForm(); rendre(true); toast(c ? 'Ses dépenses vont dans ' + c : 'Aucune catégorie pour cette tirelire'); break; } // (9.72–9.73)
     case 'tir-compte': { const T = tirelires(true).find(t => t.n === S.form.n); if (!T) break; const cp = compteTir(T); majTirPref(S.form.n, el.dataset.l !== undefined ? { l: el.dataset.l, k: cp.k } : { l: cp.l, k: el.dataset.k }); rendreForm(); toast('Compte habituel : ' + (el.dataset.l !== undefined ? (el.dataset.l || 'autre placement') : el.dataset.k)); break; }
     case 'tir-emoji': majTirPref(S.form.n, { e: el.dataset.e }); rendreForm(); rendre(true); break;
     case 'tir-e-perso': case 'tir-emoji-perso': { const v = ($('#tirperso') || {}).value || ''; if (!emojiOK(v)) { toast('Tape un emoji (pas de lettres)'); break; } if (a === 'tir-e-perso') { S.form.e = v.trim(); rendreForm(); } else { majTirPref(S.form.n, { e: v.trim() }); rendreForm(); rendre(true); } break; }
