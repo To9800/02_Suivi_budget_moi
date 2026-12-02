@@ -191,14 +191,18 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     supprimer(d); r.suppr = [!!(trouver(d.id) && !trouver(d.id).deleted), !!(trouver(rt.id) && !trouver(rt.id).deleted)];
     S.journal = S.journal.slice(0, n0); memo = new Map(); majTirPref('Japon', { dc: undefined }); return r; });
   ok('W_lignesLiees', ww.modif[0] === 20 && ww.modif[1] === 20 && /· Musée · Japon$/.test(ww.modif[2]) && JSON.stringify(ww.suppr) === '[false,false]', ww);
-  // X (9.72) : tirelire Japon avec virement programmé (25 €/mois) et dépenses en « Sorties » → le budget Sorties n'est plus prévu sur le mois ; mention sur la barre ; virement en pause → comme avant
+  // X (9.72) : rien sans choix (même avec une dépense en Sorties) ; « Budget payé par cette tirelire » = Sorties → plus prévu sur le mois ; mention ;
+  // virement trimestriel → compte aussi les mois sans virement ; en pause → comme avant ; Réglages : marge ajustée
   const xx = await p.evaluate(() => { const r = {}; memo = new Map(); const b0 = bilan(2027, 1), rb0 = resteBudgets(2027, 1);
-    majTirPref('Japon', { dc: 'Sorties' }); memo = new Map(); const b1 = bilan(2027, 1), rb1 = resteBudgets(2027, 1);
+    majTirPref('Japon', { dc: 'Sorties' }); memo = new Map(); r.sansChoix = Math.round((resteBudgets(2027, 1) - rb0) * 100) / 100;
+    S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); r.bloc = /BUDGET PAYÉ PAR CETTE TIRELIRE/.test(document.querySelector('#sheetIn').innerText);
+    document.querySelector('#sheetIn [data-act="tir-bp"][data-c="Sorties"]').click(); fermer(); memo = new Map(); const b1 = bilan(2027, 1), rb1 = resteBudgets(2027, 1);
     r.payees = catsPayeesTir(2027, 1); r.gain = Math.round((rb0 - rb1) * 100) / 100; r.fin = Math.round((b1.fin - b0.fin) * 100) / 100;
-    Object.assign(S, { tab: 'home', y: 2027, m: 1, allBud: true }); rendre(true); r.mention = /🐷 payé par ta tirelire Japon/.test(document.querySelector('#view').innerText);
-    const v = S.data.echeancier.find(e => e.lib === 'Virement · Japon'); v.pause = true; memo = new Map(); r.pause = Math.round((resteBudgets(2027, 1) - rb0) * 100) / 100; v.pause = false;
-    majTirPref('Japon', { dc: undefined }); memo = new Map(); S.allBud = false; return r; });
-  ok('X_budgetPayeParTirelire', JSON.stringify(xx.payees) === '{"Sorties":"Japon"}' && xx.gain > 0 && xx.fin === xx.gain && xx.mention && xx.pause === 0, xx);
+    Object.assign(S, { tab: 'home', y: 2027, m: 1, allBud: true }); rendre(true); const tx = document.querySelector('#view').innerText; r.mention = /🐷 payé par ta tirelire Japon/.test(tx) && /dont 100 € payés par tes tirelires/.test(tx.replace(/\s/g, ' '));
+    const v = S.data.echeancier.find(e => e.lib === 'Virement · Japon'); v.freq = 'Trimestriel'; v.f = 1; memo = new Map(); r.trim = [echMontant(v, 2027, 2), JSON.stringify(catsPayeesTir(2027, 2))];
+    v.freq = 'Mensuel'; v.pause = true; memo = new Map(); r.pause = Math.round((resteBudgets(2027, 1) - rb0) * 100) / 100; v.pause = false;
+    majTirPref('Japon', { dc: undefined, bp: undefined }); memo = new Map(); S.allBud = false; return r; });
+  ok('X_budgetPayeParTirelire', xx.sansChoix === 0 && xx.bloc && JSON.stringify(xx.payees) === '{"Sorties":"Japon"}' && xx.gain > 0 && xx.fin === xx.gain && xx.mention && xx.trim[0] === 0 && xx.trim[1] === '{"Sorties":"Japon"}' && xx.pause === 0, xx);
   ok('P_echeancierTirelire', pp.chips && pp.aucun === 'Virement' && pp.japon === 'Virement · Japon' && pp.auto && pp.lien && pp.pasEpargne, pp);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
