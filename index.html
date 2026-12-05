@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.77';
+const VERSION = '9.78';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -832,7 +832,9 @@ const MOIS_N = MOIS.map(norm);
 const moisLabel = (y, m) => MOIS[m - 1][0].toUpperCase() + MOIS[m - 1].slice(1) + ' ' + y;
 // (9.77) Fichier qui démarre plus tard (modèle 2027 ouvert en décembre 2026) : 1er mois du fichier et « avant le départ »
 function premierMois() { const L = (S.data && S.data.mois) || []; let best = null; L.forEach(x => { const p = parseMois(x); if (p && (!best || p.y * 12 + p.m < best.y * 12 + best.m)) best = p; }); return best; }
-const avantDebut = () => { const p = premierMois(); return !!p && nowYM() < p.y * 12 + p.m; };
+// (9.78) vrai départ du budget = date « Échéancier à partir du » du fichier (sinon 1er mois) ; avant, on peut déjà noter des dépenses si le mois est dans le fichier (mois d'essai)
+function departMois() { const d = S.data && S.data.debut, m = d && /^(\d{4})-(\d{2})/.exec(d), p = premierMois(); if (!m) return p; const q = { y: +m[1], m: +m[2] }; return !p || q.y * 12 + q.m > p.y * 12 + p.m ? q : p; }
+const avantDebut = () => { const p = departMois(); return !!p && nowYM() < p.y * 12 + p.m; };
 function parseMois(s) { const t = norm(s).match(/^([a-z]+)\s+(\d{4})$/); if (!t) return null; const i = MOIS_N.indexOf(t[1]); return i < 0 ? null : { y: +t[2], m: i + 1 }; }
 const F2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const F0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
@@ -1738,6 +1740,7 @@ function phraseRythme(b) {
   if (b.st === 'passe') return b.fin >= 0 ? `Mois terminé : tu as fini à <b>${sg0(b.fin)}</b>` : `Mois terminé : il t'a manqué <b>${e0(-b.fin)}</b>`;
   if (b.st === 'futur') return `Prévision : ${e0(b.restant)} après charges, ${e0(b.resteBud + b.pf)} de dépenses prévues`;
   const d = now.getDate(), left = dim(S.y, S.m) - d, rate = b.jvar / d;
+  if (avantDebut()) { const pm = departMois(); return `Mois d'essai : ton salaire et tes prélèvements compteront à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}`; } // (9.78)
   if (b.restant <= 0) return `Plus rien de disponible ce mois-ci`;
   if (rate <= 0) return `Aucune dépense courante saisie ce mois-ci`;
   const j = Math.floor(b.restant / rate);
@@ -1779,7 +1782,7 @@ function etatDebutMois() {
   const t = nowYM() - 1, y = Math.floor((t - 1) / 12), m = ((t - 1) % 12) + 1, cle = y + '-' + m, c = calc(y, m);
   const bil = on('bilan') && (c.rev || c.dep) ? { y, m, cle, ok: LS.get('bilanVu', '') === cle, restant: c.restant } : null;
   const ca = conseilsAnnuels().length, janv = now.getMonth() === 0, nc = conseilsBudgets().length + (janv ? 0 : ca), bud = { n: nc, ok: !nc || LS.get('conseilsVu', 0) === nowYM() };
-  const pm0 = premierMois(), premierM = !!pm0 && pm0.y * 12 + pm0.m === nowYM(), aucunBud = !cats().some(c => c.budget > 0); // (9.77) 1er mois du fichier : pas de bilan d'avant
+  const pm0 = departMois(), premierM = !!pm0 && pm0.y * 12 + pm0.m === nowYM(), aucunBud = !cats().some(c => c.budget > 0); // (9.77) 1er mois du fichier : pas de bilan d'avant
   if (aucunBud) { bud.ok = false; bud.vide = true; }
   const an = janv && !premierM ? { n: ca, ok: !ca || LS.get('conseilsVu', 0) === nowYM(), y: now.getFullYear() - 1 } : null;
   const sol = { ok: LS.get('ctrlFait', 0) === nowYM() };
@@ -2056,15 +2059,15 @@ function alerteEnvois() {
   return '';
 }
 // (9.77) Avant le 1er mois du fichier : carte « Prépare ton budget » (prélèvements, budgets, tirelire, solde de départ)
-function carteDepart() { if (!avantDebut()) return ''; const pm = premierMois(), nm = MOIS[pm.m - 1].toLowerCase() + ' ' + pm.y, nE = ((S.data && S.data.echeancier) || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length, nT = tirelires().length;
+function carteDepart() { if (!avantDebut()) return ''; const pm = departMois(), p0 = premierMois(), essai = !!p0 && nowYM() >= p0.y * 12 + p0.m, nm = MOIS[pm.m - 1].toLowerCase() + ' ' + pm.y, nE = ((S.data && S.data.echeancier) || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length, nT = tirelires().length;
   const l = (ok, act, t, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span>${ok ? '✅' : '⬜'} ${t}<small class="muted" style="display:block;font-size:11px">${sub}</small></span><span>›</span></button>`;
-  return `<div class="alerts"><div class="ah"><span>🎒 TON BUDGET DÉMARRE EN ${esc(nm.toUpperCase())}</span><span></span></div><div class="note" style="display:block;margin:4px 0 8px">D'ici là, prépare-le tranquillement. Tes dépenses se noteront à partir du 1er ${esc(MOIS[pm.m - 1].toLowerCase())}.</div>
+  return `<div class="alerts"><div class="ah"><span>🎒 TON BUDGET DÉMARRE EN ${esc(nm.toUpperCase())}</span><span></span></div><div class="note" style="display:block;margin:4px 0 8px">${essai ? `D'ici là, prépare-le tranquillement. Tu peux déjà noter tes dépenses pour t'entraîner : le vrai départ (ton solde, ton salaire, tes prélèvements) c'est le 1er ${esc(MOIS[pm.m - 1].toLowerCase())}.` : `D'ici là, prépare-le tranquillement. Tes dépenses se noteront à partir du 1er ${esc(MOIS[p0.m - 1].toLowerCase())}.`}</div>
     ${l(nE > 0, 'depart-prevu', 'Mon salaire et mes prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'loyer, abonnements, salaire… dans Prévu')}
     ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… dans Réglages')}
     ${l(nT > 0, 'tir-new', 'Une tirelire de projet (facultatif)', nT ? nT + ' tirelire' + (nT > 1 ? 's' : '') : 'un voyage, un achat…')}
     ${l(false, 'depart-solde', 'Le 1er ' + esc(MOIS[pm.m - 1].toLowerCase()) + ' : mon solde', 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}</div>`; }
 function vueAccueil() {
-  if (avantDebut()) { const pm = premierMois(); if (S.y * 12 + S.m < pm.y * 12 + pm.m) { const nm = MOIS[pm.m - 1].toLowerCase(); // (9.77) avant le départ : seulement la préparation
+  if (avantDebut()) { const pm = departMois(), p0 = premierMois(); if (p0 && S.y * 12 + S.m < p0.y * 12 + p0.m) { const nm = MOIS[pm.m - 1].toLowerCase(); // (9.77) avant le départ : seulement la préparation
     return carteDepart() + `<div class="note" style="display:block;margin-top:12px">Rendez-vous le <b>1er ${esc(nm)} ${pm.y}</b> : ta jauge, ton argent du mois et ton ticket apparaîtront ici. En attendant, touche <b>›</b> en haut pour voir ce que donnera ${esc(nm)}.</div>`; } }
   const b = bilan(S.y, S.m), solde = S.jmode === 'solde';
   const sc = solde ? soldeCalcule(S.y, S.m) : null;
@@ -2857,7 +2860,7 @@ function majSolde() {
 }
 function okSolde() {
   const f = S.form, t = totalSaisi();
-  if (avantDebut()) { const pm = premierMois(); $('#ferr').textContent = `Ton budget démarre le 1er ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : note ton solde ce jour-là (la carte « Nouveau mois » te le proposera).`; return; } // (9.77)
+  if (avantDebut()) { const pm = departMois(); $('#ferr').textContent = `Ton budget démarre le 1er ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : note ton solde ce jour-là (la carte « Nouveau mois » te le proposera).`; return; } // (9.77)
   if (t == null) { $('#ferr').textContent = 'Tape le solde de ton compte'; return; }
   const y = now.getFullYear(), m = now.getMonth() + 1, e = ecartSolde(), esp = numTxt(f.especes) || 0;
   // 1) l'appli repart de ce montant (base interne recalée)
@@ -3398,17 +3401,19 @@ const JOURS_PREUVE = 7;
 const saisiEntre = (a, b) => S.journal.some(e => estDepenseSaisie(e) && e.date >= a && e.date <= b);
 // (9.33) Preuve d'usage d'une période [a, b] (événement, saison, semaine) : même règle que les jours sans dépense,
 // une dépense saisie entre a − 7 j et b + 7 j. 'ok' = prouvée ; 'attente' = pas encore, mais b + 7 j n'est pas passé ; 'non' = jamais saisie.
-function preuvePeriode(a, b) { if (saisiEntre(addJ(a, -JOURS_PREUVE), addJ(b, JOURS_PREUVE))) return 'ok'; return addJ(b, JOURS_PREUVE) >= auj() ? 'attente' : 'non'; }
+// (9.78) rien ne compte avant la toute première dépense saisie (l'appli n'était pas encore utilisée) : sinon, une 1re dépense le 15 « prouvait » les 7 jours d'avant
+function premiereSaisie() { if (S._prem && S._prem.m === memo && S._prem.n === S.journal.length) return S._prem.v; let v = null; S.journal.forEach(e => { if (estDepenseSaisie(e) && (!v || e.date < v)) v = e.date; }); S._prem = { m: memo, n: S.journal.length, v }; return v; }
+function preuvePeriode(a, b) { const p0 = premiereSaisie(); if (p0 && a < p0) return 'non'; if (saisiEntre(addJ(a, -JOURS_PREUVE), addJ(b, JOURS_PREUVE))) return 'ok'; return addJ(b, JOURS_PREUVE) >= auj() ? 'attente' : 'non'; }
 const estDepenseSaisie = e => { const c = catMap()[e.cat]; return !e.deleted && !!e.date && e.montant > 0 && !!c && c.type === 'Dépense' && !estEcart(e.lib); }; // (9.58) un écart n'est pas une preuve de saisie
 function joursJeuCalc() {
   const exA = exclusParDate(), datees = S.journal.filter(e => !e.deleted && e.date && e.montant > 0);
   const dep = new Set(datees.filter(e => casseSerie(e.cat, exA(e.date), e.lib)).map(e => e.date));
   const preuves = [...new Set(datees.filter(estDepenseSaisie).map(e => e.date))].sort();
-  const A = auj(), procheDep = k => { const a = addJ(k, -JOURS_PREUVE), b = addJ(k, JOURS_PREUVE); return preuves.some(x => x >= a && x <= b); };
+  const A = auj(), p0 = preuves[0] || '9999', procheDep = k => { if (k < p0) return false; const a = addJ(k, -JOURS_PREUVE), b = addJ(k, JOURS_PREUVE); return preuves.some(x => x >= a && x <= b); };
   joursAvecDep().forEach(([a, b]) => { for (let k = a; k <= b && k < '2100'; k = addJ(k, 1)) dep.add(k); }); // dépenses pas encore saisies
   const out = [], d = new Date(JEU_DEBUT.iso + 'T00:00:00'), fin = new Date(A + 'T00:00:00');
   while (d < fin) { const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-    out.push([k, dep.has(k) ? false : procheDep(k) ? true : addJ(k, JOURS_PREUVE) >= A ? null : false]); d.setDate(d.getDate() + 1); }
+    out.push([k, dep.has(k) ? false : procheDep(k) ? true : k >= p0 && addJ(k, JOURS_PREUVE) >= A ? null : false]); d.setDate(d.getDate() + 1); }
   return out;
 }
 // Série en cours = jours (ou mois) réussis d'affilée à la fin du tableau ; les null ne coupent pas.
@@ -6155,7 +6160,7 @@ document.addEventListener('click', ev => {
     case 'exclus-tog': { const n = el.dataset.cat, x = S.form.ex; if (!x.includes(n) && !estEssentielle(n)) break; S.form.ex = x.includes(n) ? x.filter(v => v !== n) : x.concat(n); rendreExclus(); break; }
     case 'exclus-ok': { enregistrerExclus(S.form.ex); S._jeu = null; memo = new Map(); const r = S.form.retour; if (r) { S.form = { mode: r }; rendreForm(); } else fermer(); rendre(true); toast("Enregistré : compte à partir d'aujourd'hui"); break; }
     case 'tir-pick': { const f = S.form; f.lib = libAvecTirelire(f.lib, el.dataset.n); rendreForm(); break; }
-    case 'depart-prevu': { const pm = premierMois(); if (pm) { S.y = pm.y; S.m = pm.m; } S.tab = 'prevu'; rendre(); scrollTo(0, 0); break; } // (9.77)
+    case 'depart-prevu': { const pm = departMois(); if (pm) { S.y = pm.y; S.m = pm.m; } S.tab = 'prevu'; rendre(); scrollTo(0, 0); break; } // (9.77)
     case 'go-budgets': S.form = { mode: 'budgets', edit: null }; rendreForm(); ouvrirSheet(); break;
     case 'depart-solde': toast('Le 1er jour, ouvre l\'appli : la carte « Nouveau mois » te demandera ton solde'); break;
     case 'tir-new': S.form = { mode: 'tiredit' }; rendreForm(); ouvrirSheet(); setTimeout(() => { const i = $('#tirn'); if (i) i.focus(); }, 50); break;

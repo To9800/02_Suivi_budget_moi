@@ -1,4 +1,4 @@
-// (9.77) Départ de zéro : modèle vierge 2027 → 2100, appli commune ouverte le 15/12/2026 puis le 03/01/2027.
+// (9.77, 9.78 mois d'essai décembre 2026) Départ de zéro : modèle vierge déc. 2026 → 2100, appli commune ouverte le 15/12/2026 puis le 03/01/2027.
 // Usage : python3 commun/generer.py --une commun/commun.json <dossier> ; node outils/tests/lotZero.js <dossier> <captures>
 // Départ de zéro : fichier vide (modèle 2027 → 2100), appli commune, 15/12/2026 puis 03/01/2027
 const { chromium } = require('playwright'); const fs = require('fs'), path = require('path');
@@ -8,7 +8,7 @@ const MOIS = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août'
 const C = (ligne, nom, groupe, type, budget, suivi) => ({ ligne, nom, groupe, type, budget, suivi });
 const CATS = [C(10,'Épargne','Épargne','Épargne',null,''),C(11,'Salaire','Revenus','Revenu',null,''),C(12,'Autres revenus','Revenus','Revenu',null,''),C(13,'Logement','Charges fixes','Dépense',null,''),C(14,'Assurances','Charges fixes','Dépense',null,''),C(15,'Transport','Charges fixes','Dépense',null,''),C(16,'Énergie','Charges fixes','Dépense',null,''),C(17,'Télécom','Charges fixes','Dépense',null,''),C(18,'Santé & soins','Charges fixes','Dépense',null,''),C(19,'Banque & impôts','Charges fixes','Dépense',null,''),C(20,'Abonnements','Abonnements','Dépense',null,''),C(21,'Courses','Vie courante','Dépense',null,'Sans alerte'),C(22,'Restaurants & cafés','Vie courante','Dépense',null,'Mensuel'),C(23,'Soins & vêtements','Vie courante','Dépense',null,'Annuel'),C(24,'Biens personnels','Vie courante','Dépense',null,'Annuel'),C(25,'Sorties & loisirs','Loisirs','Dépense',null,'Mensuel'),C(26,'Voyages','Loisirs','Dépense',null,'Annuel'),C(27,'Cadeaux','Loisirs','Dépense',null,'Annuel'),C(28,'Divers','Divers','Dépense',null,'Annuel'),C(29,'Avances (on me doit)','Avances','Dépense',null,'Sans alerte'),C(30,"Retraits d'épargne",'Épargne','Retrait',null,'')];
 const ETAT = { journal: [], ech: [], prefs: {}, soldes: {}, row: 5, erow: 5, appels: [] };
-const data = () => ({ categories: CATS, mois: Array.from({ length: 74 }, (_, i) => 2027 + i).flatMap(y => MOIS.map(m => m + ' ' + y)), soldes: ETAT.soldes, debut: '2027-01-01', echeancier: ETAT.ech, journal: ETAT.journal, libres: 10, controle: { mois: '', solde: null, especes: null }, avenir: [], defis: {}, prefs: ETAT.prefs, url: 'x', apiVersion: '5.17', anomalies: '✅ Aucune anomalie dans les saisies', lu: new Date().toISOString() });
+const data = () => ({ categories: CATS, mois: ['Décembre 2026'].concat(Array.from({ length: 74 }, (_, i) => 2027 + i).flatMap(y => MOIS.map(m => m + ' ' + y))), soldes: ETAT.soldes, debut: '2027-01-01', echeancier: ETAT.ech, journal: ETAT.journal, libres: 10, controle: { mois: '', solde: null, especes: null }, avenir: [], defis: {}, prefs: ETAT.prefs, url: 'x', apiVersion: '5.17', anomalies: '✅ Aucune anomalie dans les saisies', lu: new Date().toISOString() });
 (async () => { const b = await chromium.launch(); const R = {};
   const ouvrir = async (date, theme) => { const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => errs.push(e.message));
     await p.clock.setFixedTime(new Date(date));
@@ -31,7 +31,8 @@ const data = () => ({ categories: CATS, mois: Array.from({ length: 74 }, (_, i) 
   R.accueilDec = await txt(p); await p.screenshot({ path: OUT + '/1-accueil-dec.png' });
   R.moisAffiche = await p.evaluate(() => [S.y, S.m]);
   // saisie en décembre 2026
-  R.saisieDec = await p.evaluate(() => { ouvrirSaisie(null); S.form.montant = '12'; S.form.cat = 'Courses'; S._saveT = 0; enregistrer(); return [(document.querySelector('#ferr') || {}).textContent || '', S.journal.length, S.form && S.form.y, S.form && S.form.m]; });
+  R.saisieDec = await p.evaluate(async () => { ouvrirSaisie(null); S.form.montant = '12'; S.form.cat = 'Courses'; S.form.lib = 'Essai'; S._saveT = 0; enregistrer(); const e = (document.querySelector('#ferr') || {}).textContent || ''; await new Promise(r => setTimeout(r, 1500)); return [e, S.journal.map(x => [x.mois, x.lib])]; });
+  R.accueilDecApres = await p.evaluate(() => { S.tab = 'home'; rendre(true); return document.querySelector('#view').innerText.replace(/\s+/g, ' ').slice(0, 900); }); await p.screenshot({ path: OUT + '/2b-accueil-dec-apres.png' });
   await p.screenshot({ path: OUT + '/2-saisie-dec.png' }); await p.evaluate(() => { try { fermer(); } catch (e) {} });
   // aller sur janvier 2027 et programmer le salaire
   R.janvVue = await p.evaluate(() => { S.y = 2027; S.m = 1; S.tab = 'prevu'; rendre(true); return document.querySelector('#view').innerText.replace(/\s+/g, ' ').slice(0, 300); });
@@ -50,6 +51,6 @@ const data = () => ({ categories: CATS, mois: Array.from({ length: 74 }, (_, i) 
   await p.evaluate(() => { S.tab = 'home'; rendre(true); }); await p.screenshot({ path: OUT + '/5-accueil-apres.png' });
   for (const t of ['journal', 'prevu', 'stats']) { await p.evaluate(t => { S.tab = t; rendre(true); }, t); await p.screenshot({ path: OUT + '/6-' + t + '.png' }); }
   R.err2 = errs.slice(); R.appels = ETAT.appels.filter(a => a !== 'data'); R.etat = { journal: ETAT.journal.length, ech: ETAT.ech.length, soldes: ETAT.soldes };
-  const OK = { carte: /TON BUDGET DÉMARRE EN JANVIER 2027/.test(R.accueilDec), saisieDec: /démarre en janvier 2027/.test(R.saisieDec[0]) && R.saisieDec[1] === 0, salaire: R.ech[0] === 1, tirelire: R.tir.length === 1, saisieJanv: R.saisieJanv[0].length === 1 && R.saisieJanv[0][0][0] === 'Janvier 2027', erreurs: !R.err1.length && !R.err2.length, pasDeSoldeDec: !/Indisponible/.test(R.accueilDec) };
+  const OK = { carte: /TON BUDGET DÉMARRE EN JANVIER 2027/.test(R.accueilDec), saisieDec: !R.saisieDec[0] && R.saisieDec[1].length === 1 && R.saisieDec[1][0][0] === 'Décembre 2026', entrainement: /t'entraîner/.test(R.accueilDec) && /TON BUDGET DÉMARRE EN JANVIER 2027/.test(R.accueilDecApres),  salaire: R.ech[0] === 1, tirelire: R.tir.length === 1, saisieJanv: R.saisieJanv[0].length === 2 && R.saisieJanv[0][1][0] === 'Janvier 2027', erreurs: !R.err1.length && !R.err2.length, pasDeSoldeDec: !/Indisponible/.test(R.accueilDec) };
   console.log(JSON.stringify(R, null, 1)); Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC'); console.log('ERREURS JS:', R.err1.concat(R.err2).length ? R.err1.concat(R.err2) : 'aucune'); await b.close(); })();
