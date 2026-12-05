@@ -4998,7 +4998,7 @@ function calcResume(k) {
   const L = depCourantes(a, b), dep = L.reduce((t, e) => t + e.montant, 0);
   let t4 = 0; for (let w = 1; w <= 4; w++) { const d0 = new Date(l); d0.setDate(d0.getDate() - 7 * w); const d1 = new Date(d0); d1.setDate(d1.getDate() + 6); t4 += depCourantes(isoJ(d0), isoJ(d1)).reduce((t, e) => t + e.montant, 0); }
   const par = {}; L.forEach(e => par[e.cat] = (par[e.cat] || 0) + e.montant);
-  const top = Object.entries(par).sort((x, y) => y[1] - x[1]).slice(0, 3), gros = L.filter(e => !exclusSerie(e.date).includes(e.cat)).sort((x, y) => y.montant - x.montant)[0] || null; // (9.62) sans les essentiels (courses, cantine… cochés dans « Ne cassent pas les séries »)
+  const top = Object.entries(par).sort((x, y) => y[1] - x[1]).slice(0, 3), gros = L.filter(e => !(exclusSerie(e.date).includes(e.cat) && estEssentielle1911(e.cat))).sort((x, y) => y.montant - x.montant)[0] || null; // (9.62) sans les essentiels (courses, cantine… cochés dans « Ne cassent pas les séries »)
   const exS = exclusSerie(), jd = new Set(L.filter(e => casseSerie(e.cat, exS, e.lib)).map(e => e.date)); let sans = 0, vus = 0; const lim = auj();
   for (let i = 0; i < 7; i++) { const d = new Date(l); d.setDate(d.getDate() + i); const s = isoJ(d); if (s > lim) break; vus++; if (!jd.has(s)) sans++; }
   const W = semaines()[k], defi = W ? { cat: W.cat, montant: W.montant, dep: depSemaine(W.cat, l) } : null;
@@ -5374,7 +5374,7 @@ function bilanMois(y, m) {
   const cats0 = {}; Object.keys(c.par).forEach(n => { if (estCourante(n)) cats0[n] = c.par[n].j + c.par[n].e; });
   const top = Object.entries(cats0).filter(t => t[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const lignes = S.journal.filter(e => !e.deleted && e.y === y && e.m === m && e.montant > 0 && estCourante(e.cat));
-  const gros = lignes.filter(e => !exclusSerie(e.date).includes(e.cat)).sort((a, b) => b.montant - a.montant)[0]; // (9.62) sans les essentiels
+  const gros = lignes.filter(e => !(exclusSerie(e.date).includes(e.cat) && estEssentielle1911(e.cat))).sort((a, b) => b.montant - a.montant)[0]; // (9.62) sans les essentiels
   let moy = 0, n = 0; for (let i = 1; i <= 6; i++) { let yy = y, mm = m - i; while (mm < 1) { mm += 12; yy--; } if (moisActif(yy, mm)) { moy += calc(yy, mm).vr; n++; } } moy = n ? moy / n : 0;
   const jeu = ymNum(y, m) >= ymNum(JEU_DEBUT.y, JEU_DEBUT.m);
   const jours = jeu ? joursJeu().filter(j => j[0].startsWith(y + '-' + String(m).padStart(2, '0')) && j[1]).length : null;

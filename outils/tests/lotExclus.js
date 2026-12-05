@@ -37,6 +37,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const avant = exclusSerie('2026-12-03'); enregistrerExclus([pl]); const apres = exclusSerie('2026-12-03');
     return { pl, avant, apres, E: [...essentiels()] }; });
   ok('F_drapeauGarde', f.avant.includes(f.pl) && f.apres.includes(f.pl) && !f.E.includes(f.pl), f);
+  // G : plus grosse dépense = une dépense plaisir cochée reste visible (relecture code-donnees)
+  const g = await p.evaluate(() => { const pl = cats().find(c => estCourante(c.nom) && !estEssentielle(c.nom) && c.suivi !== 'Sans alerte').nom;
+    enregistrerExclus(exclusSerie().concat(pl)); S.journal.push({ id: 'gg1', mois: 'Décembre 2026', y: 2026, m: 12, date: auj(), lib: 'Gros resto', cat: pl, montant: 985, type: 'Dépense' }); memo = new Map();
+    const b = bilanMois(2026, 12); return { pl, gros: b.gros && b.gros.lib }; });
+  ok('G_grosPlaisir', g.gros === 'Gros resto', g);
   ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
