@@ -1935,6 +1935,7 @@ function courbeSoldeMois(y, m) {
 function cartePointBas(yC, mC) {
   const pts = courbeSoldeMois(yC || now.getFullYear(), mC || now.getMonth() + 1), mode = (pts && pts.mode) || 'cours', nomM = MOIS[(mC || now.getMonth() + 1) - 1];
   if (pts && pts.texte) return pts.fin == null ? '' : `<div class="pbas"><div class="pbh"><span>${pts.passe ? 'SUR TON COMPTE FIN ' + nomM.toUpperCase() : 'PRÉVU SUR TON COMPTE FIN ' + nomM.toUpperCase()} ${qi('courbe')}</span><b class="${pts.fin < 0 ? 'c-bad' : 'c-ok'}">${e0(pts.fin)}</b></div><div class="pbs">${pts.passe ? 'calculé d\'après tes saisies' : 'si tu tiens tes budgets'}</div></div>`;
+  if (!pts && avantDebut()) return ''; // (9.77) avant le départ : le solde se note le 1er jour
   if (!pts) return `<button class="pbas" data-act="ctrl"><div class="pbh"><span>TON COMPTE</span><b>—</b></div><div class="pbs">Indisponible : l'appli ne connaît pas encore ton solde. Touche ici et tape ce qu'il y a sur ton compte.</div></button>`;
   if (pts.length < 3) return '';
   const it = pts.auj, fut = mode === 'passe' ? pts : pts.slice(it), al = pts.alerte || null, bas = fut.reduce((a, p) => p.s < a.s ? p : a, fut[0]), fin = pts[pts.length - 1];
@@ -2851,6 +2852,7 @@ function majSolde() {
 }
 function okSolde() {
   const f = S.form, t = totalSaisi();
+  if (avantDebut()) { const pm = premierMois(); $('#ferr').textContent = `Ton budget démarre le 1er ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : note ton solde ce jour-là (la carte « Nouveau mois » te le proposera).`; return; } // (9.77)
   if (t == null) { $('#ferr').textContent = 'Tape le solde de ton compte'; return; }
   const y = now.getFullYear(), m = now.getMonth() + 1, e = ecartSolde(), esp = numTxt(f.especes) || 0;
   // 1) l'appli repart de ce montant (base interne recalée)
