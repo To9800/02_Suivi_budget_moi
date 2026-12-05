@@ -1,0 +1,40 @@
+// (9.79) « Ne cassent pas les séries » : toutes les catégories proposées (essentielles en haut), passé inchangé
+// Usage : node outils/tests/lotExclus.js <dossier de l'appli> [captures]
+const path = require('path'); const DIR = path.resolve(process.argv[2] || '.'); const SHOTS = process.argv[3];
+process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
+const { chromium } = require('playwright');
+const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
+(async () => {
+  const b = await chromium.launch();
+  const { p, errs } = await B.page(b, '2026-12-05T13:30:00', B.journal('2026-11-01', '2026-12-05', () => false), {}, {}, []);
+  const r = await p.evaluate(() => {
+    const noms = cats().filter(c => estCourante(c.nom) || estFixeManuelle(c.nom)).map(c => c.nom);
+    const ess = noms.filter(estEssentielle), autre = noms.filter(n => !estEssentielle(n));
+    const plaisir = autre[0], ess1 = noms.filter(estEssentielle1911);
+    // A : ancienne liste (avant le 19/11) avec une dépense plaisir → filtrée depuis le 19/11 avec l'ANCIENNE règle
+    setPref('jeu', Object.assign({}, getPref('jeu', {}) || {}, { exclus: [ess1[0], plaisir], exH: [['', [ess1[0], plaisir]]] }));
+    const a = [exclusSerie('2026-11-10'), exclusSerie('2026-11-25')];
+    // B : liste enregistrée après le 19/11 par une ancienne version (sans drapeau) : même tri qu'avant
+    setPref('jeu', Object.assign({}, getPref('jeu', {}), { exH: [['', [ess1[0]]], ['2026-11-25', [ess1[0], plaisir]]] }));
+    const bb = exclusSerie('2026-11-30');
+    // C : nouvel enregistrement avec une dépense plaisir → gardée à partir d'aujourd'hui, pas avant
+    enregistrerExclus([ess1[0], plaisir]); const c = [exclusSerie('2026-11-30'), exclusSerie(auj())];
+    // D : l'écran montre tout, essentielles d'abord, et on peut cocher une dépense plaisir
+    S.form = { mode: 'exclus', ex: exclusSerie().slice() }; rendreForm(); ouvrirSheet();
+    const puces = [...document.querySelectorAll('[data-act="exclus-tog"]')].map(x => x.dataset.cat);
+    const lbl = [...document.querySelectorAll('#sheetIn .lbl')].map(x => x.innerText);
+    return { ess, autre, plaisir, ess1, a, bb, c, puces, lbl };
+  });
+  ok('A_ancienneListe', r.a[0].includes(r.plaisir) && !r.a[1].includes(r.plaisir), r.a);
+  ok('B_ancienneVersion', !r.bb.includes(r.plaisir), r.bb);
+  ok('C_libreChoix', !r.c[0].includes(r.plaisir) && r.c[1].includes(r.plaisir), r.c);
+  ok('D_ecran', r.puces.length === r.ess.length + r.autre.length && r.puces.slice(0, r.ess.length).every(n => r.ess.includes(r.plaisir) ? true : r.ess.includes(n)) && r.lbl.length === 2, { puces: r.puces, lbl: r.lbl });
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'exclus.png') });
+  const t = await p.evaluate(() => ['Soins & vêtements', 'Frais voiture', 'Bus', 'Entrainement', 'Garde-robe', 'Restaurants & cafés', 'Cantine'].map(n => [n, RE_ESSENTIEL.test(n)]));
+  ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);
+  console.log(JSON.stringify(R, null, 1));
+  Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
+  console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
+  console.log('ERREURS JS:', errs.length ? errs : 'aucune');
+  await b.close();
+})();
