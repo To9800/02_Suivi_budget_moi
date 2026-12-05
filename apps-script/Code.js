@@ -1,5 +1,5 @@
 /**
- * BUDGET · API du budget (Apps Script) · v5.15
+ * BUDGET · API du budget (Apps Script) · v5.17
  * ------------------------------------------
  * Relié au fichier budget qui le contient : lit Paramètres, Échéancier, Journal et « À venir », et y écrit
  * ce que l'appli envoie. Chaque demande doit contenir la clé (menu Budget › Choisir ma clé).
