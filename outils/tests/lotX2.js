@@ -125,7 +125,7 @@ const FAITS = () => { const e = etatJeu(), f = e.f, g = id => e.succes.find(s =>
     const { p, ctx, PRF } = await page(T, J, { jeu: { exclus: ['Courses', 'Restaurants'] } });
     R.ex0 = await p.evaluate(() => ({ d10: new Map(joursJeu()).get('2026-11-17'), n: joursJeu().filter(x => x[1] === true).length }));
     await p.evaluate(() => { const el = document.querySelector('[data-act=exclus]'); if (el) el.click(); else { S.form = { mode: 'exclus', ex: exclusSerie().slice(), retour: null }; rendreForm(); ouvrirSheet(); } }); await p.waitForTimeout(300);
-    R.exChips = await p.evaluate(() => [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].map(x => x.dataset.cat));
+    R.exChips = await p.evaluate(() => { const v = document.querySelector('#sheetIn [data-act=exclus-plus]'), n0 = document.querySelectorAll('#sheetIn [data-act=exclus-tog]').length; if (v) v.click(); const L = [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].map(x => x.dataset.cat); L.voirPlus = !!v && L.length > n0; return L.concat(L.voirPlus ? ['(voir plus OK)'] : []); });
     await p.screenshot({ path: path.join(SHOTS, 'x2-exclus.png') });
     await p.evaluate(() => { const b = [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].find(x => x.dataset.cat === 'Courses'); b.click(); }); await p.waitForTimeout(150);
     await p.evaluate(() => { const b = [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].find(x => x.dataset.cat === 'Restaurants' && x.classList.contains('on')); if (b) b.click(); }); await p.waitForTimeout(150);
@@ -133,7 +133,7 @@ const FAITS = () => { const e = etatJeu(), f = e.f, g = id => e.succes.find(s =>
     R.ex1 = await p.evaluate(() => ({ d10: new Map(joursJeu()).get('2026-11-17'), n: joursJeu().filter(x => x[1] === true).length, auj: exclusSerie(), hier: exclusSerie('2027-01-18'), loisirs: (() => { S.form = { mode: 'exclus', ex: [], retour: null }; rendreForm(); const b = document.querySelector('#sheetIn [data-cat=Loisirs]'); return !!b; })() }));
     R.exPref = PRF.jeu; await ctx.close();
     ok(R.ex0.d10 === true, `ancienne valeur { exclus: [Courses, Restaurants] } lue comme avant jusqu'au 18/11/2026 : le 17/11 (resto) gagné (${R.ex0.d10})`);
-    ok(R.exChips.includes('Courses') && R.exChips.includes('Pharmacie') && R.exChips.includes('Restaurants') && R.exChips.indexOf('Pharmacie') < R.exChips.indexOf('Restaurants'), `liste proposée (9.79) : toutes les catégories, essentielles en premier (${R.exChips.join(', ')})`);
+    ok(R.exChips.includes('Courses') && R.exChips.includes('Pharmacie') && R.exChips.includes('(voir plus OK)') && R.exChips.includes('Restaurants') && R.exChips.indexOf('Pharmacie') < R.exChips.indexOf('Restaurants'), `liste proposée (9.79) : toutes les catégories, essentielles en premier (${R.exChips.join(', ')})`);
     ok(R.ex1.d10 === true && R.ex1.n === R.ex0.n, `décocher Courses et Restaurants le 19/01 → le passé ne bouge pas (${R.ex0.n} → ${R.ex1.n} jours)`);
     ok(R.ex1.auj.length === 0 && R.ex1.hier.join() === 'Courses', `liste du jour vide, celle d'hier gardée (${JSON.stringify(R.exPref)})`); }
   // 8. Restes mis de côté : l'XP compte par mois, pas par ligne

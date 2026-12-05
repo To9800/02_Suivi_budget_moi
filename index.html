@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.79';
+const VERSION = '9.80';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1433,7 +1433,7 @@ function rendreExclus() {
   $('#sheetIn').innerHTML = enteteSheet('NE CASSENT PAS LES SÉRIES', f.retour || null) + `
     <div class="note" style="display:block;margin-top:10px">Les catégories cochées <b>ne cassent pas</b> un jour sans dépense. Elles comptent toujours dans tes budgets. Un changement compte <b>à partir d'aujourd'hui</b>.</div>
     ${A.length ? `<div class="lbl" style="margin-top:14px">LES PLUS ADAPTÉES · essentielles</div><div class="chips" style="margin-top:6px">${A.map(puce).join('')}</div>` : ''}
-    ${B.length ? `<div class="lbl" style="margin-top:14px">LES AUTRES · séries plus faciles</div><div class="chips" style="margin-top:6px">${B.map(puce).join('')}</div>` : ''}
+    ${B.length ? (f.tout || B.some(c => f.ex.includes(c.nom)) ? `<div class="lbl" style="margin-top:14px">LES AUTRES · séries plus faciles</div><div class="chips" style="margin-top:6px">${B.map(puce).join('')}</div>` : `<button class="chip" data-act="exclus-plus" style="margin-top:12px">Voir plus ▾</button>`) : ''}
     <button class="go" data-act="exclus-ok">ENREGISTRER</button>`;
 }
 // Jours avec dépenses NON saisies (voyage, dépenses partagées) : comptés comme jours AVEC dépense pour tout le jeu.
@@ -6162,6 +6162,7 @@ document.addEventListener('click', ev => {
       if (!a || !b || a > b) { $('#ferr').textContent = 'Choisis un début avant la fin'; break; }
       enregistrerJD(joursAvecDep().concat([[a, b]]).sort((x, y) => x[0] < y[0] ? -1 : 1)); toast('Période ajoutée · jeu recalculé'); break; }
     case 'exclus': S.form = { mode: 'exclus', ex: exclusSerie().slice(), retour: S.form && S.form.mode === 'reglages' ? 'reglages' : null }; rendreForm(); ouvrirSheet(); break;
+    case 'exclus-plus': S.form.tout = true; rendreExclus(); break; // (9.80) les autres catégories, sous « Voir plus »
     case 'exclus-tog': { const n = el.dataset.cat, x = S.form.ex; S.form.ex = x.includes(n) ? x.filter(v => v !== n) : x.concat(n); rendreExclus(); break; }
     case 'exclus-ok': { enregistrerExclus(S.form.ex); S._jeu = null; memo = new Map(); const r = S.form.retour; if (r) { S.form = { mode: r }; rendreForm(); } else fermer(); rendre(true); toast("Enregistré : compte à partir d'aujourd'hui"); break; }
     case 'tir-pick': { const f = S.form; f.lib = libAvecTirelire(f.lib, el.dataset.n); rendreForm(); break; }

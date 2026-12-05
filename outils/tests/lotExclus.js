@@ -21,13 +21,15 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     enregistrerExclus([ess1[0], plaisir]); const c = [exclusSerie('2026-11-30'), exclusSerie(auj())];
     // D : l'écran montre tout, essentielles d'abord, et on peut cocher une dépense plaisir
     S.form = { mode: 'exclus', ex: exclusSerie().slice() }; rendreForm(); ouvrirSheet();
+    const plus0 = [...document.querySelectorAll('[data-act="exclus-tog"]')].length, bt = document.querySelector('[data-act="exclus-plus"]'); if (bt) bt.click();
     const puces = [...document.querySelectorAll('[data-act="exclus-tog"]')].map(x => x.dataset.cat);
     const lbl = [...document.querySelectorAll('#sheetIn .lbl')].map(x => x.innerText);
-    return { ess, autre, plaisir, ess1, a, bb, c, puces, lbl };
+    return { ess, autre, plaisir, ess1, a, bb, c, puces, lbl, plus0, bt: !!bt };
   });
   ok('A_ancienneListe', r.a[0].includes(r.plaisir) && !r.a[1].includes(r.plaisir), r.a);
   ok('B_ancienneVersion', !r.bb.includes(r.plaisir), r.bb);
   ok('C_libreChoix', !r.c[0].includes(r.plaisir) && r.c[1].includes(r.plaisir), r.c);
+  ok('D0_voirPlus', r.bt === false && r.plus0 === r.ess.length + r.autre.length, { plus0: r.plus0 }); // une dépense plaisir déjà cochée (C) → les autres restent visibles
   ok('D_ecran', r.puces.length === r.ess.length + r.autre.length && r.puces.slice(0, r.ess.length).every(n => r.ess.includes(r.plaisir) ? true : r.ess.includes(n)) && r.lbl.length === 2, { puces: r.puces, lbl: r.lbl });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'exclus.png') });
   const t = await p.evaluate(() => ['Soins & vêtements', 'Frais voiture', 'Bus', 'Entrainement', 'Garde-robe', 'Restaurants & cafés', 'Cantine'].map(n => [n, RE_ESSENTIEL.test(n)]));
@@ -42,6 +44,9 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     enregistrerExclus(exclusSerie().concat(pl)); S.journal.push({ id: 'gg1', mois: 'Décembre 2026', y: 2026, m: 12, date: auj(), lib: 'Gros resto', cat: pl, montant: 985, type: 'Dépense' }); memo = new Map();
     const b = bilanMois(2026, 12); return { pl, gros: b.gros && b.gros.lib }; });
   ok('G_grosPlaisir', g.gros === 'Gros resto', g);
+  const h = await p.evaluate(() => { enregistrerExclus(exclusSerie().filter(estEssentielle)); S.form = { mode: 'exclus', ex: exclusSerie().slice() }; rendreForm(); ouvrirSheet();
+    const n0 = document.querySelectorAll('[data-act="exclus-tog"]').length, bt = document.querySelector('[data-act="exclus-plus"]'); bt && bt.click(); return { n0, bt: !!bt, n1: document.querySelectorAll('[data-act="exclus-tog"]').length }; });
+  ok('H_voirPlus', h.bt && h.n1 > h.n0, h);
   ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
