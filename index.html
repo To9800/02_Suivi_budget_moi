@@ -1294,7 +1294,7 @@ function catsPayeesTir(y, m) { const R = {}, cm = catMap();
   tirelires().filter(t => !t.f && t.bp && (cm[t.bp] || {}).budget > 0).forEach(t => { if (!R[t.bp] && virementsTir(t, y, m).length) R[t.bp] = t.n; });
   return R; }
 // (9.73) Catégories proposées pour « ses dépenses vont dans » (création et détail d'une tirelire) : dépenses courantes, « voyage » en 1er
-const catsTirChoix = () => { const ex = exclusSerie(), use = LS.get('usage', {}), voy = n => /voyage/i.test(n.normalize('NFD').replace(/[\u0300-\u036f]/g, '')); // (9.75) pas les essentiels ni « Sans alerte » ; voyage, puis loisirs, puis les plus utilisées
+const catsTirChoix = () => { const ex = [...essentiels()], use = LS.get('usage', {}), voy = n => /voyage/i.test(n.normalize('NFD').replace(/[\u0300-\u036f]/g, '')); // (9.75) pas les essentiels ni « Sans alerte » ; voyage, puis loisirs, puis les plus utilisées
   const rang = c => voy(c.nom) ? 0 : c.groupe === 'Loisirs' ? 1 : 2;
   const L = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && !estAv(c.nom) && !ex.includes(c.nom) && c.suivi !== 'Sans alerte').sort((a, b) => rang(a) - rang(b) || (use[b.nom] || 0) - (use[a.nom] || 0));
   const P = L.filter(c => /voyage|biens? perso/i.test(c.nom.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))); // (9.76) choix de Théo : seulement Voyages et Biens personnels (si le fichier les a)
@@ -1398,7 +1398,7 @@ function exclusHist() {
   // (Théo, 9.33) À partir du 19/11/2026, seules les dépenses essentielles restent exclues ; avant, rien ne change.
   const ess = l => l.filter(estEssentielle1911); // (9.79) ancienne règle figée : le passé ne bouge pas
   let av = H[0][1]; H.forEach(x => { if (x[0] < EXCLUS_ESS_DEPUIS) av = x[1]; });
-  const out = H.filter(x => x[0] < EXCLUS_ESS_DEPUIS).concat(ess(av).length !== av.length ? [[EXCLUS_ESS_DEPUIS, ess(av)]] : [], H.filter(x => x[0] >= EXCLUS_ESS_DEPUIS).map(x => [x[0], x[2] === 1 ? x[1] : ess(x[1])])); // (9.79) liste enregistrée avec le libre choix (drapeau 1) : gardée telle quelle
+  const out = H.filter(x => x[0] < EXCLUS_ESS_DEPUIS).concat(ess(av).length !== av.length ? [[EXCLUS_ESS_DEPUIS, ess(av)]] : [], H.filter(x => x[0] >= EXCLUS_ESS_DEPUIS).map(x => x[2] === 1 ? [x[0], x[1], 1] : [x[0], ess(x[1])])); // (9.79) liste enregistrée avec le libre choix (drapeau 1) : gardée telle quelle
   return out.length ? out : [['', []]];
 }
 const EXCLUS_ESS_DEPUIS = '2026-11-19';
@@ -3236,7 +3236,7 @@ function rendreFiche() {
 function budgetsSuivis() { return cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && c.budget > 0 && c.suivi !== 'Sans alerte'); }
 // Lot H : dépenses ESSENTIELLES (besoins qui varient : courses, cantine…) = suivi « Sans alerte » ou exclues des séries (courses par défaut).
 // Elles ne sont jamais proposées en défi (semaine, mois, mission « coup de frein ») ni comptées dans les événements à plafond.
-function essentiels() { const ex = exclusSerie(); return new Set(cats().filter(c => c.suivi === 'Sans alerte' || ex.includes(c.nom)).map(c => c.nom)); }
+function essentiels() { const ex = exclusSerie(); return new Set(cats().filter(c => c.suivi === 'Sans alerte' || (ex.includes(c.nom) && estEssentielle1911(c.nom))).map(c => c.nom)); } // (9.79) une dépense plaisir cochée ne sort pas des événements, défis et missions (sinon le passé changerait)
 const horsEssentiel = (nom, E) => !(E || essentiels()).has(nom);
 function budgetsDefiables() { const E = essentiels(); return budgetsSuivis().filter(c => horsEssentiel(c.nom, E)); }
 function defiSuggere(cat) { const c = catMap()[cat]; return c && c.budget > 0 ? String(Math.max(0, Math.floor(c.budget * 0.8 / 5) * 5)) : ''; }

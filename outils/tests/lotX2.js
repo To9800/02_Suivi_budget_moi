@@ -128,14 +128,14 @@ const FAITS = () => { const e = etatJeu(), f = e.f, g = id => e.succes.find(s =>
     R.exChips = await p.evaluate(() => [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].map(x => x.dataset.cat));
     await p.screenshot({ path: path.join(SHOTS, 'x2-exclus.png') });
     await p.evaluate(() => { const b = [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].find(x => x.dataset.cat === 'Courses'); b.click(); }); await p.waitForTimeout(150);
-    await p.evaluate(() => { const b = [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].find(x => x.dataset.cat === 'Restaurants'); if (b) b.click(); }); await p.waitForTimeout(150);
+    await p.evaluate(() => { const b = [...document.querySelectorAll('#sheetIn [data-act=exclus-tog]')].find(x => x.dataset.cat === 'Restaurants' && x.classList.contains('on')); if (b) b.click(); }); await p.waitForTimeout(150);
     await p.click('#sheetIn [data-act=exclus-ok]'); await p.waitForTimeout(500);
     R.ex1 = await p.evaluate(() => ({ d10: new Map(joursJeu()).get('2026-11-17'), n: joursJeu().filter(x => x[1] === true).length, auj: exclusSerie(), hier: exclusSerie('2027-01-18'), loisirs: (() => { S.form = { mode: 'exclus', ex: [], retour: null }; rendreForm(); const b = document.querySelector('#sheetIn [data-cat=Loisirs]'); return !!b; })() }));
     R.exPref = PRF.jeu; await ctx.close();
     ok(R.ex0.d10 === true, `ancienne valeur { exclus: [Courses, Restaurants] } lue comme avant jusqu'au 18/11/2026 : le 17/11 (resto) gagné (${R.ex0.d10})`);
-    ok(R.exChips.includes('Courses') && R.exChips.includes('Pharmacie') && !R.exChips.includes('Restaurants') && !R.exChips.includes('Loisirs') && !R.exChips.includes('Loyer'), `liste proposée : essentiels seulement (Restaurants plus proposé depuis le 19/11) (${R.exChips.join(', ')})`);
+    ok(R.exChips.includes('Courses') && R.exChips.includes('Pharmacie') && R.exChips.includes('Restaurants') && R.exChips.indexOf('Pharmacie') < R.exChips.indexOf('Restaurants'), `liste proposée (9.79) : toutes les catégories, essentielles en premier (${R.exChips.join(', ')})`);
     ok(R.ex1.d10 === true && R.ex1.n === R.ex0.n, `décocher Courses et Restaurants le 19/01 → le passé ne bouge pas (${R.ex0.n} → ${R.ex1.n} jours)`);
-    ok(R.ex1.auj.length === 0 && R.ex1.hier.join() === 'Courses' && !R.ex1.loisirs, `liste du jour vide, celle d'hier gardée ; Loisirs jamais proposé (${JSON.stringify(R.exPref)})`); }
+    ok(R.ex1.auj.length === 0 && R.ex1.hier.join() === 'Courses', `liste du jour vide, celle d'hier gardée (${JSON.stringify(R.exPref)})`); }
   // 8. Restes mis de côté : l'XP compte par mois, pas par ligne
   { const J = SAL.concat(serie('2026-11-02', '2027-01-17', 5, 'Courses', 40, 100), [L(340, '2026-12-28', 'Livret A', 50, 'Reste mis de côté'), L(341, '2026-12-29', 'Livret A', 50, 'Reste mis de côté'), L(342, '2026-12-30', 'Livret A', 50, 'Reste mis de côté')]);
     const { p, ctx } = await page(T, J); R.cote = await p.evaluate(FAITS); await ctx.close();

@@ -31,6 +31,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   ok('D_ecran', r.puces.length === r.ess.length + r.autre.length && r.puces.slice(0, r.ess.length).every(n => r.ess.includes(r.plaisir) ? true : r.ess.includes(n)) && r.lbl.length === 2, { puces: r.puces, lbl: r.lbl });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'exclus.png') });
   const t = await p.evaluate(() => ['Soins & vêtements', 'Frais voiture', 'Bus', 'Entrainement', 'Garde-robe', 'Restaurants & cafés', 'Cantine'].map(n => [n, RE_ESSENTIEL.test(n)]));
+  // F : drapeau gardé au 2e enregistrement (relecture comptable) + une dépense plaisir cochée ne sort pas des événements/défis
+  const f = await p.evaluate(() => { const ess1 = cats().filter(c => (estCourante(c.nom) || estFixeManuelle(c.nom)) && estEssentielle1911(c.nom)).map(c => c.nom), pl = cats().find(c => estCourante(c.nom) && !estEssentielle(c.nom) && c.suivi !== 'Sans alerte').nom;
+    setPref('jeu', Object.assign({}, getPref('jeu', {}), { exH: [['', [ess1[0]]], ['2026-12-01', [ess1[0], pl], 1]] }));
+    const avant = exclusSerie('2026-12-03'); enregistrerExclus([pl]); const apres = exclusSerie('2026-12-03');
+    return { pl, avant, apres, E: [...essentiels()] }; });
+  ok('F_drapeauGarde', f.avant.includes(f.pl) && f.apres.includes(f.pl) && !f.E.includes(f.pl), f);
   ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
