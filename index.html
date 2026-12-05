@@ -1740,7 +1740,7 @@ function phraseRythme(b) {
   if (b.st === 'passe') return b.fin >= 0 ? `Mois terminé : tu as fini à <b>${sg0(b.fin)}</b>` : `Mois terminé : il t'a manqué <b>${e0(-b.fin)}</b>`;
   if (b.st === 'futur') return `Prévision : ${e0(b.restant)} après charges, ${e0(b.resteBud + b.pf)} de dépenses prévues`;
   const d = now.getDate(), left = dim(S.y, S.m) - d, rate = b.jvar / d;
-  if (avantDebut()) { const pm = departMois(); return `Mois d'essai : ton salaire et tes prélèvements compteront à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}`; } // (9.78)
+  if (avantDebut()) { const pm = departMois(); return `Mois d'essai : ${sg0(b.restant)} = tes dépenses notées pour t'entraîner. Ton salaire et tes prélèvements compteront à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}`; } // (9.78)
   if (b.restant <= 0) return `Plus rien de disponible ce mois-ci`;
   if (rate <= 0) return `Aucune dépense courante saisie ce mois-ci`;
   const j = Math.floor(b.restant / rate);
@@ -1780,12 +1780,13 @@ function blocAnomalies() {
 function etatDebutMois() {
   if (statut(S.y, S.m) !== 'cours' || now.getDate() > 7 || LS.get('debMoisVu', 0) === nowYM()) return null;
   const t = nowYM() - 1, y = Math.floor((t - 1) / 12), m = ((t - 1) % 12) + 1, cle = y + '-' + m, c = calc(y, m);
-  const bil = on('bilan') && (c.rev || c.dep) ? { y, m, cle, ok: LS.get('bilanVu', '') === cle, restant: c.restant } : null;
+  let bil = on('bilan') && (c.rev || c.dep) ? { y, m, cle, ok: LS.get('bilanVu', '') === cle, restant: c.restant } : null;
   const ca = conseilsAnnuels().length, janv = now.getMonth() === 0, nc = conseilsBudgets().length + (janv ? 0 : ca), bud = { n: nc, ok: !nc || LS.get('conseilsVu', 0) === nowYM() };
   const pm0 = departMois(), premierM = !!pm0 && pm0.y * 12 + pm0.m === nowYM(), aucunBud = !cats().some(c => c.budget > 0); // (9.77) 1er mois du fichier : pas de bilan d'avant
+  if (premierM) bil = null; // (9.78) pas de bilan du mois d'essai
   if (aucunBud) { bud.ok = false; bud.vide = true; }
   const an = janv && !premierM ? { n: ca, ok: !ca || LS.get('conseilsVu', 0) === nowYM(), y: now.getFullYear() - 1 } : null;
-  const sol = { ok: LS.get('ctrlFait', 0) === nowYM() };
+  const sol = { ok: LS.get('ctrlFait', 0) === nowYM(), premier: premierM };
   const obj = now.getMonth() === 0 ? { ok: +objectifs()[now.getFullYear()] > 0, y: now.getFullYear(), premier: premierM } : null; // (9.16) janvier : fixer l'objectif d'épargne de l'année
   // (9.55) Tirelires avec objectif et date, pas encore pleines : combien mettre ce mois-ci (2 au plus) ; « fait » dès qu'un versement du mois l'atteint
   const tir = tirelires().filter(t => !t.f).map(t => ({ t, e: etatTirelire(t) })).filter(x => x.e.nm > 0 && (x.e.parMois > 0.5 || x.e.ceMois > 0) && (!x.e.atteint || x.e.ceMois > 0)).sort((a, b) => b.e.parMois - a.e.parMois).slice(0, 2)
@@ -1802,7 +1803,7 @@ function carteBilanMois() {
   if (E.an) h += it(E.an.ok, 'debm-bud', '', 'Ajuster tes budgets annuels', E.an.n ? 'bilan ' + E.an.y + ' : ' + E.an.n + ' conseil' + (E.an.n > 1 ? 's' : '') : 'tes budgets annuels sont bien réglés');
   if (E.obj) h += it(E.obj.ok, 'obj-edit', '', "Fixer ton objectif d'épargne " + E.obj.y, E.obj.ok ? 'objectif fixé ✓' : 'combien veux-tu mettre de côté cette année ?' + (E.obj.premier ? '' : " (suggestion d'après ton rythme)"));
   (E.tir || []).forEach(x => { h += it(x.ok, 'tir-verser', `data-n="${esc(x.t.n)}" data-m="${x.besoin}"`, icoTirSp(x.t) + esc(x.t.n) + ' : mets ' + e0(x.besoin) + ' ce mois-ci', x.ok ? 'fait pour ce mois ✓' : 'pour ' + esc(moisCourt(x.t.d)) + ' · touche pour mettre de côté'); });
-  h += it(E.sol.ok, 'ctrl', '', 'Contrôle du solde', E.sol.ok ? 'fait pour ce mois ✓' : 'note ce qu\'il y a sur ton compte pour recaler l\'appli');
+  h += it(E.sol.ok, 'ctrl', '', E.sol.premier ? 'Ton solde de départ' : 'Contrôle du solde', E.sol.ok ? 'fait pour ce mois ✓' : E.sol.premier ? 'ce qu\'il y a sur ton compte, pour partir du bon chiffre' : 'note ce qu\'il y a sur ton compte pour recaler l\'appli');
   return h + '</div>';
 }
 // (9.11) Conseils de réglage : un budget mensuel dépassé au moins la moitié des 6 derniers mois terminés (3 au moins)
@@ -2084,7 +2085,7 @@ function vueAccueil() {
   const pills = [];
   if (b.st !== 'passe') pills.push(`<button class="pill ${b.fin < 0 ? 'p-bad' : 'p-ok'}" data-act="tab:prevu"><small>BILAN PRÉVU ${qi('fin')}</small><b>${sg0(b.fin)}</b>${b.st === 'cours' && b.resteBud > 0.5 ? `<i class="psub">jusqu'à ${sg0(b.fin + b.resteBud)}</i>` : ''}</button>`);
   const ap = aPrelever(S.y, S.m); if (ap != null) pills.push(`<button class="pill" data-act="tab:prevu"><small>À PRÉLEVER ${qi('prelever')}</small><b>${e0(ap)}</b></button>`);
-  const nd = nonDepense(S.y); if (nd != null) pills.push(`<button class="pill ${nd < 0 ? 'p-bad' : ''}" data-act="stats-an"><small>NON DÉPENSÉ ${qi('nd')}</small><b>${sg0(nd)}</b><i class="psub">depuis janv. ${S.y}</i></button>`);
+  const nd = avantDebut() ? null : nonDepense(S.y); if (nd != null) pills.push(`<button class="pill ${nd < 0 ? 'p-bad' : ''}" data-act="stats-an"><small>NON DÉPENSÉ ${qi('nd')}</small><b>${sg0(nd)}</b><i class="psub">depuis janv. ${S.y}</i></button>`);
   if (pills.length) h += `<div class="pills" style="grid-template-columns:repeat(${pills.length},1fr)">${pills.join('')}</div>`;
   if (on('pointbas')) h += cartePointBas(S.y, S.m); // 9.38 : courbe du mois en cours (et des mois passés datés) ; sinon une ligne de solde
   h += `</div>`; // (9.6) plus de lien « Mode d'emploi » ici : il est dans ⚙ Réglages
@@ -3402,14 +3403,14 @@ const saisiEntre = (a, b) => S.journal.some(e => estDepenseSaisie(e) && e.date >
 // (9.33) Preuve d'usage d'une période [a, b] (événement, saison, semaine) : même règle que les jours sans dépense,
 // une dépense saisie entre a − 7 j et b + 7 j. 'ok' = prouvée ; 'attente' = pas encore, mais b + 7 j n'est pas passé ; 'non' = jamais saisie.
 // (9.78) rien ne compte avant la toute première dépense saisie (l'appli n'était pas encore utilisée) : sinon, une 1re dépense le 15 « prouvait » les 7 jours d'avant
-function premiereSaisie() { if (S._prem && S._prem.m === memo && S._prem.n === S.journal.length) return S._prem.v; let v = null; S.journal.forEach(e => { if (estDepenseSaisie(e) && (!v || e.date < v)) v = e.date; }); S._prem = { m: memo, n: S.journal.length, v }; return v; }
+function premiereSaisie() { if (S._prem && S._prem.m === memo && S._prem.n === S.journal.length) return S._prem.v; let v = null; S.journal.forEach(e => { if (estDepenseSaisie(e) && (!v || e.date < v)) v = e.date; }); const dm = departMois(), di = dm && dm.y + '-' + String(dm.m).padStart(2, '0') + '-01'; if (v && di && di > v) v = di; S._prem = { m: memo, n: S.journal.length, v }; return v; }
 function preuvePeriode(a, b) { const p0 = premiereSaisie(); if (p0 && a < p0) return 'non'; if (saisiEntre(addJ(a, -JOURS_PREUVE), addJ(b, JOURS_PREUVE))) return 'ok'; return addJ(b, JOURS_PREUVE) >= auj() ? 'attente' : 'non'; }
 const estDepenseSaisie = e => { const c = catMap()[e.cat]; return !e.deleted && !!e.date && e.montant > 0 && !!c && c.type === 'Dépense' && !estEcart(e.lib); }; // (9.58) un écart n'est pas une preuve de saisie
 function joursJeuCalc() {
   const exA = exclusParDate(), datees = S.journal.filter(e => !e.deleted && e.date && e.montant > 0);
   const dep = new Set(datees.filter(e => casseSerie(e.cat, exA(e.date), e.lib)).map(e => e.date));
   const preuves = [...new Set(datees.filter(estDepenseSaisie).map(e => e.date))].sort();
-  const A = auj(), p0 = preuves[0] || '9999', procheDep = k => { if (k < p0) return false; const a = addJ(k, -JOURS_PREUVE), b = addJ(k, JOURS_PREUVE); return preuves.some(x => x >= a && x <= b); };
+  const A = auj(), p0 = premiereSaisie() || '9999', procheDep = k => { if (k < p0) return false; const a = addJ(k, -JOURS_PREUVE), b = addJ(k, JOURS_PREUVE); return preuves.some(x => x >= a && x <= b); };
   joursAvecDep().forEach(([a, b]) => { for (let k = a; k <= b && k < '2100'; k = addJ(k, 1)) dep.add(k); }); // dépenses pas encore saisies
   const out = [], d = new Date(JEU_DEBUT.iso + 'T00:00:00'), fin = new Date(A + 'T00:00:00');
   while (d < fin) { const k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
