@@ -1779,9 +1779,11 @@ function etatDebutMois() {
   const t = nowYM() - 1, y = Math.floor((t - 1) / 12), m = ((t - 1) % 12) + 1, cle = y + '-' + m, c = calc(y, m);
   const bil = on('bilan') && (c.rev || c.dep) ? { y, m, cle, ok: LS.get('bilanVu', '') === cle, restant: c.restant } : null;
   const ca = conseilsAnnuels().length, janv = now.getMonth() === 0, nc = conseilsBudgets().length + (janv ? 0 : ca), bud = { n: nc, ok: !nc || LS.get('conseilsVu', 0) === nowYM() };
-  const an = janv ? { n: ca, ok: !ca || LS.get('conseilsVu', 0) === nowYM(), y: now.getFullYear() - 1 } : null;
+  const pm0 = premierMois(), premierM = !!pm0 && pm0.y * 12 + pm0.m === nowYM(), aucunBud = !cats().some(c => c.budget > 0); // (9.77) 1er mois du fichier : pas de bilan d'avant
+  if (aucunBud) { bud.ok = false; bud.vide = true; }
+  const an = janv && !premierM ? { n: ca, ok: !ca || LS.get('conseilsVu', 0) === nowYM(), y: now.getFullYear() - 1 } : null;
   const sol = { ok: LS.get('ctrlFait', 0) === nowYM() };
-  const obj = now.getMonth() === 0 ? { ok: +objectifs()[now.getFullYear()] > 0, y: now.getFullYear() } : null; // (9.16) janvier : fixer l'objectif d'épargne de l'année
+  const obj = now.getMonth() === 0 ? { ok: +objectifs()[now.getFullYear()] > 0, y: now.getFullYear(), premier: premierM } : null; // (9.16) janvier : fixer l'objectif d'épargne de l'année
   // (9.55) Tirelires avec objectif et date, pas encore pleines : combien mettre ce mois-ci (2 au plus) ; « fait » dès qu'un versement du mois l'atteint
   const tir = tirelires().filter(t => !t.f).map(t => ({ t, e: etatTirelire(t) })).filter(x => x.e.nm > 0 && (x.e.parMois > 0.5 || x.e.ceMois > 0) && (!x.e.atteint || x.e.ceMois > 0)).sort((a, b) => b.e.parMois - a.e.parMois).slice(0, 2)
     .map(x => { const besoin = Math.round(Math.max(0, x.e.reste + x.e.ceMois) / x.e.nm); return { t: x.t, besoin, ok: x.e.ceMois >= besoin - 0.5 }; }); // (9.55) part du mois = reste au début du mois ÷ mois restants (net du mois compté une fois), même arrondi que le détail
@@ -1793,9 +1795,9 @@ function carteBilanMois() {
   const it = (ok, act, data, titre, sous) => `<button class="dmi ${ok ? 'fait' : ''}" data-act="${act}" ${data}><span class="dmc">${ok ? '✓' : ''}</span><span><b>${titre}</b><small>${sous}</small></span><span>›</span></button>`;
   let h = `<div class="debm"><div class="dmh"><span>NOUVEAU MOIS · ${esc(MOIS[now.getMonth()].toUpperCase())}</span><button class="ibtn" data-act="debm-x" aria-label="Fermer">${ico.x}</button></div>`;
   if (E.bil) h += it(E.bil.ok, 'bil-ban', `data-key="${E.bil.cle}" data-y="${E.bil.y}" data-m="${E.bil.m}"`, 'Ton bilan de ' + esc(MOIS[E.bil.m - 1].toLowerCase()), (E.bil.restant >= 0 ? 'fini à +' : 'fini à ') + e0(E.bil.restant) + ' · le récap en images');
-  h += it(E.bud.ok, 'debm-bud', '', 'Ajuster tes budgets', E.bud.n ? E.bud.n + ' conseil' + (E.bud.n > 1 ? 's' : '') + " d'après tes 6 derniers mois" : 'tes budgets sont bien réglés');
+  h += E.bud.vide ? it(false, 'go-budgets', '', 'Régler tes budgets', 'pas encore réglés : courses, sorties, voyages…') : it(E.bud.ok, 'debm-bud', '', 'Ajuster tes budgets', E.bud.n ? E.bud.n + ' conseil' + (E.bud.n > 1 ? 's' : '') + " d'après tes 6 derniers mois" : 'tes budgets sont bien réglés');
   if (E.an) h += it(E.an.ok, 'debm-bud', '', 'Ajuster tes budgets annuels', E.an.n ? 'bilan ' + E.an.y + ' : ' + E.an.n + ' conseil' + (E.an.n > 1 ? 's' : '') : 'tes budgets annuels sont bien réglés');
-  if (E.obj) h += it(E.obj.ok, 'obj-edit', '', "Fixer ton objectif d'épargne " + E.obj.y, E.obj.ok ? 'objectif fixé ✓' : "combien veux-tu mettre de côté cette année ? (suggestion d'après ton rythme)");
+  if (E.obj) h += it(E.obj.ok, 'obj-edit', '', "Fixer ton objectif d'épargne " + E.obj.y, E.obj.ok ? 'objectif fixé ✓' : 'combien veux-tu mettre de côté cette année ?' + (E.obj.premier ? '' : " (suggestion d'après ton rythme)"));
   (E.tir || []).forEach(x => { h += it(x.ok, 'tir-verser', `data-n="${esc(x.t.n)}" data-m="${x.besoin}"`, icoTirSp(x.t) + esc(x.t.n) + ' : mets ' + e0(x.besoin) + ' ce mois-ci', x.ok ? 'fait pour ce mois ✓' : 'pour ' + esc(moisCourt(x.t.d)) + ' · touche pour mettre de côté'); });
   h += it(E.sol.ok, 'ctrl', '', 'Contrôle du solde', E.sol.ok ? 'fait pour ce mois ✓' : 'note ce qu\'il y a sur ton compte pour recaler l\'appli');
   return h + '</div>';
@@ -2062,6 +2064,8 @@ function carteDepart() { if (!avantDebut()) return ''; const pm = premierMois(),
     ${l(nT > 0, 'tir-new', 'Une tirelire de projet (facultatif)', nT ? nT + ' tirelire' + (nT > 1 ? 's' : '') : 'un voyage, un achat…')}
     ${l(false, 'depart-solde', 'Le 1er ' + esc(MOIS[pm.m - 1].toLowerCase()) + ' : mon solde', 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}</div>`; }
 function vueAccueil() {
+  if (avantDebut()) { const pm = premierMois(); if (S.y * 12 + S.m < pm.y * 12 + pm.m) { const nm = MOIS[pm.m - 1].toLowerCase(); // (9.77) avant le départ : seulement la préparation
+    return carteDepart() + `<div class="note" style="display:block;margin-top:12px">Rendez-vous le <b>1er ${esc(nm)} ${pm.y}</b> : ta jauge, ton argent du mois et ton ticket apparaîtront ici. En attendant, touche <b>›</b> en haut pour voir ce que donnera ${esc(nm)}.</div>`; } }
   const b = bilan(S.y, S.m), solde = S.jmode === 'solde';
   const sc = solde ? soldeCalcule(S.y, S.m) : null;
   // 9.37 (Théo) : mois en cours → le grand chiffre = ce qu'il y a sur les comptes ; les espèces sont rappelées en dessous
@@ -2382,6 +2386,7 @@ function rendreForm() {
       <div style="display:flex;align-items:center;gap:8px"><span class="muted" style="font-size:13px;white-space:nowrap">ou montant précis</span><input class="libin" id="ppart" inputmode="decimal" placeholder="ex. 12,50" value="${esc(String(f.part || '') === '0' ? '' : f.part || '')}" style="margin:0"></div>
       <div class="note" id="presume" style="display:block"></div></div>` : ''}` : ''}
     ${seule ? '' : `<div class="chips">${chips}</div>${tout}`}
+    ${f.mode === 'add' && avantDebut() && (() => { const pm = premierMois(); return f.y * 12 + f.m < pm.y * 12 + pm.m; })() ? (() => { const pm = premierMois(), nm = MOIS[pm.m - 1].toLowerCase(); return `<div class="note" style="display:block;margin:2px 0 8px">🎒 Ton budget démarre le <b>1er ${esc(nm)} ${pm.y}</b> : tes dépenses se noteront à partir de ce jour-là. En attendant, prépare-le dans <b>Prévu</b> et <b>Réglages</b>.</div>`; })() : ''}
     ${f.tirDep && f.type === 'Dépense' && f.mode === 'add' ? (() => { const T = tirelires(true).find(t => t.n === f.tirDep), cp = T ? compteTir(T) : { l: '' }; return `<div class="note" style="display:block;margin:2px 0 8px">💸 Payé avec ta tirelire <b>${T ? icoTirSp(T) : ''}${esc(f.tirDep)}</b> : le montant sort aussi de ${cp.l ? 'ton <b>' + esc(cp.l) + '</b>' : 'ton épargne'} (retrait), ton compte courant ne bouge pas. ${qi('tirDep')} <button class="lnk" data-act="tir-dep-non">Pas avec la tirelire</button></div>`; })() : ''}
     <div id="reelbox">${blocReelSaisie(f)}</div>
     ${f.type === 'Épargne' ? `${!LS.get('aidesOff', false) ? `<div class="note" style="display:block;margin:-2px 0 8px">${f.sens === 'retrait' ? `Argent que tu <b>sors</b> d'un livret (livret A, LDDS, LEP…), d'un PEA ou d'une assurance vie. Il remet de l'argent sur ton compte (ce n'est pas un revenu) et fait <b>baisser ton épargne nette</b>. Si tu le remets plus tard, saisis-le dans « ↓ Mettre de côté » : les deux s'annulent.${LIVRETS_LIES ? '' : ' Précise le compte dans le libellé (ex. « LDDS »).'}` : `Argent que tu <b>mets de côté</b> (livrets, PEA, assurance vie, crypto…). Pour de l'argent que tu en sors, choisis « ↑ Retirer ». Pour <b>prêter</b> de l'argent à quelqu'un : DÉPENSE › « 👥 Payé pour d'autres », ma part 0 €.`}</div>` : ''}
@@ -2484,7 +2489,7 @@ function enregistrer() {
   if (!(n > 0) && !((ecart || estAv(f.cat)) && n < 0)) { $('#ferr').textContent = 'Tape un montant'; return; }
   if (!f.cat) { $('#ferr').textContent = 'Choisis une catégorie'; return; }
   const mois = moisLabel(f.y, f.m), futur = estPrevu(f);
-  if (S.data.mois && S.data.mois.length && !S.data.mois.includes(mois)) { const pm = premierMois(); $('#ferr').textContent = pm && f.y * 12 + f.m < pm.y * 12 + pm.m ? `Ton budget commence en ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : tes dépenses se notent à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}.` : mois + " n'existe pas dans ton fichier"; return; }
+  if (S.data.mois && S.data.mois.length && !S.data.mois.includes(mois)) { const pm = premierMois(); $('#ferr').textContent = pm && f.y * 12 + f.m < pm.y * 12 + pm.m ? `Ton budget démarre en ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : tes dépenses se notent à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}.` : mois + " n'existe pas dans ton fichier"; return; }
   let lib = (f.lib || '').trim() || f.cat;
   if (futur && f.tirDep && f.type === 'Dépense' && f.mode === 'add') { $('#ferr').textContent = 'Une dépense payée avec la tirelire se note le jour où tu la fais'; return; }
   if (futur && f.mode === 'edit') { $('#ferr').textContent = 'Pour un mois à venir : supprime la ligne et crée un achat prévu'; return; }
@@ -3696,12 +3701,12 @@ function annoncerGains(e, ch, nv, ev, dm) {
     const t = (GAINS_LIB[lab] || (k => (k > 1 ? k + ' × ' : '') + lab))(n);
     if (c.v > 0) G.push(t + ' · ' + fx(c.v)); else P.push(fx(c.v) + ' · ' + t.charAt(0).toLowerCase() + t.slice(1) + ' en moins (ligne ajoutée ou corrigée)');
   });
-  if (ev.neuf) G.push('⚡ Nouvel événement : ' + ev.neuf.def.nom);
+  if (ev.neuf && !avantDebut()) G.push('⚡ Nouvel événement : ' + ev.neuf.def.nom); // (9.77) pas avant le départ
   { const dfOk = tousCosm().filter(o => o.df && dfFait(o.df)), avant = LS.get('cosmDf', null); LS.set('cosmDf', dfOk.map(o => o.t + ':' + o.id)); // lot H : cosmétiques gagnés par les défis
     if (avant) dfOk.filter(o => !avant.includes(o.t + ':' + o.id)).forEach(o => { G.push('🎁 Débloqué : « ' + o.nom + ' » (' + libDf(o.df) + ')'); dbqTout.push(o); fete = true; }); }
   if (!G.length && !P.length) return;
   if (dbqTout.length) voir = () => { S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'style'; S.collT = dbqTout[0].t; rendre(); scrollTo(0, 0); };
-  else if (fete || G.length) voir = () => { S.tab = 'stats'; S.statsVue = 'progres'; S.progT = ev.neuf && !fete ? 'defis' : 'succes'; rendre(); scrollTo(0, 0); };
+  else if (fete || G.length) voir = () => { S.tab = 'stats'; S.statsVue = 'progres'; S.progT = ev.neuf && !fete && !avantDebut() ? 'defis' : 'succes'; rendre(); scrollTo(0, 0); };
   const plus = ch.filter(c => c.v > 0).reduce((t, c) => t + c.v, 0), moins = ch.filter(c => c.v < 0).reduce((t, c) => t - c.v, 0);
   carteGains(plus > 0 ? 'GAGNÉ · +' + plus + ' XP' : G.length ? 'DU NOUVEAU' : 'XP RECALCULÉE · −' + moins + ' XP', G, P, voir);
   if (fete) celebrer();
