@@ -170,7 +170,7 @@
     const cE = {}; E.forEach(e => { if (e.L[0] !== '') { const k = e.L[0] + '|' + e.L[1] + '|' + e.L[2]; cE[k] = (cE[k] || 0) + 1; } });
     E.forEach(e => { if (e.L[0] !== '' && cE[e.L[0] + '|' + e.L[1] + '|' + e.L[2]] > 1) res.push(["Doublon dans l'Échéancier", 'Échéancier, ligne ' + e.r]); });
     // Solde au 1er janvier de l'année en cours
-    let solde = 0; for (let r = 52; r <= 78; r++) { const L = par.v[r]; if (L && String(L[0]) === String(Y)) solde = typeof L[1] === 'number' ? L[1] : 0; }
+    let solde = 0; for (let r = 52; r <= 200; r++) { const L = par.v[r]; if (L && String(L[0]) === String(Y)) solde = typeof L[1] === 'number' ? L[1] : 0; }
     if (!solde) res.push(['Solde au 1er janvier ' + Y + ' non saisi', 'Paramètres ③']);
     const k = res.length, act = n => ACTIONS[Object.keys(ACTIONS).find(a => n.startsWith(a))] || 'à vérifier';
     const lst = k === 0 ? '✅ Aucune anomalie dans les saisies' : '⚠ ' + k + ' ANOMALIE(S) À CORRIGER\n' + res.slice(0, 8).map(([n, o]) => '•  ' + n + '  —  ' + o + '  →  ' + act(n)).join('\n') + (k > 8 ? '\n•  … et ' + (k - 8) + ' autre(s) : corrige d\'abord celles-ci' : '');
@@ -198,19 +198,19 @@
     const ans = []; for (let k = 52; k <= 200; k++) { const L = par.v[k]; if (L && L[0] !== '' && L[0] != null) ans.push(+L[0]); }
     let libre = 52; while (libre <= 200 && par.v[libre] && par.v[libre][0] !== '' && par.v[libre][0] != null) libre++;
     const maxAn = ans.length ? Math.max(...ans) : new Date().getFullYear() - 1;
-    for (let a = maxAn + 1; a <= fin && libre <= 90; a++, libre++) { const L = par.v[libre] || (par.v[libre] = []); while (L.length < 2) L.push(''); L[0] = a; change = true; }
+    for (let a = maxAn + 1; a <= fin && libre <= 200; a++, libre++) { const L = par.v[libre] || (par.v[libre] = []); while (L.length < 2) L.push(''); L[0] = a; change = true; }
     return change;
   }
 
   // ---------- Fabriquer le classeur à partir de la réponse « data » du fichier Google (import, une seule fois) ----------
   function depuisDonnees(data, cle) {
     const ligneMax = (L, k, min) => L.reduce((m, x) => Math.max(m, +x[k] || 0), min);
-    const par = { n: 90, c: 14, v: {} }, jou = { n: 0, c: 14, v: {} }, ech = { n: 0, c: 10, v: {} }, av = { n: 0, c: 6, v: {} };
+    const par = { n: 200, c: 14, v: {} }, jou = { n: 0, c: 14, v: {} }, ech = { n: 0, c: 10, v: {} }, av = { n: 0, c: 6, v: {} };
     const met = (o, r, c, x) => { const L = o.v[r] || (o.v[r] = []); while (L.length < c) L.push(''); L[c - 1] = enJSON(x); };
     // Paramètres : mois de l'année (I4:I15), liste des mois du Journal (N4…), catégories (A10:E40), contrôle (B43:B45), soldes (A52:B200)
     MOIS.forEach((m, i) => met(par, 4 + i, 9, m));
     (data.mois || []).forEach((m, i) => met(par, 4 + i, 14, m));
-    par.n = Math.max(90, 3 + (data.mois || []).length);
+    par.n = Math.max(200, 3 + (data.mois || []).length);
     for (let r = 10; r <= 40; r++) { met(par, r, 1, 'Catégorie libre'); met(par, r, 5, 'Annuel'); }
     (data.categories || []).forEach(c => {
       if (!(c.ligne >= 10 && c.ligne <= 40)) throw new Error('Catégorie hors des lignes 10 à 40 : ' + c.nom);
@@ -220,7 +220,7 @@
     met(par, 43, 2, ctl.mois || ''); met(par, 44, 2, typeof ctl.solde === 'number' ? ctl.solde : ''); met(par, 45, 2, typeof ctl.especes === 'number' ? ctl.especes : '');
     const ans = new Set(Object.keys(data.soldes || {}));
     (data.mois || []).forEach(m => { const a = String(m).split(' ')[1]; if (a) ans.add(a); });
-    [...ans].sort().slice(0, 39).forEach((a, i) => { met(par, 52 + i, 1, +a); const s = (data.soldes || {})[a]; if (typeof s === 'number') met(par, 52 + i, 2, s); });
+    [...ans].sort().slice(0, 149).forEach((a, i) => { met(par, 52 + i, 1, +a); const s = (data.soldes || {})[a]; if (typeof s === 'number') met(par, 52 + i, 2, s); });
     // Journal : en-têtes ligne 4, lignes à leur numéro d'origine (les numéros servent aux modifications)
     met(jou, 4, 13, 'Saisi le'); met(jou, 4, 14, 'Payé en');
     (data.journal || []).forEach(l => {

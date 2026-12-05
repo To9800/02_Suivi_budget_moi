@@ -90,6 +90,14 @@ const ok = (k, v, info) => { OK[k] = !!v; if (!v) R[k] = info; };
     sb.journal = [{ row: 5, mois: mo, lib: 'Assurance (moto)', cat: nf.cat, montant: 47, date: null }, { row: 6, mois: mo, lib: 'Garage', cat: nf.cat, montant: 47, date: null },
       { row: 7, mois: mo, lib: 'Autre chose', cat: nf.cat, montant: 45, date: null }, { row: 8, mois: mo, lib: 'ASSURANCE', cat: nf.cat, montant: 41, date: null }];
     await Mb.importer(sb, 'k'); out.anom2 = (await Mb.appel({ action: 'data', key: 'k' })).data.anomalies;
+    // (9.77) fichier 2027 → 2100 (modèle vierge) : solde 2070 lu ligne 95, solde 2099 enregistrable
+    const Ml = new MoteurTelephone('long.'); const sl = JSON.parse(JSON.stringify(src)); const ansL = []; for (let y = 2027; y <= 2100; y++) ansL.push(y);
+    sl.mois = ansL.flatMap(y => ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'].map(m => m + ' ' + y));
+    sl.journal = []; sl.avenir = []; sl.defis = {}; sl.debut = '2027-01-01'; sl.soldes = { '2027': 500, '2070': 1234 };
+    await Ml.importer(sl, 'k'); const dl = (await Ml.appel({ action: 'data', key: 'k' })).data;
+    out.long = { s2070: dl.soldes['2070'], s2027: dl.soldes['2027'], dernier: dl.mois[dl.mois.length - 1], n: dl.mois.length };
+    out.long.dep = await Ml.appel({ action: 'solde-dep', key: 'k', annee: 2099, valeur: 77 });
+    out.long.s2099 = (await Ml.appel({ action: 'data', key: 'k' })).data.soldes['2099'];
     // autre appli (préfixe différent) : rien
     out.autre = await new MoteurTelephone('autre.').appel({ action: 'data', key: 'k' });
     return out;
@@ -136,6 +144,7 @@ const ok = (k, v, info) => { OK[k] = !!v; if (!v) R[k] = info; };
   ok('C_recharge', JSON.stringify(sans(res.d4)) === JSON.stringify(sans(d3)) && res.rev2 === res.rev && res.rev > 1, { rev: [res.rev, res.rev2] });
   // D : panne
   ok('D_panne', res.panne.ok === false && res.panne.error === 'OCCUPE' && res.apresPanne === 0 && res.reessai.ok && res.final === 1, { panne: res.panne, apres: res.apresPanne, reessai: res.reessai, final: res.final });
+  ok('F_jusqua2100', res.long.s2070 === 1234 && res.long.s2027 === 500 && res.long.dernier === 'Décembre 2100' && res.long.n === 888 && res.long.dep.ok && res.long.s2099 === 77, res.long);
   ok('E_autreAppli', res.autre.ok === false && res.autre.error === 'SANS_CLE', res.autre);
 
   console.log(JSON.stringify(R, null, 1));
