@@ -180,7 +180,7 @@
     void val; return rap.join('\n');
   }
 
-  // ---------- Mois et années à venir : la liste des mois (Paramètres, colonne N) et les années des soldes (A52:A90)
+  // ---------- Mois et années à venir : la liste des mois (Paramètres, colonne N) et les années des soldes (A52:A200)
   // vont toujours jusqu'à décembre de l'an prochain (dans le fichier, c'était fait à la main ou par formule).
   function etendreMois(C) {
     const par = C.onglets['Paramètres']; if (!par) return false;
@@ -195,8 +195,8 @@
       if (r > par.n) par.n = r;
       const L = par.v[r] || (par.v[r] = []); while (L.length < 14) L.push(''); L[13] = MOIS[m] + ' ' + y; change = true;
     }
-    const ans = []; for (let k = 52; k <= 90; k++) { const L = par.v[k]; if (L && L[0] !== '' && L[0] != null) ans.push(+L[0]); }
-    let libre = 52; while (libre <= 90 && par.v[libre] && par.v[libre][0] !== '' && par.v[libre][0] != null) libre++;
+    const ans = []; for (let k = 52; k <= 200; k++) { const L = par.v[k]; if (L && L[0] !== '' && L[0] != null) ans.push(+L[0]); }
+    let libre = 52; while (libre <= 200 && par.v[libre] && par.v[libre][0] !== '' && par.v[libre][0] != null) libre++;
     const maxAn = ans.length ? Math.max(...ans) : new Date().getFullYear() - 1;
     for (let a = maxAn + 1; a <= fin && libre <= 90; a++, libre++) { const L = par.v[libre] || (par.v[libre] = []); while (L.length < 2) L.push(''); L[0] = a; change = true; }
     return change;
@@ -207,7 +207,7 @@
     const ligneMax = (L, k, min) => L.reduce((m, x) => Math.max(m, +x[k] || 0), min);
     const par = { n: 90, c: 14, v: {} }, jou = { n: 0, c: 14, v: {} }, ech = { n: 0, c: 10, v: {} }, av = { n: 0, c: 6, v: {} };
     const met = (o, r, c, x) => { const L = o.v[r] || (o.v[r] = []); while (L.length < c) L.push(''); L[c - 1] = enJSON(x); };
-    // Paramètres : mois de l'année (I4:I15), liste des mois du Journal (N4…), catégories (A10:E40), contrôle (B43:B45), soldes (A52:B90)
+    // Paramètres : mois de l'année (I4:I15), liste des mois du Journal (N4…), catégories (A10:E40), contrôle (B43:B45), soldes (A52:B200)
     MOIS.forEach((m, i) => met(par, 4 + i, 9, m));
     (data.mois || []).forEach((m, i) => met(par, 4 + i, 14, m));
     par.n = Math.max(90, 3 + (data.mois || []).length);

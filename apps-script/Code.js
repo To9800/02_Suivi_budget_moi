@@ -14,7 +14,7 @@
  * @OnlyCurrentDoc
  * Le script ne demande l'accès qu'au fichier qui le contient, rien d'autre du Drive.
  */
-const VERSION_API = '5.16';
+const VERSION_API = '5.17'; // 5.17 (05/12/2026) : soldes au 1er janvier lus jusqu'à la ligne 200 (modèle 2027 → 2100)
 
 // Vide : le script est dans le fichier (Extensions › Apps Script). Rempli seulement pour un script séparé.
 const ID_FICHIER = '';
@@ -169,7 +169,7 @@ function lireDonnees_() {
   const mois = moisListe_(par).filter(String);
 
   const soldes = {};
-  par.getRange('A52:B90').getValues().forEach(r => {
+  par.getRange('A52:B200').getValues().forEach(r => {
     if (r[0] !== '' && typeof r[1] === 'number') soldes[String(r[0])] = r[1];
   });
 
@@ -615,7 +615,7 @@ function soldeControle_(mois, solde, especes) {
 
 function soldeDepart_(annee, valeur) {
   const par = classeur_().getSheetByName('Paramètres');
-  const a = par.getRange('A52:A90').getValues();
+  const a = par.getRange('A52:A200').getValues();
   const i = a.findIndex(r => String(r[0]) === String(annee));
   if (i < 0) return { ok: false, error: 'INVALIDE', message: 'Année absente de Paramètres ③ : ' + annee };
   par.getRange(52 + i, 2).setValue(Number(valeur));

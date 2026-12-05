@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.76';
+const VERSION = '9.77';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -830,6 +830,9 @@ const MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août'
 const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
 const MOIS_N = MOIS.map(norm);
 const moisLabel = (y, m) => MOIS[m - 1][0].toUpperCase() + MOIS[m - 1].slice(1) + ' ' + y;
+// (9.77) Fichier qui démarre plus tard (modèle 2027 ouvert en décembre 2026) : 1er mois du fichier et « avant le départ »
+function premierMois() { const L = (S.data && S.data.mois) || []; let best = null; L.forEach(x => { const p = parseMois(x); if (p && (!best || p.y * 12 + p.m < best.y * 12 + best.m)) best = p; }); return best; }
+const avantDebut = () => { const p = premierMois(); return !!p && nowYM() < p.y * 12 + p.m; };
 function parseMois(s) { const t = norm(s).match(/^([a-z]+)\s+(\d{4})$/); if (!t) return null; const i = MOIS_N.indexOf(t[1]); return i < 0 ? null : { y: +t[2], m: i + 1 }; }
 const F2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const F0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
@@ -2049,13 +2052,21 @@ function alerteEnvois() {
   if (rj) return `<div class="alert"><button data-act="file" style="display:block;width:100%;text-align:left"><b style="font-weight:600">⚠ ${rj} DÉPENSE${rj > 1 ? 'S' : ''} REFUSÉE${rj > 1 ? 'S' : ''}</b> par ton fichier : touche pour la renvoyer ou la supprimer.</button></div>`;
   return '';
 }
+// (9.77) Avant le 1er mois du fichier : carte « Prépare ton budget » (prélèvements, budgets, tirelire, solde de départ)
+function carteDepart() { if (!avantDebut()) return ''; const pm = premierMois(), nm = MOIS[pm.m - 1].toLowerCase() + ' ' + pm.y, nE = ((S.data && S.data.echeancier) || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length, nT = tirelires().length;
+  const l = (ok, act, t, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span>${ok ? '✅' : '⬜'} ${t}<small class="muted" style="display:block;font-size:11px">${sub}</small></span><span>›</span></button>`;
+  return `<div class="alerts"><div class="ah"><span>🎒 TON BUDGET DÉMARRE EN ${esc(nm.toUpperCase())}</span><span></span></div><div class="note" style="display:block;margin:4px 0 8px">D'ici là, prépare-le tranquillement. Tes dépenses se noteront à partir du 1er ${esc(MOIS[pm.m - 1].toLowerCase())}.</div>
+    ${l(nE > 0, 'depart-prevu', 'Mon salaire et mes prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'loyer, abonnements, salaire… dans Prévu')}
+    ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… dans Réglages')}
+    ${l(nT > 0, 'tir-new', 'Une tirelire de projet (facultatif)', nT ? nT + ' tirelire' + (nT > 1 ? 's' : '') : 'un voyage, un achat…')}
+    ${l(false, 'depart-solde', 'Le 1er ' + esc(MOIS[pm.m - 1].toLowerCase()) + ' : mon solde', 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}</div>`; }
 function vueAccueil() {
   const b = bilan(S.y, S.m), solde = S.jmode === 'solde';
   const sc = solde ? soldeCalcule(S.y, S.m) : null;
   // 9.37 (Théo) : mois en cours → le grand chiffre = ce qu'il y a sur les comptes ; les espèces sont rappelées en dessous
   const ps = solde && sc != null && b.st === 'cours' ? partageSolde(sc) : null;
   const val = ps ? ps.banque : solde ? sc : b.restant;
-  let h = carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
+  let h = carteDepart() + carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
   if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
@@ -2472,7 +2483,7 @@ function enregistrer() {
   if (!(n > 0) && !((ecart || estAv(f.cat)) && n < 0)) { $('#ferr').textContent = 'Tape un montant'; return; }
   if (!f.cat) { $('#ferr').textContent = 'Choisis une catégorie'; return; }
   const mois = moisLabel(f.y, f.m), futur = estPrevu(f);
-  if (S.data.mois && S.data.mois.length && !S.data.mois.includes(mois)) { $('#ferr').textContent = mois + " n'existe pas dans ton fichier"; return; }
+  if (S.data.mois && S.data.mois.length && !S.data.mois.includes(mois)) { const pm = premierMois(); $('#ferr').textContent = pm && f.y * 12 + f.m < pm.y * 12 + pm.m ? `Ton budget commence en ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : tes dépenses se notent à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}.` : mois + " n'existe pas dans ton fichier"; return; }
   let lib = (f.lib || '').trim() || f.cat;
   if (futur && f.tirDep && f.type === 'Dépense' && f.mode === 'add') { $('#ferr').textContent = 'Une dépense payée avec la tirelire se note le jour où tu la fais'; return; }
   if (futur && f.mode === 'edit') { $('#ferr').textContent = 'Pour un mois à venir : supprime la ligne et crée un achat prévu'; return; }
@@ -4503,6 +4514,7 @@ function etatEv(o) {
 }
 const evEnCours = () => ouvert('saison') ? planEvenements().map(etatEv).filter(x => x.fin >= auj() || ecartJ(x.fin, auj()) <= 2 || x.attente) : [];
 function banniereEv() {
+  if (avantDebut()) return ''; // (9.77) pas d'événement avant le départ du budget
   const cach = LS.get('evBanCaches', []), x = evEnCours().find(e => e.statut === 'cours' && !e.attente && !cach.includes(e.cle)); if (!x) return '';
   return `<button class="evban" data-act="ev-ban" data-k="${esc(x.cle)}">${ecusson(x.def.id, x.def.nom, RAR[x.def.rar].n, 36)}<span style="flex:1"><b>⚡ ÉVÉNEMENT · ${esc(x.def.nom.toUpperCase())}</b>${esc(x.info)} · ${x.reste > 1 ? 'encore ' + x.reste + ' jours' : 'dernier jour'}</span><span class="muted" style="font-size:16px">×</span></button>`;
 }
@@ -6136,6 +6148,9 @@ document.addEventListener('click', ev => {
     case 'exclus-tog': { const n = el.dataset.cat, x = S.form.ex; if (!x.includes(n) && !estEssentielle(n)) break; S.form.ex = x.includes(n) ? x.filter(v => v !== n) : x.concat(n); rendreExclus(); break; }
     case 'exclus-ok': { enregistrerExclus(S.form.ex); S._jeu = null; memo = new Map(); const r = S.form.retour; if (r) { S.form = { mode: r }; rendreForm(); } else fermer(); rendre(true); toast("Enregistré : compte à partir d'aujourd'hui"); break; }
     case 'tir-pick': { const f = S.form; f.lib = libAvecTirelire(f.lib, el.dataset.n); rendreForm(); break; }
+    case 'depart-prevu': { const pm = premierMois(); if (pm) { S.y = pm.y; S.m = pm.m; } S.tab = 'prevu'; rendre(); scrollTo(0, 0); break; } // (9.77)
+    case 'go-budgets': S.form = { mode: 'budgets', edit: null }; rendreForm(); ouvrirSheet(); break;
+    case 'depart-solde': toast('Le 1er jour, ouvre l\'appli : la carte « Nouveau mois » te demandera ton solde'); break;
     case 'tir-new': S.form = { mode: 'tiredit' }; rendreForm(); ouvrirSheet(); setTimeout(() => { const i = $('#tirn'); if (i) i.focus(); }, 50); break;
     case 'tir-ok': { const f = S.form, n = String(f.n || '').replace(/·/g, ' ').replace(/\s+/g, ' ').trim(), o = numTxt(String(f.o || '')), T = tirelires();
       if (!n) { $('#ferr').textContent = 'Donne un nom à ta tirelire'; break; }
