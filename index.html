@@ -1740,7 +1740,7 @@ function phraseRythme(b) {
   if (b.st === 'passe') return b.fin >= 0 ? `Mois terminé : tu as fini à <b>${sg0(b.fin)}</b>` : `Mois terminé : il t'a manqué <b>${e0(-b.fin)}</b>`;
   if (b.st === 'futur') return `Prévision : ${e0(b.restant)} après charges, ${e0(b.resteBud + b.pf)} de dépenses prévues`;
   const d = now.getDate(), left = dim(S.y, S.m) - d, rate = b.jvar / d;
-  if (avantDebut()) { const pm = departMois(); return `Mois d'essai : ${sg0(b.restant)} = tes dépenses notées pour t'entraîner. Ton salaire et tes prélèvements compteront à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}`; } // (9.78)
+  if (avantDebut()) { const pm = departMois(); return `Mois d'essai : ${sg0(b.restant)} = ce que tu as noté pour t'entraîner. Ton salaire et tes prélèvements compteront à partir du 1er ${MOIS[pm.m - 1].toLowerCase()}`; } // (9.78)
   if (b.restant <= 0) return `Plus rien de disponible ce mois-ci`;
   if (rate <= 0) return `Aucune dépense courante saisie ce mois-ci`;
   const j = Math.floor(b.restant / rate);
@@ -3404,7 +3404,7 @@ const saisiEntre = (a, b) => S.journal.some(e => estDepenseSaisie(e) && e.date >
 // une dépense saisie entre a − 7 j et b + 7 j. 'ok' = prouvée ; 'attente' = pas encore, mais b + 7 j n'est pas passé ; 'non' = jamais saisie.
 // (9.78) rien ne compte avant la toute première dépense saisie (l'appli n'était pas encore utilisée) : sinon, une 1re dépense le 15 « prouvait » les 7 jours d'avant
 function premiereSaisie() { if (S._prem && S._prem.m === memo && S._prem.n === S.journal.length) return S._prem.v; let v = null; S.journal.forEach(e => { if (estDepenseSaisie(e) && (!v || e.date < v)) v = e.date; }); const dm = departMois(), di = dm && dm.y + '-' + String(dm.m).padStart(2, '0') + '-01'; if (v && di && di > v) v = di; S._prem = { m: memo, n: S.journal.length, v }; return v; }
-function preuvePeriode(a, b) { const p0 = premiereSaisie(); if (p0 && a < p0) return 'non'; if (saisiEntre(addJ(a, -JOURS_PREUVE), addJ(b, JOURS_PREUVE))) return 'ok'; return addJ(b, JOURS_PREUVE) >= auj() ? 'attente' : 'non'; }
+function preuvePeriode(a, b) { const p0 = premiereSaisie(); if (!p0 || a < p0) return 'non'; /* (9.78) sans aucune dépense saisie, rien à prouver */ if (saisiEntre(addJ(a, -JOURS_PREUVE), addJ(b, JOURS_PREUVE))) return 'ok'; return addJ(b, JOURS_PREUVE) >= auj() ? 'attente' : 'non'; }
 const estDepenseSaisie = e => { const c = catMap()[e.cat]; return !e.deleted && !!e.date && e.montant > 0 && !!c && c.type === 'Dépense' && !estEcart(e.lib); }; // (9.58) un écart n'est pas une preuve de saisie
 function joursJeuCalc() {
   const exA = exclusParDate(), datees = S.journal.filter(e => !e.deleted && e.date && e.montant > 0);

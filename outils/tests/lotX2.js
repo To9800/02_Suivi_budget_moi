@@ -61,7 +61,7 @@ const FAITS = () => { const e = etatJeu(), f = e.f, g = id => e.succes.find(s =>
   { const J = SAL.concat(serie('2026-11-02', '2027-01-17', 5, 'Courses', 40, 100)); const { p, ctx } = await page(T, J, { jeu: { exclus: ['Courses'] } });
     R.courses = await p.evaluate(FAITS);
     R.attente = await p.evaluate(() => joursJeu().slice(-4)); await ctx.close();
-    ok(R.courses.joursSans >= 70 && R.courses.serie >= 21, `courses saisies tous les 5 jours → jours gagnés (${R.courses.joursSans} jours, série ${R.courses.serie})`);
+    ok(R.courses.joursSans >= 69 && /* (9.78) 1re dépense le 02/11 : le 01/11 ne compte plus */ R.courses.serie >= 21, `courses saisies tous les 5 jours → jours gagnés (${R.courses.joursSans} jours, série ${R.courses.serie})`);
     ok(R.courses.nVert === 2 && R.courses.recMois === 2, `courses saisies → novembre et décembre verts et bouclés (${R.courses.nVert})`); }
   // 2b. Plus aucune dépense saisie depuis le 4 janvier : les derniers jours attendent (null), les plus anciens (sans rien autour) ne comptent pas
   { const J = SAL.concat(serie('2026-11-02', '2027-01-04', 3, 'Courses', 40, 100)); const { p, ctx } = await page(T, J, { jeu: { exclus: ['Courses'] } });

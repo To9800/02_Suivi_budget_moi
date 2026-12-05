@@ -62,8 +62,8 @@ const VU = { nivVu: 1, xpVu: 0, echelle100: true, regles933: true }; // joueur d
     const { p, ctx } = await page(d, SAL.concat([L(100, '2026-11-15', 'Courses', 40)]), null, VU);
     const e = await p.evaluate(() => { const e = etatSaisonEv(SAISONS_EV.find(d => d.id === 'blackfriday'), 2026, new Map(joursJeu())); return { ok: e.ok, rate: e.rate, attente: e.attente, info: e.info }; }); await ctx.close();
     ok(att ? (e.attente && !e.rate && !e.ok) : (e.rate && !e.ok), `Black Friday sans dépense du 19/11 au 07/12, le ${d.slice(8, 10)}/12 → ${att ? 'en attente' : 'raté'} (${JSON.stringify(e)})`); }
-  // 1b. Événement éclair à plafond (Cuisine maison 26–30/11) : même règle, carte « en attente »
-  for (const [d, J, attendu] of [['2026-12-03T10:00:00+01:00', SAL, 'attente'], ['2026-12-03T10:00:00+01:00', SAL.concat([L(100, '2026-12-02', 'Courses', 40)]), 'reussi'], ['2026-12-09T10:00:00+01:00', SAL, 'rate']]) {
+  // 1b. Événement éclair à plafond (Cuisine maison 26–30/11) : même règle ; (9.78) rien ne compte avant la toute 1re dépense saisie (aucune saisie, ou 1re le 02/12 → raté)
+  for (const [d, J, attendu] of [['2026-12-03T10:00:00+01:00', SAL, 'rate'], ['2026-12-03T10:00:00+01:00', SAL.concat([L(100, '2026-12-02', 'Courses', 40)]), 'rate'], ['2026-12-03T10:00:00+01:00', SAL.concat([L(99, '2026-11-20', 'Courses', 30), L(100, '2026-12-02', 'Courses', 40)]), 'reussi'], ['2026-12-09T10:00:00+01:00', SAL, 'rate']]) {
     const { p, ctx } = await page(d, J, null, VU);
     const e = await p.evaluate(() => { const o = { def: EVENEMENTS.find(x => x.id === 'maison'), debut: '2026-11-26', fin: '2026-11-30', cle: 'test' }; const x = etatEv(o);
       return { statut: x.statut, attente: x.attente, info: x.info, carte: carteEvMini(x).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') }; }); await ctx.close();
@@ -74,7 +74,7 @@ const VU = { nivVu: 1, xpVu: 0, echelle100: true, regles933: true }; // joueur d
     R.sem = await p.evaluate(() => { const a = etatSemaines().reussis; S.journal.push({ row: 990, y: 2026, m: 12, mois: 'Décembre 2026', date: '2026-12-03', cat: 'Courses', lib: 'Courses', montant: 20 }); memo = new Map(); return [a, etatSemaines().reussis]; }); await ctx.close();
     ok(R.sem[0] === 0 && R.sem[1] === 1, `défi de la semaine sans preuve → en attente (${R.sem[0]}), validé par une saisie le 03/12 (${R.sem[1]})`); }
   // 1d. Rentrée 2027 sans aucune dépense saisie : le 03/10 en attente, le 10/10 ratée
-  for (const [d, att] of [['2027-10-03T10:00:00+02:00', true], ['2027-10-10T10:00:00+02:00', false]]) {
+  for (const [d, att] of [['2027-10-03T10:00:00+02:00', false], ['2027-10-10T10:00:00+02:00', false]]) { // (9.78) aucune dépense jamais saisie : ratée tout de suite
     const { p, ctx } = await page(d, SAL, null, VU);
     const e = await p.evaluate(() => { const e = etatRentree(SAISONS_EV.find(x => x.id === 'rentree'), 2027); return e && { ok: e.ok, rate: e.rate, attente: e.attente }; }); await ctx.close();
     ok(e && (att ? (e.attente && !e.rate && !e.ok) : (e.rate && !e.ok)), `Rentrée sans dépense saisie, le ${d.slice(8, 10)}/10 → ${att ? 'en attente' : 'ratée'} (${JSON.stringify(e)})`); }
