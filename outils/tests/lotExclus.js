@@ -47,6 +47,18 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const h = await p.evaluate(() => { enregistrerExclus(exclusSerie().filter(estEssentielle)); S.form = { mode: 'exclus', ex: exclusSerie().slice() }; rendreForm(); ouvrirSheet();
     const n0 = document.querySelectorAll('[data-act="exclus-tog"]').length, bt = document.querySelector('[data-act="exclus-plus"]'); bt && bt.click(); return { n0, bt: !!bt, n1: document.querySelectorAll('[data-act="exclus-tog"]').length }; });
   ok('H_voirPlus', h.bt && h.n1 > h.n0, h);
+  // I : renommer une catégorie ne change pas le passé (listes figées), suit le nouveau nom ; tirelire suit ; fusion ne coche pas la catégorie d'arrivée
+  const i = await p.evaluate(() => { const c0 = cats().find(c => estCourante(c.nom) && estEssentielle1911(c.nom) && c.suivi !== 'Sans alerte'), pl = cats().find(c => estCourante(c.nom) && !estEssentielle(c.nom) && c.suivi !== 'Sans alerte');
+    setPref('jeu', Object.assign({}, getPref('jeu', {}), { exclus: [c0.nom], exH: [['', [c0.nom]]] }));
+    setPref('tirelires', [{ n: 'Japon', o: 500, d: null, c: '2026-11', f: false, dc: c0.nom, bp: c0.nom }]);
+    const av = ['2026-11-10', '2026-11-25', auj()].map(d => exclusSerie(d).includes(c0.nom));
+    S.form = { mode: 'catEdit', ancien: c0.nom, nom: 'Zzz bouffe', groupe: c0.groupe }; enregistrerCat();
+    const ap = ['2026-11-10', '2026-11-25', auj()].map(d => exclusSerie(d).includes('Zzz bouffe')), t = tirBrut()[0];
+    // fusion : une dépense plaisir cochée retirée dans une autre catégorie
+    enregistrerExclus(exclusSerie().concat(pl.nom)); const cible = cats().find(c => estCourante(c.nom) && c.nom !== pl.nom && c.nom !== 'Zzz bouffe' && !exclusSerie().includes(c.nom)).nom;
+    S.form = { mode: 'catEdit', ancien: pl.nom, cible, arm: true }; retirerCat();
+    return { c0: c0.nom, av, ap, t: [t.dc, t.bp], fus: [exclusSerie().includes(pl.nom), exclusSerie().includes(cible)], cible }; });
+  ok('I_renommage', JSON.stringify(i.av) === JSON.stringify(i.ap) && i.t.join() === 'Zzz bouffe,Zzz bouffe' && i.fus.join() === 'false,false', i);
   ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));

@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.80';
+const VERSION = '9.81';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2725,19 +2725,23 @@ function rendreCatEdit() {
   const i = $('#sheetIn [data-f=nom]'); if (i) i.addEventListener('input', () => { if (f.ancien) { const z = $('#ferr'); if (z) z.textContent = ''; } });
 }
 // Renomme partout sur le téléphone : Journal, Échéancier, À venir, ordre, épingles, favoris, défi, exclusions de série (C3).
-function renommerLocal(ancien, nouveau) {
+function renommerLocal(ancien, nouveau, fusion) { // fusion : la catégorie est retirée et ses lignes vont dans une catégorie qui existe déjà
   S.journal.forEach(e => { if (e.cat === ancien) e.cat = nouveau; });
   S.data.echeancier.forEach(e => { if (e.cat === ancien) e.cat = nouveau; });
   (S.data.avenir || []).forEach(a => { if (a.cat === ancien) a.cat = nouveau; });
   ['ordre', 'pins'].forEach(k => LS.set(k, [...new Set(LS.get(k, []).map(n => n === ancien ? nouveau : n))]));
   const u = LS.get('usage', {}); if (u[ancien]) { u[nouveau] = (u[nouveau] || 0) + u[ancien]; delete u[ancien]; LS.set('usage', u); }
   Object.values(S.data.defis || {}).forEach(d => { if (d && d.cat === ancien) d.cat = nouveau; });
-  { const j = getPref('jeu', null), ren = L => [...new Set(L.map(n => n === ancien ? nouveau : n))];
-    const dansH = j && Array.isArray(j.exH) && j.exH.some(x => Array.isArray(x) && Array.isArray(x[1]) && x[1].includes(ancien));
-    if (j && ((Array.isArray(j.exclus) && j.exclus.includes(ancien)) || dansH)) { const maj = {}; // listes actuelle et historique (exH)
-      if (Array.isArray(j.exclus)) maj.exclus = ren(j.exclus);
-      if (Array.isArray(j.exH)) maj.exH = j.exH.map(x => Array.isArray(x) && Array.isArray(x[1]) ? [x[0], ren(x[1])] : x);
-      setPref('jeu', Object.assign({}, j, maj)); } }
+  { // (9.81) « Ne cassent pas les séries » : on fige les listes telles qu'elles valaient AVANT le renommage (drapeau 1 = jamais refiltrées),
+    // sinon le nouveau nom pourrait être relu autrement par la règle du 19/11 et le passé changerait. Appelée AVANT de renommer la catégorie.
+    const j = getPref('jeu', null), ren = L => fusion ? L.filter(n => n !== ancien) : [...new Set(L.map(n => n === ancien ? nouveau : n))], H = exclusHist(); // fusion : on ne coche pas la catégorie d'arrivée à sa place
+    if (H.some(x => x[1].includes(ancien))) {
+      if (!H.some(x => x[0] === EXCLUS_ESS_DEPUIS) && H[0][0] < EXCLUS_ESS_DEPUIS) { let l = H[0][1]; H.forEach(x => { if (x[0] <= EXCLUS_ESS_DEPUIS) l = x[1]; }); H.push([EXCLUS_ESS_DEPUIS, l.slice()]); H.sort((a, b) => a[0].localeCompare(b[0])); } // liste du 19/11 figée elle aussi
+      const exH = H.map(x => x[0] >= EXCLUS_ESS_DEPUIS ? [x[0], ren(x[1]), 1] : [x[0], ren(x[1])]);
+      setPref('jeu', Object.assign({}, j || {}, { exclus: ren(H[H.length - 1][1]), exH: exH.slice(-12) })); } }
+  { // (9.81) tirelires : compte habituel (k), budget payé (bp) et catégorie des dépenses (dc) suivent le nouveau nom
+    const T = tirBrut(); if (T.some(t => t && [t.k, t.bp, t.dc].includes(ancien)))
+      setPref('tirelires', T.map(t => { if (!t || typeof t !== 'object') return t; const u = Object.assign({}, t); ['k', 'bp', 'dc'].forEach(c => { if (u[c] === ancien) u[c] = nouveau; }); return u; })); }
 }
 function enregistrerCat() {
   const f = S.form, nom = String(f.nom || '').trim();
@@ -2746,8 +2750,8 @@ function enregistrerCat() {
   if (nom !== f.ancien && cats().some(c => c.nom.toLowerCase() === nom.toLowerCase())) return ($('#ferr').textContent = 'Ce nom existe déjà');
   if (f.ancien) {
     const c = cats().find(x => x.nom === f.ancien);
+    if (nom !== f.ancien) renommerLocal(f.ancien, nom); // (9.81) avant de renommer la catégorie : les listes du jeu sont lues avec l'ancien nom
     c.nom = nom; c.groupe = f.groupe; c.type = typeGroupe(f.groupe, nom);
-    if (nom !== f.ancien) renommerLocal(f.ancien, nom);
     appel('cat-edit', { ancien: f.ancien, nom, groupe: f.groupe });
     toast('Catégorie enregistrée');
   } else {
@@ -2762,7 +2766,7 @@ function enregistrerCat() {
 function retirerCat() {
   const f = S.form;
   if (!f.arm) { f.arm = true; rendreCatEdit(); return; }
-  if (f.cible) renommerLocal(f.ancien, f.cible);
+  if (f.cible) renommerLocal(f.ancien, f.cible, true);
   S.data.categories = S.data.categories.filter(c => c.nom !== f.ancien);
   S.data.libres = (S.data.libres || 0) + 1;
   appel('cat-del', { nom: f.ancien, cible: f.cible || null });
