@@ -1385,7 +1385,8 @@ const RE_COURSES = /courses|alimentation|supermarch|[ée]picerie|cantine|self|re
 const RE_ESSENTIEL_1911 = /courses|alimentation|supermarch|[ée]picerie|cantine|self|restau(rant)? d.entreprise|sant[ée]|pharmac|m[ée]dec|m[ée]dic|docteur|dentiste|mutuelle|optique|opticien|transport|carburant|essence|navigo/i; // règle du 19/11 (9.33), figée : sert seulement à relire les anciennes listes sans changer le passé
 const RE_ESSENTIEL = /courses|alimentation|supermarch|[ée]picerie|cantine|self|restau(rant)? d.entreprise|sant[ée]|pharmac|m[ée]dec|m[ée]dic|docteur|dentiste|mutuelle|optique|opticien|transport|carburant|essence|navigo|soins?\b|hygi[èe]ne|voiture|p[ée]age|parking|\bbus\b|m[ée]tro|\btram|\btrains?\b|cr[èe]che|garde d.enfant|scolaire/i; // (9.79) élargie : ne sert plus qu'à mettre les plus adaptées en haut de la liste
 const estEssentielle = n => { const c = catMap()[n]; return !!c && (c.suivi === 'Sans alerte' || RE_ESSENTIEL.test(n)); };
-const estEssentielle1911 = n => { const c = catMap()[n]; return !!c && (c.suivi === 'Sans alerte' || RE_ESSENTIEL_1911.test(n)); };
+const nomOrigine = n => { const a = (getPref('jeu', null) || {}).al || {}; let x = n, k = 0; while (typeof a[x] === 'string' && k++ < 20) x = a[x]; return x; }; // (9.81) catégorie renommée : nom d'avant le 1er renommage
+const estEssentielle1911 = n => { const c = catMap()[n]; return !!c && (c.suivi === 'Sans alerte' || RE_ESSENTIEL_1911.test(n) || RE_ESSENTIEL_1911.test(nomOrigine(n))); };
 function exclusDefaut() { return cats().filter(c => estCourante(c.nom) && RE_COURSES.test(c.nom)).map(c => c.nom); }
 // (lot L2) Historique des listes : [[date d'effet, liste], …] dans la préférence « jeu » (clé exH). '' = depuis toujours.
 // Un changement ne vaut qu'à partir du jour où il est fait : le passé n'est jamais recalculé.
@@ -2718,7 +2719,7 @@ function rendreCatEdit() {
       const fam = typeGroupe(f.groupe, f.ancien) === 'Revenu' ? ['Revenu'] : typeGroupe(f.groupe, f.ancien) === 'Dépense' ? ['Dépense'] : ['Épargne', 'Retrait'];
       h += `<div class="note" style="margin-top:0">${n} ligne(s) l'utilisent : choisis où les déplacer.</div><div class="chips" style="margin-top:8px">` +
         cats().filter(c => c.nom !== f.ancien && fam.includes(c.type)).map(c => `<button class="chip ${f.cible === c.nom ? 'on' : ''}" data-act="cat-cible" data-cat="${esc(c.nom)}">${esc(c.nom)}</button>`).join('') + '</div>';
-      if (f.cible) h += `<button class="danger ${f.arm ? 'armed' : ''}" data-act="cat-del">${f.arm ? 'TOUCHE ENCORE POUR CONFIRMER' : 'DÉPLACER VERS ' + esc(f.cible.toUpperCase()) + ' ET RETIRER'}</button>`;
+      if (f.cible) h += `<button class="danger ${f.arm ? 'armed' : ''}" data-act="cat-del">${f.arm ? 'TOUCHE ENCORE POUR CONFIRMER' : 'DÉPLACER VERS ' + esc(f.cible.toUpperCase()) + ' ET RETIRER'}</button>` + (f.arm ? `<div class="note" style="margin-top:8px">⚠ Ces dépenses suivront désormais les règles de ${esc(f.cible)} : tes séries et points passés peuvent changer un peu.</div>` : '');
     }
   }
   $('#sheetIn').innerHTML = h; lierChamps();
@@ -2738,10 +2739,13 @@ function renommerLocal(ancien, nouveau, fusion) { // fusion : la catégorie est 
     if (H.some(x => x[1].includes(ancien))) {
       if (!H.some(x => x[0] === EXCLUS_ESS_DEPUIS) && H[0][0] < EXCLUS_ESS_DEPUIS) { let l = H[0][1]; H.forEach(x => { if (x[0] <= EXCLUS_ESS_DEPUIS) l = x[1]; }); H.push([EXCLUS_ESS_DEPUIS, l.slice()]); H.sort((a, b) => a[0].localeCompare(b[0])); } // liste du 19/11 figée elle aussi
       const exH = H.map(x => x[0] >= EXCLUS_ESS_DEPUIS ? [x[0], ren(x[1]), 1] : [x[0], ren(x[1])]);
-      setPref('jeu', Object.assign({}, j || {}, { exclus: ren(H[H.length - 1][1]), exH: exH.slice(-12) })); } }
+      setPref('jeu', Object.assign({}, getPref('jeu', null) || {}, { exclus: ren(H[H.length - 1][1]), exH: exH.slice(-12) })); }
+    if (!fusion) { const jj = getPref('jeu', null) || {}, al = Object.assign({}, jj.al || {}); al[nouveau] = typeof al[ancien] === 'string' ? al[ancien] : ancien; delete al[ancien]; // (9.81) table nouveau nom → nom d'origine
+      if (al[nouveau] === nouveau) delete al[nouveau]; setPref('jeu', Object.assign({}, jj, { al })); } }
+  { const W = semaines(); if (Object.values(W).some(w => w && w.cat === ancien)) setPref('semaines', Object.fromEntries(Object.entries(W).map(([k, w]) => [k, w && w.cat === ancien ? Object.assign({}, w, { cat: nouveau }) : w]))); } // (9.81) défi de la semaine
   { // (9.81) tirelires : compte habituel (k), budget payé (bp) et catégorie des dépenses (dc) suivent le nouveau nom
     const T = tirBrut(); if (T.some(t => t && [t.k, t.bp, t.dc].includes(ancien)))
-      setPref('tirelires', T.map(t => { if (!t || typeof t !== 'object') return t; const u = Object.assign({}, t); ['k', 'bp', 'dc'].forEach(c => { if (u[c] === ancien) u[c] = nouveau; }); return u; })); }
+      setPref('tirelires', T.map(t => { if (!t || typeof t !== 'object') return t; const u = Object.assign({}, t); ['k', 'bp', 'dc'].forEach(c => { if (u[c] === ancien) u[c] = c === 'bp' && fusion ? '' : nouveau; }); return u; /* fusion : le budget payé par la tirelire n'est pas reporté sur la catégorie d'arrivée */ })); }
 }
 function enregistrerCat() {
   const f = S.form, nom = String(f.nom || '').trim();
