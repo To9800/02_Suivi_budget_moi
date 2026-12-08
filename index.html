@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.81';
+const VERSION = '9.82';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1383,7 +1383,7 @@ function estCourante(cat) { const c = catMap()[cat]; return !!c && c.type === 'D
 const RE_COURSES = /courses|alimentation|supermarch|[ée]picerie|cantine|self|restau(rant)? d.entreprise/i;
 // (lot L2) Seules les dépenses ESSENTIELLES peuvent être cochées : « Sans alerte », ou un nom qui évoque courses, cantine, santé, transports.
 const RE_ESSENTIEL_1911 = /courses|alimentation|supermarch|[ée]picerie|cantine|self|restau(rant)? d.entreprise|sant[ée]|pharmac|m[ée]dec|m[ée]dic|docteur|dentiste|mutuelle|optique|opticien|transport|carburant|essence|navigo/i; // règle du 19/11 (9.33), figée : sert seulement à relire les anciennes listes sans changer le passé
-const RE_ESSENTIEL = /courses|alimentation|supermarch|[ée]picerie|cantine|self|restau(rant)? d.entreprise|sant[ée]|pharmac|m[ée]dec|m[ée]dic|docteur|dentiste|mutuelle|optique|opticien|transport|carburant|essence|navigo|soins?\b|hygi[èe]ne|voiture|p[ée]age|parking|\bbus\b|m[ée]tro|\btram|\btrains?\b|cr[èe]che|garde d.enfant|scolaire/i; // (9.79) élargie : ne sert plus qu'à mettre les plus adaptées en haut de la liste
+const RE_ESSENTIEL = /courses|alimentation|supermarch|[ée]picerie|cantine|self|restau(rant)? d.entreprise|sant[ée]|pharmac|m[ée]dec|m[ée]dic|docteur|dentiste|mutuelle|optique|opticien|transport|carburant|essence|navigo|soins?\b|hygi[èe]ne|voiture|p[ée]age|parking|\bbus\b|m[ée]tro|\btram|\btrains?\b|cr[èe]che|garde d.enfant|scolaire|coiff|barbier/i; // (9.79) élargie : ne sert plus qu'à mettre les plus adaptées en haut de la liste
 const estEssentielle = n => { const c = catMap()[n]; return !!c && (c.suivi === 'Sans alerte' || RE_ESSENTIEL.test(n)); };
 const nomOrigine = n => { const a = (getPref('jeu', null) || {}).al || {}; let x = n, k = 0; while (typeof a[x] === 'string' && k++ < 20) x = a[x]; return x; }; // (9.81) catégorie renommée : nom d'avant le 1er renommage
 const estEssentielle1911 = n => { const c = catMap()[n]; return !!c && (c.suivi === 'Sans alerte' || RE_ESSENTIEL_1911.test(n) || RE_ESSENTIEL_1911.test(nomOrigine(n))); };
