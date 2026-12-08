@@ -61,6 +61,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.form = { mode: 'catEdit', ancien: pl.nom, cible, arm: true }; retirerCat();
     return { c0: c0.nom, av, ap, t: [t.dc, t.bp], fus: [exclusSerie().includes(pl.nom), exclusSerie().includes(cible)], cible, E: [E0, E1], sem, tf: [tirBrut()[0].dc === cible, tirBrut()[0].bp] }; });
   ok('I_renommage', JSON.stringify(i.av) === JSON.stringify(i.ap) && i.t.join() === 'Zzz bouffe,Zzz bouffe' && i.fus.join() === 'false,false' && i.E.join() === 'true,true' && i.sem === 'Zzz bouffe' && i.tf.join() === 'true,', i);
+  // J : 12 renommages successifs : une seule liste au 19/11, la 1re liste gardée, le passé ne bouge pas (relecture code-donnees)
+  const jx = await p.evaluate(() => { const c0 = cats().find(c => estCourante(c.nom) && RE_ESSENTIEL_1911.test(c.nom) && c.suivi !== 'Sans alerte'), pl = cats().find(c => estCourante(c.nom) && c.nom !== c0.nom && !estEssentielle1911(c.nom) && !estEssentielle(c.nom) && c.suivi !== 'Sans alerte').nom;
+    setPref('jeu', { exclus: [c0.nom, pl], exH: [['', [c0.nom, pl]]] }); const av = exclusSerie('2026-11-10').length;
+    let n = c0.nom; for (let k = 1; k <= 12; k++) { S.form = { mode: 'catEdit', ancien: n, nom: 'Ren' + k, groupe: c0.groupe }; enregistrerCat(); n = 'Ren' + k; }
+    const H = getPref('jeu', {}).exH; return { pl, c0: c0.nom, av, ap: exclusSerie('2026-11-10'), base: H[0][0], n19: H.filter(x => x[0] === EXCLUS_ESS_DEPUIS).length, apres: exclusSerie(auj()), H }; });
+  ok('J_renommages', jx.ap.length === jx.av && jx.ap.includes('Ren12') && jx.base === '' && jx.n19 === 1 && jx.apres.includes('Ren12'), jx);
   ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));

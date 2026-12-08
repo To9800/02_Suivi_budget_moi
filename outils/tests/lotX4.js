@@ -109,7 +109,7 @@ const VU = { nivVu: 1, xpVu: 0, echelle100: true, regles933: true }; // joueur d
   { const { p, ctx, PRF } = await page('2027-01-19T10:00:00+01:00', SAL, { jeu: { exclus: ['Restaurants'], exH: [['', ['Courses', 'Restaurants']], ['2027-01-10', ['Restaurants']]], jd: [] } }, VU);
     await p.evaluate(() => renommerLocal('Restaurants', 'Restos')); await p.waitForTimeout(500);
     R.ren = await p.evaluate(() => getPref('jeu', {})); await ctx.close();
-    ok(JSON.stringify(R.ren.exclus) === '["Restos"]' && JSON.stringify(R.ren.exH) === '[["",["Courses","Restos"]],["2027-01-10",["Restos"]]]', `renommer Restaurants → Restos : exclus et exH (${JSON.stringify(R.ren.exH)})`); }
+    ok(JSON.stringify(R.ren.exclus) === '[]' && JSON.stringify(R.ren.exH) === '[["",["Courses","Restos"]],["2026-11-19",["Courses"],1],["2027-01-10",[],1]]', `renommer Restaurants → Restos : exclus et exH (${JSON.stringify(R.ren.exH)})`); }
   // 6. Défi du mois : nouveau défi seulement du 1er au 5
   { const { p, ctx } = await page('2027-01-19T10:00:00+01:00', SAL, null, VU);
     R.df = await p.evaluate(() => { const ligne = ligneDefiPerso(null, 1).replace(/<[^>]+>/g, ' '); ouvrirDefi(); const t = document.querySelector('#sheetIn').innerText, bouton = !!document.querySelector('#sheetIn [data-act=defi-ok]');

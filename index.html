@@ -1399,10 +1399,12 @@ function exclusHist() {
   // (Théo, 9.33) À partir du 19/11/2026, seules les dépenses essentielles restent exclues ; avant, rien ne change.
   const ess = l => l.filter(estEssentielle1911); // (9.79) ancienne règle figée : le passé ne bouge pas
   let av = H[0][1]; H.forEach(x => { if (x[0] < EXCLUS_ESS_DEPUIS) av = x[1]; });
-  const out = H.filter(x => x[0] < EXCLUS_ESS_DEPUIS).concat(ess(av).length !== av.length ? [[EXCLUS_ESS_DEPUIS, ess(av)]] : [], H.filter(x => x[0] >= EXCLUS_ESS_DEPUIS).map(x => x[2] === 1 ? [x[0], x[1], 1] : [x[0], ess(x[1])])); // (9.79) liste enregistrée avec le libre choix (drapeau 1) : gardée telle quelle
+  const out = H.filter(x => x[0] < EXCLUS_ESS_DEPUIS).concat(ess(av).length !== av.length && !H.some(x => x[0] === EXCLUS_ESS_DEPUIS) ? [[EXCLUS_ESS_DEPUIS, ess(av)]] : [], H.filter(x => x[0] >= EXCLUS_ESS_DEPUIS).map(x => x[2] === 1 ? [x[0], x[1], 1] : [x[0], ess(x[1])])); // (9.79) liste enregistrée avec le libre choix (drapeau 1) : gardée telle quelle
   return out.length ? out : [['', []]];
 }
 const EXCLUS_ESS_DEPUIS = '2026-11-19';
+// (9.81) Historique gardé court sans jamais perdre la 1re liste (elle vaut pour tout le passé) ; une seule liste par date (la dernière)
+function exHCourt(H) { const M = new Map(); H.forEach(x => M.set(x[0], x)); const L = [...M.values()].sort((a, b) => a[0].localeCompare(b[0])); return L.length > 12 ? [L[0]].concat(L.slice(-11)) : L; }
 // Liste valable à une date (aujourd'hui par défaut)
 function exclusSerie(iso) { const H = exclusHist(), d = iso || auj(); let l = H[0][1]; H.forEach(x => { if (x[0] <= d) l = x[1]; }); return l; }
 // Même chose, pour beaucoup de dates d'un coup (calcul des jours)
@@ -1411,7 +1413,7 @@ function enregistrerExclus(L) {
   const A = auj(), H = exclusHist().filter(x => x[0] < A), prec = H.length ? H[H.length - 1][1] : null;
   const same = (a, b) => !!a && a.length === b.length && a.every(n => b.includes(n));
   if (!same(prec, L)) H.push([A, L.slice(), 1]); // (9.79) 1 = libre choix (toutes les catégories)
-  const p = Object.assign({}, getPref('jeu', {}) || {}, { exclus: L.slice(), exH: H.slice(-12) });
+  const p = Object.assign({}, getPref('jeu', {}) || {}, { exclus: L.slice(), exH: exHCourt(H) });
   setPref('jeu', p);
 }
 // Une dépense « casse » la série si c'est une dépense courante hors catégories exclues.
@@ -2739,9 +2741,9 @@ function renommerLocal(ancien, nouveau, fusion) { // fusion : la catégorie est 
     if (H.some(x => x[1].includes(ancien))) {
       if (!H.some(x => x[0] === EXCLUS_ESS_DEPUIS) && H[0][0] < EXCLUS_ESS_DEPUIS) { let l = H[0][1]; H.forEach(x => { if (x[0] <= EXCLUS_ESS_DEPUIS) l = x[1]; }); H.push([EXCLUS_ESS_DEPUIS, l.slice()]); H.sort((a, b) => a[0].localeCompare(b[0])); } // liste du 19/11 figée elle aussi
       const exH = H.map(x => x[0] >= EXCLUS_ESS_DEPUIS ? [x[0], ren(x[1]), 1] : [x[0], ren(x[1])]);
-      setPref('jeu', Object.assign({}, getPref('jeu', null) || {}, { exclus: ren(H[H.length - 1][1]), exH: exH.slice(-12) })); }
-    if (!fusion) { const jj = getPref('jeu', null) || {}, al = Object.assign({}, jj.al || {}); al[nouveau] = typeof al[ancien] === 'string' ? al[ancien] : ancien; delete al[ancien]; // (9.81) table nouveau nom → nom d'origine
-      if (al[nouveau] === nouveau) delete al[nouveau]; setPref('jeu', Object.assign({}, jj, { al })); } }
+      setPref('jeu', Object.assign({}, getPref('jeu', null) || {}, { exclus: ren(H[H.length - 1][1]), exH: exHCourt(exH) })); }
+    { const jj = getPref('jeu', null) || {}, al = Object.assign({}, jj.al || {}); if (!fusion) al[nouveau] = typeof al[ancien] === 'string' ? al[ancien] : ancien; delete al[ancien]; // (9.81) table nouveau nom → nom d'origine
+      if (al[nouveau] === nouveau) delete al[nouveau]; if (JSON.stringify(al) !== JSON.stringify(jj.al || {})) setPref('jeu', Object.assign({}, jj, { al })); } }
   { const W = semaines(); if (Object.values(W).some(w => w && w.cat === ancien)) setPref('semaines', Object.fromEntries(Object.entries(W).map(([k, w]) => [k, w && w.cat === ancien ? Object.assign({}, w, { cat: nouveau }) : w]))); } // (9.81) défi de la semaine
   { // (9.81) tirelires : compte habituel (k), budget payé (bp) et catégorie des dépenses (dc) suivent le nouveau nom
     const T = tirBrut(); if (T.some(t => t && [t.k, t.bp, t.dc].includes(ancien)))
