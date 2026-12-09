@@ -193,7 +193,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 .stp .v{display:flex;align-items:center;gap:4px}.stp .v span{min-width:104px;text-align:center;font-size:13px;color:var(--ink);letter-spacing:0}
 .stp .v button{width:34px;height:34px;border-radius:8px;background:var(--card);font-size:16px;color:var(--ink)}
 .stp .v button:active{background:var(--soft)}
-.tgl{width:46px;height:26px;border-radius:13px;background:var(--track);position:relative;transition:background .15s}.tgl.on{background:var(--ok)}
+.tgl{flex-shrink:0;margin-left:12px;width:46px;height:26px;border-radius:13px;background:var(--track);position:relative;transition:background .15s}.tgl.on{background:var(--ok)}
 .tgl i{position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--paper);transition:left .15s}.tgl.on i{left:23px}
 .back{font-family:var(--mono);font-size:12px;letter-spacing:1.5px;color:var(--ink2);padding:8px 0}
 .add{display:block;width:100%;border:1.5px dashed var(--rule);border-radius:10px;padding:13px;font-family:var(--mono);font-size:12px;letter-spacing:1.5px;margin-top:16px;color:var(--ink2)}
@@ -780,7 +780,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.88';
+const VERSION = '9.89';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
