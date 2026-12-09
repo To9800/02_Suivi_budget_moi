@@ -1,0 +1,54 @@
+// (9.87) Ergonomie : ticket « ARGENT RESTANT », budgets restés à leur place, Journal trié par date,
+// boutons de la tirelire, 5 dernières lignes + « Voir les N lignes », fiche Prévu (montant et lien), options de la saisie.
+// Usage : node outils/tests/lotErgo.js <dossier de l'appli> [captures]
+const path = require('path'); const DIR = path.resolve(process.argv[2] || '.'); const SHOTS = process.argv[3];
+process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
+B.CATS.push({ ligne: 20, nom: "Retraits d'épargne", groupe: 'Épargne', type: 'Retrait', budget: null, suivi: '' });
+const { chromium } = require('playwright');
+const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
+(async () => {
+  const b = await chromium.launch();
+  const extra = [];
+  for (let i = 1; i <= 8; i++) extra.push(['2026-11-' + String(i + 1).padStart(2, '0'), 'Livret A', 10 * i, { lib: 'Livret A · Japon' }]);
+  const ech = [{ ligne: 5, lib: 'Loyer', cat: B.CATS.find(c => c.type === 'Dépense').nom, montant: 500, freq: 'Mensuel', jour: 3, f: 1, g: 12, h: null, i: null, pause: false }];
+  const prefs = { tirelires: [{ n: 'Japon', o: 2000, d: '2027-06', c: '2026-11', f: false }] };
+  const { p, errs } = await B.page(b, '2026-12-09T13:30:00', B.journal('2026-11-01', '2026-12-09', () => false, extra), prefs, {}, ech);
+  if (SHOTS) await p.setViewportSize({ width: 390, height: 844 });
+  // A : ticket « ARGENT RESTANT », budgets toujours après le ticket
+  const acc = await p.evaluate(() => document.querySelector('main, #app, body').innerText);
+  const iT = acc.indexOf('TICKET DU MOIS'), iB = acc.indexOf('MES BUDGETS');
+  ok('A_ticketEtBudgets', /ARGENT RESTANT/.test(acc.slice(iT, iT + 600)) && iT >= 0 && iB > iT, { iT, iB });
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/accueil.png', fullPage: true });
+  // B : Journal d'un mois trié par date (une ligne saisie après mais datée avant reste en dessous)
+  const ord = await p.evaluate(() => { S.journal.push({ id: 'x1', row: 9999, y: 2026, m: 12, date: '2026-12-01', lib: 'Tardif', cat: S.journal[0].cat, montant: 3 }); S.y = 2026; S.m = 12;
+    return lignesMois().map(x => x.e.date || ''); });
+  ok('B_journalParDate', ord.length > 2 && ord.every((d, i) => i === 0 || (ord[i - 1] || '') >= d), { ord: ord.slice(0, 12) });
+  // C : tirelire : 3 gros boutons, explication visible, « Comptent » dans le « ? », 5 lignes puis « Voir les 8 lignes »
+  await p.evaluate(() => { S.tirTout = false; S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); });
+  const td = await p.evaluate(() => { const bs = ['tir-verser', 'tir-retirer', 'tir-depenser'].map(a => document.querySelector(`#sheetIn [data-act="${a}"]`).getBoundingClientRect().height);
+    const t = document.querySelector('#sheetIn').innerText; return { bs, expl: /Retirer = remettre sur ton compte/.test(t), comptent: /Comptent :/.test(t), info: !!INFOS.tirLignes && /Comptent/.test(INFOS.tirLignes[1]),
+      lignes: document.querySelectorAll('#sheetIn [data-act="tir-ligne"]').length, voir: (document.querySelector('#sheetIn [data-act="tir-tout"]') || {}).innerText }; });
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/tirelire.png', fullPage: true });
+  await p.evaluate(() => document.querySelector('#sheetIn [data-act="tir-tout"]').click());
+  const tout = await p.evaluate(() => [document.querySelectorAll('#sheetIn [data-act="tir-ligne"]').length, document.querySelector('#sheetIn [data-act="tir-tout"]').innerText]);
+  ok('C_tirelire', td.bs.every(h => h >= 44) && td.expl && !td.comptent && td.info && td.lignes === 5 && /Voir les 8 lignes/.test(td.voir) && tout[0] === 8 && /moins/.test(tout[1]), { td, tout });
+  // D : fiche Prévu d'une ligne existante : « MONTANT », avertissement mois passés, lien vers « LE MONTANT CHANGE POUR DE BON »
+  await p.evaluate(() => { fermer(); ouvrirEch(S.data.echeancier[0]); });
+  const fp = await p.evaluate(() => { const t = document.querySelector('#sheetIn').innerText; return { habituel: /CHANGE TOUS LES MOIS/.test(t), passe: /modifie aussi les mois passés/.test(t), lien: !!document.querySelector('[data-act="vers-nouv"]'), cible: !!document.getElementById('nouvpour') }; });
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/prevu.png' });
+  await p.evaluate(() => document.querySelector('[data-act="vers-nouv"]').click()); await p.waitForTimeout(700);
+  const vis = await p.evaluate(() => { const r = document.getElementById('nouvpour').getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight; });
+  // nouvelle ligne : pas d'avertissement
+  const neu = await p.evaluate(() => { fermer(); ouvrirEch(null); return /mois passés/.test(document.querySelector('#sheetIn').innerText); });
+  ok('D_fichePrevu', !fp.habituel && fp.passe && fp.lien && fp.cible && vis && !neu, { fp, vis, neu });
+  // E : saisie DÉPENSE : étiquette OPTIONS au-dessus de « Payé en espèces » et « Payé pour d'autres » (pointillés)
+  await p.evaluate(() => { fermer(); ouvrirSaisie(null); S.form.type = 'Dépense'; rendreForm(); });
+  const op = await p.evaluate(() => { const e = document.querySelector('#sheetIn [data-act="esp"]'), o = document.querySelector('#sheetIn .optl'); return { o: o && o.innerText, dash: e && getComputedStyle(e).borderStyle, ordre: o && e && (o.compareDocumentPosition(e) & 4) > 0 }; });
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/saisie.png' });
+  ok('E_options', /^OPTIONS/.test(op.o) && /dashed/.test(op.dash) && op.ordre, op);
+  console.log(JSON.stringify(R, null, 1));
+  Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
+  console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
+  console.log('ERREURS JS:', errs.length ? errs.join(' | ') : 'aucune');
+  await b.close();
+})();
