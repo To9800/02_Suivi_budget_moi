@@ -53,7 +53,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     setPref('tirelires', [{ n: 'Japon', o: 500, d: null, c: '2026-11', f: false, dc: c0.nom, bp: c0.nom }]);
     setPref('semaines', { '2026-11-16': { cat: c0.nom, montant: 10 } }); const E0 = essentiels().has(c0.nom);
     const av = ['2026-11-10', '2026-11-25', auj()].map(d => exclusSerie(d).includes(c0.nom));
-    S.form = { mode: 'catEdit', ancien: c0.nom, nom: 'Zzz bouffe', groupe: c0.groupe }; enregistrerCat();
+    ouvrirCat(c0.nom); S.form.nom = 'Zzz bouffe'; enregistrerCat();
     const ap = ['2026-11-10', '2026-11-25', auj()].map(d => exclusSerie(d).includes('Zzz bouffe')), t = tirBrut()[0], E1 = essentiels().has('Zzz bouffe'), sem = semaines()['2026-11-16'].cat;
     setPref('tirelires', [Object.assign({}, tirBrut()[0], { bp: pl.nom, dc: pl.nom })]);
     // fusion : une dépense plaisir cochée retirée dans une autre catégorie
@@ -64,7 +64,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // J : 12 renommages successifs : une seule liste au 19/11, la 1re liste gardée, le passé ne bouge pas (relecture code-donnees)
   const jx = await p.evaluate(() => { const c0 = cats().find(c => estCourante(c.nom) && RE_ESSENTIEL_1911.test(c.nom) && c.suivi !== 'Sans alerte'), pl = cats().find(c => estCourante(c.nom) && c.nom !== c0.nom && !estEssentielle1911(c.nom) && !estEssentielle(c.nom) && c.suivi !== 'Sans alerte').nom;
     setPref('jeu', { exclus: [c0.nom, pl], exH: [['', [c0.nom, pl]]] }); const av = exclusSerie('2026-11-10').length;
-    let n = c0.nom; for (let k = 1; k <= 12; k++) { S.form = { mode: 'catEdit', ancien: n, nom: 'Ren' + k, groupe: c0.groupe }; enregistrerCat(); n = 'Ren' + k; }
+    let n = c0.nom; for (let k = 1; k <= 12; k++) { ouvrirCat(n); S.form.nom = 'Ren' + k; enregistrerCat(); n = 'Ren' + k; }
     const H = getPref('jeu', {}).exH; return { pl, c0: c0.nom, av, ap: exclusSerie('2026-11-10'), base: H[0][0], n19: H.filter(x => x[0] === EXCLUS_ESS_DEPUIS).length, apres: exclusSerie(auj()), H }; });
   ok('J_renommages', jx.ap.length === jx.av && jx.ap.includes('Ren12') && jx.base === '' && jx.n19 === 1 && jx.apres.includes('Ren12'), jx);
   ok('E_mots', JSON.stringify(t.map(x => x[1])) === '[true,true,true,false,false,false,true]', t);

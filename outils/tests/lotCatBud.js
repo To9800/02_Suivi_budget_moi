@@ -51,6 +51,18 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // I : retirer une catégorie sans ligne → retour à l'écran unique
   await p.click('[data-act="cat-del"]'); await p.click('[data-act="cat-del"]'); const ti = await txt();
   ok('I_retirer', /MARGE/.test(ti) && !ti.includes('Bowling du jeudi'), ti.slice(0, 200));
+  // K : ouvrir puis enregistrer sans rien toucher → rien n'est envoyé, même pour une catégorie au suivi vide (comptée en mensuel)
+  await file(); const kc = await p.evaluate(() => { const c = cats().find(x => VAR.includes(x.groupe) && x.type === 'Dépense' && !x.suivi); if (c) { c.budget = 300; memo = new Map(); } return c && c.nom; });
+  const kav = await p.evaluate(n => budgets(2026, 12).find(x => x.cat === n || x.nom === n), kc);
+  await p.click(`[data-act="cat-open"][data-cat="${kc}"]`); const kt = await txt(); const kon = await p.evaluate(() => document.querySelector('[data-act="cat-suivi"].on').dataset.t);
+  await p.click('[data-act="cat-save"]'); const kq = await file();
+  const kap = await p.evaluate(n => { const c = cats().find(x => x.nom === n); return [c.budget, c.suivi]; }, kc);
+  ok('K_rienSansToucher', kc && kq.length === 0 && kon === 'Mensuel' && kap[0] === 300 && kap[1] === '' && kt.indexOf('BUDGET PAR MOIS') < kt.indexOf('GROUPE'), { kc, kq, kon, kap, kav: JSON.stringify(kav || null).slice(0, 120) });
+  // L : Entrée dans le champ budget enregistre ; la liste revient à la même place
+  await p.evaluate(() => { $('#sheet').scrollTop = 200; }); const y0 = await p.evaluate(() => $('#sheet').scrollTop);
+  await p.click(`[data-act="cat-open"][data-cat="${kc}"]`); await p.fill('[data-f="budget"]', '45'); await p.press('[data-f="budget"]', 'Enter'); await p.waitForTimeout(100);
+  const lq = await file(), ly = await p.evaluate(() => [$('#sheet').scrollTop, S.form && S.form.mode]);
+  ok('L_entreeEtPlace', lq.some(x => x[0] === 'budget' && x[1].budget === 45 && x[1].suivi === 'Mensuel') && ly[1] === 'budgets' && Math.abs(ly[0] - y0) < 2, { lq, ly, y0 });
   // J : ★ et flèches restent sur l'écran unique
   const j0 = await p.evaluate(() => cats().filter(c => c.groupe === 'Vie courante').map(c => c.nom));
   await p.click(`[data-act="cat-mv"][data-cat="${j0[1]}"][data-d="-1"]`); await p.click(`[data-act="pin"][data-cat="${j0[0]}"]`);

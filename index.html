@@ -2308,7 +2308,7 @@ function sectionsModeEmploi() {
       ['↓', 'ACTUALISER', "Tire l'écran vers le bas pour récupérer ce qui a changé dans le fichier (ou sur un autre téléphone). Tes saisies pas encore envoyées sont gardées."]]],
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
-      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS LES SÉRIES', "Réglages › Mon budget (ou Stats › Progrès › Défis, tout en bas) : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
+      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS LES SÉRIES', "Réglages › Mon budget (ou Stats › Progrès › Défis, tout en bas), ou dans la fiche d'une catégorie (Réglages › Catégories et budgets, case « Ne casse pas mes séries », cochée toute seule pour une nouvelle catégorie comme Coiffeur) : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
       ['📅', 'CHAQUE MOIS', "En haut des Réglages : le contrôle du solde (✓ quand il est fait pour le mois), le retrait d'espèces et <b>Catégories et budgets</b> : toutes tes catégories avec leur budget. Touche-en une pour changer son budget, son nom, son groupe, cocher « Ne casse pas mes séries » ou la retirer ; + NOUVELLE CATÉGORIE tout en bas."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : calculé tout seul (salaire moyen des 3 derniers mois ÷ tes heures de contrat). Tu peux changer les heures par semaine ou saisir un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Le retour du téléphone ferme la fenêtre ouverte, puis revient à l'accueil. Il ne fait jamais sortir de l'appli : pour la quitter, utilise le bouton ou le geste « accueil » du téléphone."],
@@ -2667,22 +2667,23 @@ function rendreBudgets() {
       <div class="tl"><span>BUDGETS DU MOIS</span><span>${neg2(b.budVar)}</span></div>
       ${bpt > 0.5 ? `<div class="tl"><span>DONT PAYÉS PAR TES TIRELIRES</span><span>+${e2(bpt)}</span></div>` : ''}
       <hr class="dash"><div class="tl tot"><span>MARGE</span><span class="${marge < 0 ? 'c-bad' : 'c-ok'}">${marge >= 0 ? '+' : ''}${e2(marge)}</span></div></div>
-    <div class="note" style="margin-top:12px">Mensuel : le budget repart à zéro chaque mois. Annuel : ce que tu n'as pas dépensé se reporte sur les mois suivants. Sans alerte : suivi sans tampon.</div>` + blocConseils();
+` + blocConseils();
   // (9.83, Théo) Un seul écran « Catégories et budgets » : toutes les catégories, leur budget, ★ et ordre ; toucher un nom ouvre sa fiche complète.
   const parG = {}, pins = LS.get('pins', []); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
   h += `<div class="note">Touche une catégorie pour changer son budget, son nom ou son groupe. ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
-  const connus = GROUPES.concat(['Avances', 'Sans groupe']);
+  const connus = VAR.concat(GROUPES.filter(g => !VAR.includes(g)), ['Avances', 'Sans groupe']); // les groupes avec un budget d'abord
   connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
     const z = parG[g]; if (!z) return;
     h += `<div class="grp" style="margin-top:16px">${esc(g.toUpperCase())}</div>`;
     z.forEach((c, i) => {
       const pin = pins.includes(c.nom), bud = VAR.includes(c.groupe) && c.type === 'Dépense';
-      const sous = bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : usage(c.nom) + ' ligne(s)';
+      const sous = bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : (usage(c.nom) ? 'utilisée ' + usage(c.nom) + ' fois' : 'pas encore utilisée');
       h += `<div class="crow"><button class="mv" data-act="pin" data-cat="${esc(c.nom)}" aria-label="Épingler" style="color:${pin ? 'var(--warn)' : 'var(--ink3)'};font-size:16px">${pin ? '★' : '☆'}</button><button class="nm" data-act="cat-open" data-cat="${esc(c.nom)}"><div>${esc(c.nom)}</div><div class="c mono" style="font-size:11px;color:var(--ink3)">${sous}</div></button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="-1" aria-label="Monter" ${i === 0 ? 'style="visibility:hidden"' : ''}>▲</button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="1" aria-label="Descendre" ${i === z.length - 1 ? 'style="visibility:hidden"' : ''}>▼</button></div>`;
     });
   });
+  if (S.catScroll != null) { const y = S.catScroll; S.catScroll = null; setTimeout(() => { $('#sheet').scrollTop = y; }, 0); } // (9.83) retour à la même place après une fiche
   h += (S.data.libres || 0) > 0 ? `<button class="add" data-act="cat-new" style="margin-top:16px">+ NOUVELLE CATÉGORIE <span class="muted" style="font-size:11px">· ${S.data.libres} place${S.data.libres > 1 ? 's' : ''} libre${S.data.libres > 1 ? 's' : ''}</span></button>`
     : `<div class="note" style="margin-top:16px">Plus de place libre dans le fichier : retire une catégorie inutilisée pour en ajouter une.</div>`;
   $('#sheetIn').innerHTML = h; lierChamps();
@@ -2697,20 +2698,22 @@ function deplacerCat(nom, d) {
 }
 function ouvrirCat(nom) {
   const c = nom ? cats().find(x => x.nom === nom) : null;
-  S.form = c ? { mode: 'catedit', ancien: c.nom, nom: c.nom, groupe: c.groupe, arm: false, cible: null, budget: c.budget > 0 ? txtNum(c.budget) : '', suivi: c.suivi || 'Annuel', ex: exclusSerie().includes(c.nom), exTouche: true }
+  S.form = c ? { mode: 'catedit', ancien: c.nom, nom: c.nom, groupe: c.groupe, arm: false, cible: null, budget: c.budget > 0 ? txtNum(c.budget) : '', suivi: c.suivi || 'Mensuel', ex: exclusSerie().includes(c.nom), exTouche: true }
     : { mode: 'catedit', ancien: null, nom: '', groupe: 'Loisirs', budget: '', suivi: 'Annuel', arm: false, ex: false, exTouche: false }; // (9.83) budget et séries dans la même fiche
+  S.form.b0 = S.form.budget; S.form.s0 = S.form.suivi; S.form.ex0 = S.form.ex; // (9.83) on n'envoie que ce que la personne a changé
   rendreForm();
 }
 function rendreCatEdit() {
   const f = S.form, n = f.ancien ? usage(f.ancien) : 0;
-  let h = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + `
-    <input class="libin" data-f="nom" placeholder="Nom de la catégorie" value="${esc(f.nom)}" maxlength="40" style="margin-top:14px">
-    <div class="grp">GROUPE</div><div class="chips">${GROUPES.map(g => `<button class="chip ${f.groupe === g ? 'on' : ''}" data-act="cat-g" data-t="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
-  if (VAR.includes(f.groupe)) h += `<div class="grp" style="margin-top:14px">BUDGET PAR MOIS${f.ancien ? '' : ' (FACULTATIF)'}</div>
+  const blocBud = VAR.includes(f.groupe) ? `<div class="grp" style="margin-top:14px">BUDGET PAR MOIS${f.ancien ? '' : ' (FACULTATIF)'}</div>
     <input class="libin" data-f="budget" inputmode="decimal" placeholder="Budget par mois en €" value="${esc(f.budget)}" style="margin-top:0">
     <div class="seg" style="margin-top:0">${['Mensuel', 'Annuel', 'Sans alerte'].map(q => `<button class="${f.suivi === q ? 'on' : ''}" data-act="cat-suivi" data-t="${q}">${q.toUpperCase()}</button>`).join('')}</div>
     <div class="note" style="margin-top:6px">Mensuel : repart à zéro chaque mois. Annuel : ce que tu n'as pas dépensé se reporte. Sans alerte : suivi sans tampon.</div>
-    <div class="opt" style="margin-top:10px"><span>Ne casse pas mes séries<br><small class="muted" style="font-size:12px">pour une dépense obligatoire (coiffeur, pharmacie…) : compte à partir d'aujourd'hui</small></span><button class="tgl ${f.ex ? 'on' : ''}" id="catEx" data-act="cat-ex" aria-label="Ne casse pas mes séries"><i></i></button></div>`;
+    <div class="opt" style="margin-top:10px"><span>Ne casse pas mes séries<br><small class="muted" style="font-size:12px">pour une dépense obligatoire (coiffeur, pharmacie…) : elle ne te fait pas perdre ton jour sans dépense, à partir d'aujourd'hui</small></span><button class="tgl ${f.ex ? 'on' : ''}" id="catEx" data-act="cat-ex" aria-label="Ne casse pas mes séries"><i></i></button></div>` : '', budDabord = !!(f.ancien && blocBud); // (9.83) catégorie existante : le budget d'abord (réglage de chaque début de mois)
+  let h = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + (budDabord ? blocBud.replace('margin-top:14px', 'margin-top:10px') + '<div class="grp" style="margin-top:16px">NOM</div>' : '') + `
+    <input class="libin" data-f="nom" placeholder="Nom de la catégorie" value="${esc(f.nom)}" maxlength="40" style="margin-top:14px">
+    <div class="grp">GROUPE</div><div class="chips">${GROUPES.map(g => `<button class="chip ${f.groupe === g ? 'on' : ''}" data-act="cat-g" data-t="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
+  if (!budDabord) h += blocBud;
   if (f.ancien && f.nom.trim() && f.nom.trim() !== f.ancien && n) h += `<div class="note">Les ${n} ligne(s) du Journal et de l'Échéancier seront renommées aussi.</div>`;
   h += `<div class="err" id="ferr" style="margin-top:10px"></div><button class="go" data-act="cat-save">${f.ancien ? 'ENREGISTRER' : 'CRÉER LA CATÉGORIE'}</button>`;
   if (f.ancien) {
@@ -2727,6 +2730,7 @@ function rendreCatEdit() {
   const i = $('#sheetIn [data-f=nom]'); if (i) i.addEventListener('input', () => { if (f.ancien) { const z = $('#ferr'); if (z) z.textContent = ''; }
     // (9.83) nouvelle catégorie : la case « Ne casse pas mes séries » se coche toute seule pour un nom de dépense obligatoire, tant qu'on n'y a pas touché
     if (!f.exTouche) { f.ex = RE_ESSENTIEL.test(i.value); const t = $('#catEx'); if (t) t.classList.toggle('on', f.ex); } });
+  const ib = $('#sheetIn [data-f=budget]'); if (ib) ib.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enregistrerCat(); } }); // Entrée enregistre
 }
 // Renomme partout sur le téléphone : Journal, Échéancier, À venir, ordre, épingles, favoris, défi, exclusions de série (C3).
 function renommerLocal(ancien, nouveau, fusion) { // fusion : la catégorie est retirée et ses lignes vont dans une catégorie qui existe déjà
@@ -2764,7 +2768,7 @@ function enregistrerCat() {
     if (nom !== f.ancien || f.groupe !== g0) appel('cat-edit', { ancien: f.ancien, nom, groupe: f.groupe });
     if (VAR.includes(f.groupe) && c.type === 'Dépense') { // (9.83) budget réglé dans la même fiche
       const b = Math.round(bud * 100) / 100 || null, sv = f.suivi || 'Mensuel';
-      if ((c.budget || null) !== b || (c.suivi || '') !== sv) { c.budget = b; c.suivi = sv; appel('budget', { nom, budget: b || 0, suivi: sv }); } }
+      if (f.b0 !== undefined && (String(f.budget || '').trim() !== String(f.b0 || '').trim() || f.suivi !== f.s0)) { c.budget = b; c.suivi = sv; appel('budget', { nom, budget: b || 0, suivi: sv }); } }
     toast('Catégorie enregistrée');
   } else {
     const b = bud;
@@ -2773,7 +2777,7 @@ function enregistrerCat() {
     appel('cat-add', { nom, groupe: f.groupe, budget: b > 0 ? b : 0, suivi: f.suivi });
     toast('Catégorie créée');
   }
-  if (VAR.includes(f.groupe)) { // (9.83) « Ne cassent pas les séries » réglé dans la fiche, à partir d'aujourd'hui
+  if (VAR.includes(f.groupe) && f.ex !== undefined && f.ex !== f.ex0) { // (9.83) « Ne cassent pas les séries » réglé dans la fiche, à partir d'aujourd'hui (seulement si la case a changé)
     const L = exclusSerie().slice(), dedans = L.includes(nom);
     if (f.ex && !dedans) enregistrerExclus(L.concat([nom])); else if (!f.ex && dedans) enregistrerExclus(L.filter(n => n !== nom)); }
   sauver(); memo = new Map(); S.form = { mode: 'budgets' }; rendreForm(); rendre(true);
@@ -6295,7 +6299,7 @@ document.addEventListener('click', ev => {
     case 'ech-stop': enregistrerEch(true); break;
     case 'ech-del': if (!S.form.arm) { S.form.arm = true; rendreEch(); } else { const x = trouverEch(S.form.id); fermer(); if (x) { x.deleted = true; x.pending = true; rendre(true); toast('Ligne supprimée'); enfiler({ op: 'ech-del', id: x.id }); } } break;
     case 'cat-new': ouvrirCat(null); break;
-    case 'cat-open': ouvrirCat(el.dataset.cat); break;
+    case 'cat-open': S.catScroll = $('#sheet').scrollTop; ouvrirCat(el.dataset.cat); break;
     case 'cat-mv': deplacerCat(el.dataset.cat, +el.dataset.d); break;
     case 'cat-g': S.form.groupe = el.dataset.t; rendreCatEdit(); break;
     case 'cat-suivi': S.form.suivi = el.dataset.t; rendreCatEdit(); break;
