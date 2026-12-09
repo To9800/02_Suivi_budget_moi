@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.84';
+const VERSION = '9.85';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -794,7 +794,7 @@ const API_UID = '5.14';
 // (phase 2) « Mes données sur ce téléphone » : le même script tourne dans le téléphone (moteur.js), sans fichier Google.
 // Visible dans Réglages seulement quand TEL_DISPO est vrai (en attendant la sauvegarde automatique dans le Drive),
 // ou si ce téléphone est déjà passé en mode téléphone.
-const REEL_DEFAUT = true; // (9.63) « Montant réel » (écarts sur l'Échéancier) actif par défaut ? Théo : oui ; appli commune : non (Réglages › Mon budget)
+const REEL_DEFAUT = true; // (9.63) « Montant réel » (écarts sur l'Échéancier) actif par défaut ? Théo : oui ; appli commune : non (Réglages › Au quotidien)
 const reelOn = () => !!LS.get('reelOn', REEL_DEFAUT);
 // (9.64) Rappel « montant réel » : le lendemain du jour prévu, l'accueil demande le vrai montant (lignes choisies dans leur fiche, Prévu › 🔔).
 const RAPPELS_DEFAUT = ['Remboursements Spliit']; // début de libellé des lignes rappelées par défaut (Théo seulement ; appli commune : aucune)
@@ -1854,13 +1854,19 @@ function conseilsAnnuels() {
   });
   return out;
 }
+function nbConseils() { return conseilsBudgets().length + conseilsAnnuels().length; }
+function rendreConseils() { // (9.85) écran à part, ouvert depuis Catégories et budgets, les Réglages ou la carte Nouveau mois
+  const h = blocConseils();
+  $('#sheetIn').innerHTML = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">💡 CONSEILS BUDGETS</div>`
+    + (h || `<div class="note" style="display:block;margin-top:12px">Aucun conseil pour l'instant : tes budgets sont bien réglés.</div>`);
+}
 function blocConseils() {
   const LM = conseilsBudgets(), LA = conseilsAnnuels(); if (!LM.length && !LA.length) return '';
   const ligneA = o => `<div class="consl"><div><b>${esc(o.cat)}</b> · ${o.txt}</div><button class="chip" data-act="bud-conseil" data-cat="${esc(o.cat)}" data-v="${o.v}">${o.sens === 'haut' ? '▲' : '▼'} ${e0(o.v * 12)}/an<small style="display:block;font-size:10px;opacity:.7">soit ${e0(o.v)}/mois</small></button></div>`;
   return (LM.length ? `<div class="grp" style="margin-top:16px">💡 CONSEILS D'APRÈS TES 6 DERNIERS MOIS</div>` + LM.map(o => `<div class="consl"><div><b>${esc(o.cat)}</b> · ${o.sens === 'haut' ? `dépassé ${o.n} mois sur ${o.sur} (en moyenne ${e0(o.moy)} pour ${e0(o.actuel)}). Ce budget est sans doute trop serré.` : `toujours bien en dessous (en moyenne ${e0(o.moy)} pour ${e0(o.actuel)}). Tu peux le baisser pour donner de la marge à un autre.`}</div>
     <button class="chip" data-act="bud-conseil" data-cat="${esc(o.cat)}" data-v="${o.v}">${o.sens === 'haut' ? '▲' : '▼'} Passer à ${e0(o.v)}</button></div>`).join('') : '')
     + (LA.length ? `<div class="grp" style="margin-top:16px">💡 BUDGETS ANNUELS</div>` + LA.map(ligneA).join('') : '')
-    + `<div class="note" style="display:block;margin-top:6px">Ce ne sont que des suggestions : augmenter un budget fait baisser ta fin de mois prévue, en baisser un autre la remonte. Un budget annuel se règle par mois (total de l'année = 12 × le montant mensuel). Touche une catégorie plus bas pour régler à la main.</div>`;
+    + `<div class="note" style="display:block;margin-top:6px">Ce ne sont que des suggestions : augmenter un budget fait baisser ta fin de mois prévue, en baisser un autre la remonte. Un budget annuel se règle par mois (total de l'année = 12 × le montant mensuel). Pour régler à la main : reviens à Catégories et budgets (flèche en haut) et touche la catégorie.</div>`;
 }
 // Solde prévu jour par jour, d'aujourd'hui à la fin du mois prochain :
 // prélèvements à leur date, achats prévus, et budgets restants étalés sur les jours.
@@ -2308,8 +2314,8 @@ function sectionsModeEmploi() {
       ['↓', 'ACTUALISER', "Tire l'écran vers le bas pour récupérer ce qui a changé dans le fichier (ou sur un autre téléphone). Tes saisies pas encore envoyées sont gardées."]]],
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
-      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS LES SÉRIES', "Réglages › Mon budget (ou Stats › Progrès › Défis, tout en bas), ou dans la fiche d'une catégorie (Réglages › Catégories et budgets, case « Ne casse pas mes séries », cochée toute seule pour une nouvelle catégorie comme Coiffeur) : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
-      ['📅', 'CHAQUE MOIS', "En haut des Réglages : le contrôle du solde (✓ quand il est fait pour le mois), le retrait d'espèces et <b>Catégories et budgets</b> : toutes tes catégories avec leur budget. Touche-en une pour changer son budget, son nom, son groupe, cocher « Ne casse pas mes séries » ou la retirer ; + NOUVELLE CATÉGORIE tout en bas."],
+      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS LES SÉRIES', "Dans la fiche d'une catégorie (Réglages › Catégories et budgets, case « Ne casse pas mes séries », cochée toute seule pour une nouvelle catégorie comme Coiffeur ; la liste marque 🔗 celles qui sont cochées), ou toutes d'un coup dans Stats › Progrès › Défis, tout en bas : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
+      ['📅', 'CHAQUE MOIS', "En haut des Réglages : le contrôle du solde (✓ quand il est fait pour le mois), <b>Catégories et budgets</b> (toutes tes catégories avec leur budget : touche-en une pour changer son budget, son nom, son groupe, cocher « Ne casse pas mes séries » ou la retirer ; + NOUVELLE CATÉGORIE tout en bas) et, s'il y en a, les <b>conseils budgets</b> (ex. « Restaurants dépassé 4 mois sur 6 » → bouton Passer à 105 €). Juste dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, montant réel."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : calculé tout seul (salaire moyen des 3 derniers mois ÷ tes heures de contrat). Tu peux changer les heures par semaine ou saisir un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Le retour du téléphone ferme la fenêtre ouverte, puis revient à l'accueil. Il ne fait jamais sortir de l'appli : pour la quitter, utilise le bouton ou le geste « accueil » du téléphone."],
       ['🙈', 'MODE DISCRET', "Floute les montants quand tu montres ton téléphone."]]]];
@@ -2361,7 +2367,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -2667,9 +2673,9 @@ function rendreBudgets() {
       <div class="tl"><span>BUDGETS DU MOIS</span><span>${neg2(b.budVar)}</span></div>
       ${bpt > 0.5 ? `<div class="tl"><span>DONT PAYÉS PAR TES TIRELIRES</span><span>+${e2(bpt)}</span></div>` : ''}
       <hr class="dash"><div class="tl tot"><span>MARGE</span><span class="${marge < 0 ? 'c-bad' : 'c-ok'}">${marge >= 0 ? '+' : ''}${e2(marge)}</span></div></div>
-` + blocConseils();
+` + (() => { const n = nbConseils(); return n ? `<button class="opt" data-act="go:conseils" style="margin-top:10px"><span>💡 ${n} conseil${n > 1 ? 's' : ''} pour ajuster tes budgets<br><small class="muted" style="font-size:12px">d'après tes derniers mois</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">voir ›</span></button>` : ''; })(); // (9.85, Théo) les conseils dans un écran à part : la liste des catégories arrive tout de suite
   // (9.83, Théo) Un seul écran « Catégories et budgets » : toutes les catégories, leur budget, ★ et ordre ; toucher un nom ouvre sa fiche complète.
-  const parG = {}, pins = LS.get('pins', []); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
+  const parG = {}, pins = LS.get('pins', []), exS = exclusSerie(); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
   h += `<div class="note">Touche une catégorie pour changer son budget, son nom ou son groupe. ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
   const connus = VAR.concat(GROUPES.filter(g => !VAR.includes(g)), ['Avances', 'Sans groupe']); // les groupes avec un budget d'abord
   connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
@@ -2677,7 +2683,8 @@ function rendreBudgets() {
     h += `<div class="grp" style="margin-top:16px">${esc(g.toUpperCase())}</div>`;
     z.forEach((c, i) => {
       const pin = pins.includes(c.nom), bud = VAR.includes(c.groupe) && c.type === 'Dépense';
-      const sous = bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : (usage(c.nom) ? 'utilisée ' + usage(c.nom) + ' fois' : 'pas encore utilisée');
+      const sous = (bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : (usage(c.nom) ? 'utilisée ' + usage(c.nom) + ' fois' : 'pas encore utilisée'))
+        + (VAR.includes(c.groupe) && exS.includes(c.nom) ? ' · 🔗 ne casse pas les séries' : ''); // (9.85) vu d'un coup d'œil
       h += `<div class="crow"><button class="mv" data-act="pin" data-cat="${esc(c.nom)}" aria-label="Épingler" style="color:${pin ? 'var(--warn)' : 'var(--ink3)'};font-size:16px">${pin ? '★' : '☆'}</button><button class="nm" data-act="cat-open" data-cat="${esc(c.nom)}"><div>${esc(c.nom)}</div><div class="c mono" style="font-size:11px;color:var(--ink3)">${sous}</div></button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="-1" aria-label="Monter" ${i === 0 ? 'style="visibility:hidden"' : ''}>▲</button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="1" aria-label="Descendre" ${i === z.length - 1 ? 'style="visibility:hidden"' : ''}>▼</button></div>`;
@@ -3157,24 +3164,24 @@ function rendreMoisGrille() {
 function rendreReglages() {
   const t = LS.get('theme', 'auto');
   const bud = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense' && c.budget > 0).reduce((s, c) => s + c.budget, 0);
-  const ob = LS.get('ordreBud', 'urgence'), se = seuil(), aff = LS.get('regAff', false), ex = exclusSerie();
+  const ob = LS.get('ordreBud', 'urgence'), se = seuil(), aff = LS.get('regAff', false);
   // Contrôle du solde : fait ce mois-ci ? (même repère que le rappel de l'accueil)
   const fait = LS.get('ctrlFait', 0) === nowYM(), lc = LS.get('controles', [])[0];
   const dj = lc && /^\d{2}\/\d{2}$/.test(lc.date) && +lc.date.slice(3) === now.getMonth() + 1 ? ' le ' + (+lc.date.slice(0, 2)) + ' ' + MC[now.getMonth()] : ' ce mois-ci';
   const tg = (act, on, lab, sub) => `<div class="opt"><span>${lab}${sub ? `<br><small class="muted" style="font-size:12px">${sub}</small>` : ''}</span><button class="tgl ${on ? 'on' : ''}" data-act="${act}" aria-label="${lab}"><i></i></button></div>`;
   const op = (act, lab, sub, droite) => `<button class="opt" data-act="${act}"><span>${lab}${sub ? `<br><small class="muted" style="font-size:12px">${sub}</small>` : ''}</span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${droite || '›'}</span></button>`;
   const gm = (act, ico, lab, etat, cls) => `<button class="regm" data-act="${act}"><span class="ri">${ico}</span><span class="rt"><b>${lab}</b><small class="${cls || ''}">${etat}</small></span><span class="rc">›</span></button>`;
-  const nq = S.queue.length, nr = LS.get('rejets', []).length;
+  const nq = S.queue.length, nr = LS.get('rejets', []).length, nco = nbConseils(); // (9.85) Réglages rangés : chaque mois / au quotidien / affichage / fichier
   $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES') + `
     <div class="regmois">
       <div class="grp" style="margin:0 0 8px">CHAQUE MOIS</div>
       ${gm('go:solde', '💰', 'Contrôle du solde', fait ? '✓ fait' + dj : 'À faire ce mois-ci', fait ? 'c-ok' : 'afaire')}
-      ${gm('ret-go', '🏧', "Retrait d'espèces", 'de la banque à ta poche')}
       ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories')}
+      ${nco ? gm('go:conseils', '💡', 'Conseils budgets', nco + ' conseil' + (nco > 1 ? 's' : '') + ' pour ajuster tes budgets') : ''}
     </div>
-    <div class="grp" style="margin-top:18px">MON BUDGET</div>
-    ${op('exclus', 'Catégories qui ne cassent pas les séries', ex.length ? esc(ex.join(', ')) : 'aucune pour l\'instant', 'modifier ›')}
-    ${op('achats-reglages', 'Achats plaisir', 'envies, petits achats, prix en heures')}
+    <div class="grp" style="margin-top:18px">AU QUOTIDIEN</div>
+    ${op('ret-go', "🏧 Retrait d'espèces", 'de la banque à ta poche', '›')}
+    ${op('achats-reglages', '🛍 Achats plaisir', 'envies, petits achats, prix en heures', '›')}
     ${tg('reelon', reelOn(), 'Montant réel', "noter qu'un salaire ou un prélèvement prévu a été différent ce mois-ci")}
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>
     <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, ordre des budgets, alerte, aides, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
@@ -6123,8 +6130,8 @@ document.addEventListener('click', ev => {
     case 'allseries': S.allSeries = !S.allSeries; rendre(true); break;
     case 'story': { const sl = el.dataset.k === 'm' ? slidesMois(+el.dataset.y, +el.dataset.m) : slidesAnnee(+el.dataset.y); lancerStory(sl); break; }
     case 'debm-x': LS.set('debMoisVu', nowYM()); rendre(true); break;
-    case 'debm-bud': LS.set('conseilsVu', nowYM()); S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); rendre(true); break;
-    case 'bud-conseil': { const c = cats().find(x => x.nom === el.dataset.cat), v = +el.dataset.v; if (!c || !(v > 0)) break; c.budget = v; appel('budget', { nom: c.nom, budget: v, suivi: c.suivi || 'Mensuel' }); memo = new Map(); toast(c.nom + ' : budget passé à ' + e0(v)); rendreBudgets(); rendre(true); break; }
+    case 'debm-bud': LS.set('conseilsVu', nowYM()); S.form = { mode: nbConseils() ? 'conseils' : 'budgets' }; rendreForm(); ouvrirSheet(); rendre(true); break; // (9.85) droit aux conseils
+    case 'bud-conseil': { const c = cats().find(x => x.nom === el.dataset.cat), v = +el.dataset.v; if (!c || !(v > 0)) break; c.budget = v; appel('budget', { nom: c.nom, budget: v, suivi: c.suivi || 'Mensuel' }); memo = new Map(); toast(c.nom + ' : budget passé à ' + e0(v)); S.form && S.form.mode === 'conseils' ? rendreConseils() : rendreBudgets(); rendre(true); break; }
     case 'bil-ban': LS.set('bilanVu', el.dataset.key); rendre(true); S.form = { mode: 'bilmois', y: +el.dataset.y, m: +el.dataset.m }; rendreForm(); ouvrirSheet(); break;
     case 'bilmois': S.form = { mode: 'bilmois', y: +el.dataset.y, m: +el.dataset.m }; rendreForm(); ouvrirSheet(); break;
     case 'sdiff': S.succesDiff = el.dataset.t; rendre(true); break;
@@ -6235,6 +6242,7 @@ document.addEventListener('click', ev => {
     case 'go:aide': S.form = { mode: 'aide', ouv: [], retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'me-sec': { const o = S.form.ouv = S.form.ouv || [], k = el.dataset.k; S.form.ouv = o.includes(k) ? o.filter(x => x !== k) : o.concat(k); rendreModeEmploi(); break; }
     case 'go:budgets': S.form = { mode: 'budgets' }; rendreForm(); break;
+    case 'go:conseils': LS.set('conseilsVu', nowYM()); S.form = { mode: 'conseils' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'go:solde': ouvrirSolde(); break;
     case 'ctrl': ouvrirSolde(); ouvrirSheet(); break;
     case 'rap-ok': LS.set('rappelsVus', LS.get('rappelsVus', []).concat(el.dataset.k).slice(-30)); rendre(true); break;
