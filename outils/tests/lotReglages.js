@@ -15,7 +15,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); });
   const reg = await txt();
   const ordre = ['CHAQUE MOIS', 'Contrôle du solde', 'Catégories et budgets', 'Conseils budgets', 'AU QUOTIDIEN', "Retrait d'espèces", 'Achats plaisir', 'Montant réel', 'AFFICHAGE', "Mode d'emploi"].map(x => reg.indexOf(x));
-  ok('A_reglagesRanges', ordre.every((v, i) => v >= 0 && (i === 0 || v > ordre[i - 1])) && !/qui ne cassent pas les séries/i.test(reg) && !/MON BUDGET/.test(reg), { ordre, reg: reg.slice(0, 600) });
+  ok('A_reglagesRanges', ordre.every((v, i) => v >= 0 && (i === 0 || v > ordre[i - 1])) && !/qui ne cassent pas (les|mes) séries/i.test(reg) && !/MON BUDGET/.test(reg), { ordre, reg: reg.slice(0, 600) });
   if (SHOTS) await p.screenshot({ path: SHOTS + '/reglages.png' });
   // B : Catégories et budgets : une ligne vers les conseils, pas les conseils eux-mêmes ; la liste suit tout de suite
   await p.click('.regm[data-act="go:budgets"]'); const t = await txt();
@@ -38,7 +38,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const ligne = x => { const e = [...document.querySelectorAll('#sheetIn .nm[data-act="cat-open"]')].find(z => z.dataset.cat === x); return e && e.innerText; };
     const autre = cats().find(c => VAR.includes(c.groupe) && c.type === 'Dépense' && !exclusSerie().includes(c.nom));
     return { moi: ligne(n), autre: autre && ligne(autre.nom) }; }, cat);
-  ok('E_mentionSeries', ex.moi && /ne casse pas les séries/.test(ex.moi) && ex.autre && !/ne casse pas/.test(ex.autre), ex);
+  ok('E_mentionSeries', ex.moi && /ne casse pas mes séries/.test(ex.moi) && ex.autre && !/ne casse pas/.test(ex.autre), ex);
   // F : la carte Nouveau mois « Ajuster tes budgets » mène droit aux conseils
   await p.evaluate(() => { window.conseilsBudgets = () => [{ cat: cats().find(c => c.budget > 0).nom, sens: 'haut', n: 4, sur: 6, moy: 103, actuel: 65, v: 105 }]; fermer && fermer(); });
   await p.evaluate(() => { const bt = document.createElement('button'); bt.dataset.act = 'debm-bud'; bt.id = 'tstDebm'; document.body.appendChild(bt); });

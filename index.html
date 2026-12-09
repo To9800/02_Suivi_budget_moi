@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.85';
+const VERSION = '9.86';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1433,7 +1433,7 @@ function rendreExclus() {
   // (9.79, Théo) Toutes les dépenses courantes sont proposées : les plus adaptées (essentielles) en haut, les autres dessous.
   const f = S.form, T = cats().filter(c => estCourante(c.nom) || estFixeManuelle(c.nom)), A = T.filter(c => estEssentielle(c.nom)), B = T.filter(c => !estEssentielle(c.nom));
   const puce = c => `<button class="chip ${f.ex.includes(c.nom) ? 'on' : ''}" data-act="exclus-tog" data-cat="${esc(c.nom)}">${f.ex.includes(c.nom) ? '✓ ' : ''}${esc(c.nom)}</button>`;
-  $('#sheetIn').innerHTML = enteteSheet('NE CASSENT PAS LES SÉRIES', f.retour || null) + `
+  $('#sheetIn').innerHTML = enteteSheet('NE CASSENT PAS MES SÉRIES', f.retour || null) + `
     <div class="note" style="display:block;margin-top:10px">Les catégories cochées <b>ne cassent pas</b> un jour sans dépense. Elles comptent toujours dans tes budgets. Un changement compte <b>à partir d'aujourd'hui</b>.</div>
     ${A.length ? `<div class="lbl" style="margin-top:14px">LES PLUS ADAPTÉES · essentielles</div><div class="chips" style="margin-top:6px">${A.map(puce).join('')}</div>` : ''}
     ${B.length ? (f.tout || B.some(c => f.ex.includes(c.nom)) ? `<div class="lbl" style="margin-top:14px">LES AUTRES · séries plus faciles</div><div class="chips" style="margin-top:6px">${B.map(puce).join('')}</div>` : `<button class="chip" data-act="exclus-plus" style="margin-top:12px">Voir plus ▾</button>`) : ''}
@@ -2303,7 +2303,7 @@ function sectionsModeEmploi() {
       ['🕵️', 'MISSION DU MOIS', "Tirée au sort chaque mois (la même sur tous tes appareils) : un week-end à zéro, quelques jours sans dépense… Réussie = +" + MISSION_XP + " XP."],
       ['⚡', 'ÉVÉNEMENTS', "Ils apparaissent certaines semaines et durent de 2 à 10 jours. Réussis, ils rapportent un badge à collectionner et de l'XP."],
       ['🍂', 'SAISONS', FEAT_DETAIL.saison],
-      ['🧺', 'LES DÉPENSES ESSENTIELLES', "Les catégories « Sans alerte » et celles cochées dans « ne cassent pas les séries » (courses, cantine, santé, transports…) ne servent jamais de défi : on ne se prive pas de manger pour gagner des points."],
+      ['🧺', 'LES DÉPENSES ESSENTIELLES', "Les catégories « Sans alerte » et celles cochées « Ne casse pas mes séries » (courses, cantine, santé, transports…) ne servent jamais de défi : on ne se prive pas de manger pour gagner des points."],
       ['🏅', 'SUCCÈS', "Ton niveau (jusqu'à 100), tes points d'expérience (XP) et leur journal, les succès débloqués. Chaque niveau rapporte une récompense."],
       ['🛡️', 'MES ÉCUSSONS', "Les écussons des événements et des saisons : Stats › Progrès › Succès (ou Défis), bouton « 🛡️ MES ÉCUSSONS »."],
       ['🎨', 'STYLE ET COLLECTION', "Thèmes, jauges, tampons et autres cosmétiques gagnés avec les niveaux : choisis ceux que tu veux afficher."]]],
@@ -2318,7 +2318,7 @@ function sectionsModeEmploi() {
       ['↓', 'ACTUALISER', "Tire l'écran vers le bas pour récupérer ce qui a changé dans le fichier (ou sur un autre téléphone). Tes saisies pas encore envoyées sont gardées."]]],
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
-      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS LES SÉRIES', "Dans la fiche d'une catégorie (Réglages › Catégories et budgets, case « Ne casse pas mes séries », cochée toute seule pour une nouvelle catégorie comme Coiffeur ; la liste marque 🔗 celles qui sont cochées), ou toutes d'un coup dans Stats › Progrès › Défis, tout en bas : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
+      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS MES SÉRIES', "Dans la fiche d'une catégorie (Réglages › Catégories et budgets, case « Ne casse pas mes séries », cochée toute seule pour une nouvelle catégorie comme Coiffeur ; la liste marque 🔗 celles qui sont cochées), ou toutes d'un coup dans Stats › Progrès › Défis, tout en bas : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
       ['📅', 'CHAQUE MOIS', "En haut des Réglages : le contrôle du solde (✓ quand il est fait pour le mois), <b>Catégories et budgets</b> (toutes tes catégories avec leur budget : touche-en une pour changer son budget, son nom, son groupe, cocher « Ne casse pas mes séries » ou la retirer ; + NOUVELLE CATÉGORIE tout en bas) et, s'il y en a, les <b>conseils budgets</b> (ex. « Restaurants dépassé 4 mois sur 6 » → bouton Passer à 105 €). Juste dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, montant réel."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : calculé tout seul (salaire moyen des 3 derniers mois ÷ tes heures de contrat). Tu peux changer les heures par semaine ou saisir un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Le retour du téléphone ferme la fenêtre ouverte, puis revient à l'accueil. Il ne fait jamais sortir de l'appli : pour la quitter, utilise le bouton ou le geste « accueil » du téléphone."],
@@ -2679,7 +2679,7 @@ function rendreBudgets() {
 ` + (() => { const n = nbConseils(); return n ? `<button class="opt" data-act="go:conseils" style="margin-top:10px"><span>💡 ${n} conseil${n > 1 ? 's' : ''} pour ajuster tes budgets<br><small class="muted" style="font-size:12px">d'après tes derniers mois</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">voir ›</span></button>` : ''; })(); // (9.85, Théo) les conseils dans un écran à part : la liste des catégories arrive tout de suite
   // (9.83, Théo) Un seul écran « Catégories et budgets » : toutes les catégories, leur budget, ★ et ordre ; toucher un nom ouvre sa fiche complète.
   const parG = {}, pins = LS.get('pins', []), exS = exclusSerie(); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
-  h += `<div class="note">Touche une catégorie pour changer son budget, son nom, son groupe, ou dire qu'elle ne casse pas tes séries (🔗). ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
+  h += `<div class="note">Touche une catégorie pour changer son budget, son nom, son groupe, ou cocher « Ne casse pas mes séries » (🔗). ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
   const connus = VAR.concat(GROUPES.filter(g => !VAR.includes(g)), ['Avances', 'Sans groupe']); // les groupes avec un budget d'abord
   connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
     const z = parG[g]; if (!z) return;
@@ -2687,7 +2687,7 @@ function rendreBudgets() {
     z.forEach((c, i) => {
       const pin = pins.includes(c.nom), bud = VAR.includes(c.groupe) && c.type === 'Dépense';
       const sous = (bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : (usage(c.nom) ? 'utilisée ' + usage(c.nom) + ' fois' : 'pas encore utilisée'))
-        + (VAR.includes(c.groupe) && exS.includes(c.nom) ? ' · 🔗 ne casse pas les séries' : ''); // (9.85) vu d'un coup d'œil
+        + (VAR.includes(c.groupe) && exS.includes(c.nom) ? ' · 🔗 ne casse pas mes séries' : ''); // (9.85) vu d'un coup d'œil
       h += `<div class="crow"><button class="mv" data-act="pin" data-cat="${esc(c.nom)}" aria-label="Épingler" style="color:${pin ? 'var(--warn)' : 'var(--ink3)'};font-size:16px">${pin ? '★' : '☆'}</button><button class="nm" data-act="cat-open" data-cat="${esc(c.nom)}"><div>${esc(c.nom)}</div><div class="c mono" style="font-size:11px;color:var(--ink3)">${sous}</div></button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="-1" aria-label="Monter" ${i === 0 ? 'style="visibility:hidden"' : ''}>▲</button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="1" aria-label="Descendre" ${i === z.length - 1 ? 'style="visibility:hidden"' : ''}>▼</button></div>`;
@@ -3334,7 +3334,7 @@ function vueProgres() {
   // Budgets tenus (mois d'affilée depuis novembre 2026)
   if (on('series')) { const sb = budgetsSuivis().map(c => ({ n: c.nom, s: serieBudget(c.nom) })).sort((a, b) => b.s - a.s);
     if (sb.length) h += `<div class="sec"><span>BUDGETS TENUS</span><span>DEPUIS NOV. 2026</span></div><div class="ticket">${sb.slice(0, S.allSeries ? 99 : 4).map(x => `<div class="tl"><span>${esc(x.n.toUpperCase())}</span><span class="${x.s ? 'c-ok' : 'muted'}">${x.s ? x.s + ' MOIS TENU' + (x.s > 1 ? 'S' : '') : '—'}</span></div>`).join('')}</div>${sb.length > 4 ? `<button class="chip" style="margin-top:8px" data-act="allseries">${S.allSeries ? 'Moins ▴' : 'Tous les budgets (' + sb.length + ') ▾'}</button>` : ''}`; }
-  if (on('series')) h += `<button class="note" data-act="exclus" style="display:block;width:100%;text-align:left;margin-top:12px;font-size:12px">Ne cassent pas les séries : <b>${exclusSerie().length ? esc(exclusSerie().join(', ')) : 'aucune catégorie'}</b> · modifier ›</button>`;
+  if (on('series')) h += `<button class="note" data-act="exclus" style="display:block;width:100%;text-align:left;margin-top:12px;font-size:12px">Ne cassent pas mes séries : <b>${exclusSerie().length ? esc(exclusSerie().join(', ')) : 'aucune catégorie'}</b> · modifier ›</button>`;
   if (on('series') || on('jeu')) { const L = joursAvecDep(); h += `<button class="note" data-act="jd" style="display:block;width:100%;text-align:left;margin-top:8px;font-size:12px">Jours avec dépenses non saisies (voyage, dépenses partagées) : <b>${L.length ? esc(L.map(libJD).join(' · ')) : 'aucun'}</b> · modifier ›</button>`; }
   T.defis = [h, ['saison', 'semaine', 'objectif']]; }
   // SUCCÈS et STYLE
@@ -5009,7 +5009,7 @@ function calcResume(k) {
   const L = depCourantes(a, b), dep = L.reduce((t, e) => t + e.montant, 0);
   let t4 = 0; for (let w = 1; w <= 4; w++) { const d0 = new Date(l); d0.setDate(d0.getDate() - 7 * w); const d1 = new Date(d0); d1.setDate(d1.getDate() + 6); t4 += depCourantes(isoJ(d0), isoJ(d1)).reduce((t, e) => t + e.montant, 0); }
   const par = {}; L.forEach(e => par[e.cat] = (par[e.cat] || 0) + e.montant);
-  const top = Object.entries(par).sort((x, y) => y[1] - x[1]).slice(0, 3), gros = L.filter(e => !(exclusSerie(e.date).includes(e.cat) && estEssentielle1911(e.cat))).sort((x, y) => y.montant - x.montant)[0] || null; // (9.62) sans les essentiels (courses, cantine… cochés dans « Ne cassent pas les séries »)
+  const top = Object.entries(par).sort((x, y) => y[1] - x[1]).slice(0, 3), gros = L.filter(e => !(exclusSerie(e.date).includes(e.cat) && estEssentielle1911(e.cat))).sort((x, y) => y.montant - x.montant)[0] || null; // (9.62) sans les essentiels (courses, cantine… cochés « Ne casse pas mes séries »)
   const exS = exclusSerie(), jd = new Set(L.filter(e => casseSerie(e.cat, exS, e.lib)).map(e => e.date)); let sans = 0, vus = 0; const lim = auj();
   for (let i = 0; i < 7; i++) { const d = new Date(l); d.setDate(d.getDate() + i); const s = isoJ(d); if (s > lim) break; vus++; if (!jd.has(s)) sans++; }
   const W = semaines()[k], defi = W ? { cat: W.cat, montant: W.montant, dep: depSemaine(W.cat, l) } : null;

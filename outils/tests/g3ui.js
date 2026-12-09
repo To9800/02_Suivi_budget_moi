@@ -78,8 +78,8 @@ let echecs = 0; const ok = (c, m, v) => { if (!c) echecs++; console.log((c ? 'OK
   await clic('.regm[data-act="go:budgets"]'); t = await txt(); ok(/Courses/.test(t), 'Catégories et budgets s\'ouvre', t.slice(0, 80));
   await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); });
   ok(/NOUVELLE CATÉGORIE/.test(t), 'Catégories et budgets : + nouvelle catégorie');
-  ok(!/qui ne cassent pas les séries/i.test(await txt()), 'plus d\'entrée séries dans les Réglages (9.85 : dans chaque fiche)');
-  await p.evaluate(() => { S.form = { mode: 'exclus', ex: exclusSerie().slice(), retour: 'reglages' }; rendreForm(); }); t = await txt(); ok(/NE CASSENT PAS LES SÉRIES/.test(t), 'Catégories qui ne cassent pas les séries');
+  ok(!/qui ne cassent pas (les|mes) séries/i.test(await txt()), 'plus d\'entrée séries dans les Réglages (9.85 : dans chaque fiche)');
+  await p.evaluate(() => { S.form = { mode: 'exclus', ex: exclusSerie().slice(), retour: 'reglages' }; rendreForm(); }); t = await txt(); ok(/NE CASSENT PAS MES SÉRIES/.test(t), 'Catégories qui ne cassent pas les séries');
   await clic('[data-act=exclus-tog][data-cat=Courses]'); await clic('[data-act=exclus-ok]'); t = await txt(); ok(/CHAQUE MOIS/.test(t) && await p.evaluate(() => !exclusSerie().includes('Courses')), 'enregistrer revient aux Réglages, liste à jour (Courses retirée)', t.slice(0, 400));
   await clic('#sheetIn [data-act=achats-reglages]'); ok(/ACHATS PLAISIR|TAUX HORAIRE/i.test(await txt()), 'Achats plaisir (Réglages) s\'ouvre');
   await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); });
