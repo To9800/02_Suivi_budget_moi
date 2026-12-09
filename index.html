@@ -1855,10 +1855,14 @@ function conseilsAnnuels() {
   return out;
 }
 function nbConseils() { return conseilsBudgets().length + conseilsAnnuels().length; }
+function margeBudgets() { // même calcul que le ticket de Catégories et budgets (mois prochain)
+  const t = nowYM() + 1, ny = Math.floor((t - 1) / 12), nm = ((t - 1) % 12) + 1, b = calc(ny, nm);
+  return { nm, b, bpt: budPayesTir(ny, nm), marge: b.dispo - (b.budVar - budPayesTir(ny, nm)) };
+}
 function rendreConseils() { // (9.85) écran à part, ouvert depuis Catégories et budgets, les Réglages ou la carte Nouveau mois
-  const h = blocConseils();
+  const mg = margeBudgets(), h = `<div class="tl" style="margin-top:10px;display:flex;justify-content:space-between"><span class="mono" style="font-size:12px">TA MARGE (${MC[mg.nm - 1].toUpperCase()})</span><b class="mono ${mg.marge < 0 ? 'c-bad' : 'c-ok'}">${mg.marge >= 0 ? '+' : ''}${e2(mg.marge)}</b></div>` + blocConseils();
   $('#sheetIn').innerHTML = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">💡 CONSEILS BUDGETS</div>`
-    + (h || `<div class="note" style="display:block;margin-top:12px">Aucun conseil pour l'instant : tes budgets sont bien réglés.</div>`);
+    + (nbConseils() ? h : h + `<div class="note" style="display:block;margin-top:12px">Aucun conseil pour l'instant : tes budgets sont bien réglés.</div>`);
 }
 function blocConseils() {
   const LM = conseilsBudgets(), LA = conseilsAnnuels(); if (!LM.length && !LA.length) return '';
@@ -2092,7 +2096,7 @@ function vueAccueil() {
   if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
-    <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › MON SOLDE' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
+    <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › Contrôle du solde' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
     ${b.st === 'cours' && !solde && on('pj') ? lignePJ() : ''}
     <p class="phrase">${phraseRythme(b)}</p>`;
   const pills = [];
@@ -2263,7 +2267,7 @@ const TUTO = [
   ['🔁', 'PRÉLÈVEMENTS RÉGULIERS', "Loyer, abonnements, salaire, virement d'épargne automatique : mets-les une fois dans l'onglet <b>Prévu</b>. Ne les saisis pas en plus ici, sinon ils comptent deux fois."],
   ['👥', "PAYÉ POUR D'AUTRES", "Dans une dépense, touche « Payé pour d'autres » : ta part va dans ton budget, le reste dans « On te doit » jusqu'au remboursement. « À parts égales » divise le montant entre toi et les personnes choisies ; « J'avance tout (0 €) » sert quand tu paies tout pour quelqu'un (ou que tu lui prêtes) : rien ne compte dans ton budget, tout est noté comme dû."],
   ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux, pas seulement en début de mois (⚙ › Chaque mois › Contrôle du solde) : tape ce qu'il y a sur ton compte <b>et</b> le liquide que tu as en poche. Ensuite, l'appli suit les deux toute seule. Si tu oublies les espèces, elle croira qu'il te manque de l'argent."],
-  ['💶', 'ESPÈCES ET DISTRIBUTEUR', "Un achat payé en liquide se saisit comme les autres : active juste <b>« Payé en espèces »</b>, tes espèces baissent d'autant. Un <b>retrait au distributeur</b> n'est pas une dépense : touche « 🏧 un retrait ? » (ou ⚙ › Chaque mois › Retrait d'espèces), l'argent passe de la banque à ta poche, ton total ne bouge pas."],
+  ['💶', 'ESPÈCES ET DISTRIBUTEUR', "Un achat payé en liquide se saisit comme les autres : active juste <b>« Payé en espèces »</b>, tes espèces baissent d'autant. Un <b>retrait au distributeur</b> n'est pas une dépense : touche « 🏧 un retrait ? » (ou ⚙ › Au quotidien › Retrait d'espèces), l'argent passe de la banque à ta poche, ton total ne bouge pas."],
   ['📅', 'DATE ET ACHAT À VENIR', "La date est celle du jour par défaut. Oublié une dépense hier ? Recule-la avec ‹. Une place d'avant-première, un achat déjà prévu ? Avance la date après aujourd'hui (ou le mois avec ›) : la ligne devient un achat à venir, que tu valideras le jour venu."]];
 const ligneTuto = t => `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--rule)"><span style="font-size:24px;flex:none;width:34px;text-align:center">${t[0]}</span><div style="flex:1;min-width:0"><div style="font-family:var(--mono);font-size:12px;letter-spacing:1.4px;font-weight:600;margin-bottom:3px">${t[1]}</div><div style="font-size:13px;line-height:1.45;color:var(--ink2)">${t[2]}</div></div></div>`;
 function rendreTuto() {
@@ -2286,7 +2290,7 @@ function sectionsModeEmploi() {
       ['🧾', 'LE JOURNAL', "Chaque dépense, revenu ou épargne saisi, du plus récent au plus ancien. Change de mois avec ‹ ›, cherche un libellé ou filtre par catégorie. <b>Touche une ligne</b> pour la corriger ou la supprimer."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
       ['🔁', "L'ÉCHÉANCIER", "Loyer, abonnements, salaire, virement d'épargne automatique : saisis-les <b>une fois</b>, ils comptent chaque mois tout seuls (ou chaque trimestre, chaque année…). Touche une ligne pour la modifier, la mettre en pause, noter le montant réel du mois ou un nouveau montant à partir d'un mois."],
-      ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Mon budget) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes). <b>Rappel</b> : dans la même fiche, touche « 🔔 Me le rappeler chaque mois » : le lendemain du jour prévu, l'accueil te demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
+      ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Au quotidien › Montant réel) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes). <b>Rappel</b> : dans la même fiche, touche « 🔔 Me le rappeler chaque mois » : le lendemain du jour prévu, l'accueil te demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
       ['🛒', 'ACHATS ET REVENUS À VENIR', "Un achat prévu pour plus tard compte déjà dans ta fin de mois. Le jour venu, l'accueil te demande « C'est fait ? » : PAYÉ ✓ l'ajoute au Journal."]]],
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
       ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : la vue de l'année (mois par mois, ton épargne, la comparaison des années) ou celle du mois (le détail par catégorie). Pratique pour voir où part l'argent. <b>Astuce</b> : glisse le doigt de droite à gauche (ou l'inverse) au milieu de l'écran pour passer d'une vue à l'autre (et, dans Progrès, de Bilans à Défis, Succès, Style). Sur l'accueil et dans le Journal, le même geste change de mois ; dans Prévu, il passe de « Ce mois-ci » à « Tout l'échéancier »."]]],
@@ -2665,8 +2669,7 @@ function ouvrirReglages() { S.form = { mode: 'reglages' }; rendreForm(); ouvrirS
 function rendreBudgets() {
   const l = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense');
   const tot = l.reduce((s, c) => s + (c.budget > 0 ? c.budget : 0), 0);
-  const t = nowYM() + 1, ny = Math.floor((t - 1) / 12), nm = ((t - 1) % 12) + 1, b = calc(ny, nm);
-  const bpt = budPayesTir(ny, nm), marge = b.dispo - (b.budVar - bpt); // (9.72) un budget payé par une tirelire n'est pas retiré deux fois
+  const { nm, b, bpt, marge } = margeBudgets(); // (9.72) un budget payé par une tirelire n'est pas retiré deux fois
   let h = enteteSheet('RÉGLAGES', 'reglages') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">CATÉGORIES ET BUDGETS</div>
     <div class="ticket" style="margin-top:10px">
       <div class="tl"><span>DISPO APRÈS CHARGES (${MC[nm - 1].toUpperCase()})</span><span>${e2(b.dispo)}</span></div>
@@ -2676,7 +2679,7 @@ function rendreBudgets() {
 ` + (() => { const n = nbConseils(); return n ? `<button class="opt" data-act="go:conseils" style="margin-top:10px"><span>💡 ${n} conseil${n > 1 ? 's' : ''} pour ajuster tes budgets<br><small class="muted" style="font-size:12px">d'après tes derniers mois</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">voir ›</span></button>` : ''; })(); // (9.85, Théo) les conseils dans un écran à part : la liste des catégories arrive tout de suite
   // (9.83, Théo) Un seul écran « Catégories et budgets » : toutes les catégories, leur budget, ★ et ordre ; toucher un nom ouvre sa fiche complète.
   const parG = {}, pins = LS.get('pins', []), exS = exclusSerie(); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
-  h += `<div class="note">Touche une catégorie pour changer son budget, son nom ou son groupe. ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
+  h += `<div class="note">Touche une catégorie pour changer son budget, son nom, son groupe, ou dire qu'elle ne casse pas tes séries (🔗). ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
   const connus = VAR.concat(GROUPES.filter(g => !VAR.includes(g)), ['Avances', 'Sans groupe']); // les groupes avec un budget d'abord
   connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
     const z = parG[g]; if (!z) return;
@@ -3176,7 +3179,7 @@ function rendreReglages() {
     <div class="regmois">
       <div class="grp" style="margin:0 0 8px">CHAQUE MOIS</div>
       ${gm('go:solde', '💰', 'Contrôle du solde', fait ? '✓ fait' + dj : 'À faire ce mois-ci', fait ? 'c-ok' : 'afaire')}
-      ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories')}
+      ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories · séries')}
       ${nco ? gm('go:conseils', '💡', 'Conseils budgets', nco + ' conseil' + (nco > 1 ? 's' : '') + ' pour ajuster tes budgets') : ''}
     </div>
     <div class="grp" style="margin-top:18px">AU QUOTIDIEN</div>

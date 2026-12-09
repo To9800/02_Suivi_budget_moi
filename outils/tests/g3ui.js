@@ -55,7 +55,7 @@ let echecs = 0; const ok = (c, m, v) => { if (!c) echecs++; console.log((c ? 'OK
   let t = await txt();
   ok(!/FONCTIONNALITÉS ET NOUVEAUTÉS|Vibrations|Accès anticipé|DÉBLOQUER/.test(t), 'plus de section Fonctionnalités, ni Vibrations, ni accès anticipé');
   ok(/CHAQUE MOIS/.test(t) && /À faire ce mois-ci/.test(t), 'carte Chaque mois, contrôle à faire', t.slice(0, 200));
-  const ordre = ['CHAQUE MOIS', 'MON BUDGET', 'AFFICHAGE', 'MON FICHIER ET AIDE'].map(k => t.indexOf(k));
+  const ordre = ['CHAQUE MOIS', 'AU QUOTIDIEN', 'AFFICHAGE', 'MON FICHIER ET AIDE'].map(k => t.indexOf(k));
   ok(ordre.every((x, i) => x >= 0 && (!i || x > ordre[i - 1])), 'sections dans l\'ordre', ordre);
   ok(!/APPARENCE/.test(t) && !/Mode discret/.test(t), 'bloc Affichage replié par défaut');
   ok(t.indexOf("Mode d'emploi") > t.indexOf('MON FICHIER ET AIDE'), "Mode d'emploi dans Mon fichier et aide");
@@ -73,13 +73,14 @@ let echecs = 0; const ok = (c, m, v) => { if (!c) echecs++; console.log((c ? 'OK
   // boutons Chaque mois
   await clic('.regm[data-act="go:solde"]'); t = await txt(); ok(/MON SOLDE/.test(t) && /NOUVEAU CONTRÔLE/.test(t), 'Contrôle du solde ouvre Mon solde');
   await clic('[data-act="go:reglages"]');
-  await clic('.regm[data-act=ret-go]'); t = await txt(); ok(/RETRAIT AU DISTRIBUTEUR/.test(t) && await p.evaluate(() => document.activeElement && document.activeElement.id === 'rm'), 'Retrait ouvre directement le formulaire de retrait');
+  await clic('#sheetIn [data-act=ret-go]'); t = await txt(); ok(/RETRAIT AU DISTRIBUTEUR/.test(t) && await p.evaluate(() => document.activeElement && document.activeElement.id === 'rm'), 'Retrait ouvre directement le formulaire de retrait');
   await clic('[data-act="go:reglages"]');
   await clic('.regm[data-act="go:budgets"]'); t = await txt(); ok(/Courses/.test(t), 'Catégories et budgets s\'ouvre', t.slice(0, 80));
   await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); });
   ok(/NOUVELLE CATÉGORIE/.test(t), 'Catégories et budgets : + nouvelle catégorie');
-  await clic('#sheetIn [data-act=exclus]'); t = await txt(); ok(/NE CASSENT PAS LES SÉRIES/.test(t), 'Catégories qui ne cassent pas les séries');
-  await clic('[data-act=exclus-tog][data-cat=Courses]'); await clic('[data-act=exclus-ok]'); t = await txt(); ok(/CHAQUE MOIS/.test(t) && /aucune pour l'instant/.test(t), 'enregistrer revient aux Réglages, liste à jour (Courses retirée)', t.slice(0, 400));
+  ok(!/qui ne cassent pas les séries/i.test(await txt()), 'plus d\'entrée séries dans les Réglages (9.85 : dans chaque fiche)');
+  await p.evaluate(() => { S.form = { mode: 'exclus', ex: exclusSerie().slice(), retour: 'reglages' }; rendreForm(); }); t = await txt(); ok(/NE CASSENT PAS LES SÉRIES/.test(t), 'Catégories qui ne cassent pas les séries');
+  await clic('[data-act=exclus-tog][data-cat=Courses]'); await clic('[data-act=exclus-ok]'); t = await txt(); ok(/CHAQUE MOIS/.test(t) && await p.evaluate(() => !exclusSerie().includes('Courses')), 'enregistrer revient aux Réglages, liste à jour (Courses retirée)', t.slice(0, 400));
   await clic('#sheetIn [data-act=achats-reglages]'); ok(/ACHATS PLAISIR|TAUX HORAIRE/i.test(await txt()), 'Achats plaisir (Réglages) s\'ouvre');
   await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); });
   await clic('#sheetIn [data-act="go:aide"]'); t = await txt(); ok(/CHAQUE MOIS/.test(t) || t.length > 200, "Mode d'emploi s'ouvre"); await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); });
