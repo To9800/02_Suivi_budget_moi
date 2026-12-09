@@ -23,13 +23,13 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const ord = await p.evaluate(() => { S.journal.push({ id: 'x1', row: 9999, y: 2026, m: 12, date: '2026-12-01', lib: 'Tardif', cat: S.journal[0].cat, montant: 3 }); S.y = 2026; S.m = 12;
     return lignesMois().map(x => x.e.date || ''); });
   ok('B_journalParDate', ord.length > 2 && ord.every((d, i) => i === 0 || (ord[i - 1] || '') >= d), { ord: ord.slice(0, 12) });
-  // B2 : lignes en attente en haut, ligne « mois prochain » (datée du mois d'avant) et sans date en bas, rien perdu ; recherche toutes années triée
+  // B2 : lignes en attente en haut, ligne « mois prochain » (datée du mois d'avant) rangée au 1er (9.88), sans date en bas, rien perdu ; recherche toutes années triée
   const b2 = await p.evaluate(() => { const c = S.journal[0].cat, L = [{ id: 'p1', row: null, pending: true, date: '2026-12-09', lib: 'PENDAUJ' }, { id: 'p2', row: null, pending: true, date: '2026-12-02', lib: 'PENDAVANT' }, { id: 'p3', row: 3, date: null, lib: 'SANSDATE' }, { id: 'p4', row: null, pending: true, date: '2026-11-28', lib: 'MOISSUIV' }];
     L.forEach(x => S.journal.push(Object.assign({ y: 2026, m: 12, cat: c, montant: 5 }, x))); S.journal.push({ id: 'v1', row: 5, y: 2025, m: 3, date: '2025-03-04', lib: 'Zorglub ancien', cat: c, montant: 2 }, { id: 'v2', row: 6, y: 2026, m: 12, date: '2026-12-05', lib: 'Zorglub récent', cat: c, montant: 2 });
     S.filtre.q = ''; const l = lignesMois(), ids = l.map(x => x.e.id), n = S.journal.filter(e => !e.deleted && e.y === 2026 && e.m === 12 && okFiltre(e.cat)).length;
     S.filtre.q = 'zorglub'; const q = lignesMois().map(x => x.e.y); S.filtre.q = '';
-    return { n, nl: l.length, uniq: new Set(ids).size === ids.length, haut: l[0].e.lib, bas: l.slice(-2).map(x => x.e.lib), q }; });
-  ok('B2_journalCasLimites', b2.n === b2.nl && b2.uniq && b2.haut === 'PENDAUJ' && b2.bas.join() === 'MOISSUIV,SANSDATE' && b2.q.join() === '2026,2025', b2);
+    return { n, nl: l.length, uniq: new Set(ids).size === ids.length, haut: l[0].e.lib, dernier: l[l.length - 1].e.lib, apres: l.slice(l.findIndex(x => x.e.lib === 'MOISSUIV') + 1, -1).map(x => x.e.date), avant: l.slice(0, l.findIndex(x => x.e.lib === 'MOISSUIV')).map(x => x.e.date), q }; });
+  ok('B2_journalCasLimites', b2.n === b2.nl && b2.uniq && b2.haut === 'PENDAUJ' && b2.dernier === 'SANSDATE' && b2.apres.every(d => d === '2026-12-01') && b2.avant.every(d => d >= '2026-12-01') && b2.q.join() === '2026,2025', b2);
   // C : tirelire : 3 gros boutons, explication visible, « Comptent » dans le « ? », 5 lignes puis « Voir les 8 lignes »
   await p.evaluate(() => { S.tirTout = false; S.form = { mode: 'tirdetail', n: 'Japon' }; rendreForm(); ouvrirSheet(); });
   const td = await p.evaluate(() => { const bs = ['tir-verser', 'tir-retirer', 'tir-depenser'].map(a => document.querySelector(`#sheetIn [data-act="${a}"]`).getBoundingClientRect().height);

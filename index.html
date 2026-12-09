@@ -780,7 +780,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.87';
+const VERSION = '9.88';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2158,13 +2158,14 @@ function okFiltre(cat) {
   if (S.filtre.grp && (!c || !GRPS[S.filtre.grp][1](c))) return false;
   return true;
 }
+function dTri(e) { if (!e.date) return ''; const d1 = e.y && e.m ? e.y + '-' + String(e.m).padStart(2, '0') + '-01' : ''; return d1 && e.date < d1 ? d1 : e.date; } // (9.88)
 function lignesMois() {
   const cm = catMap(), q = norm(S.filtre.q || '');
   // (9.27) Une recherche porte sur TOUTES les années (sauf si on choisit « cette année »)
   return S.journal.filter(e => !e.deleted && (q ? (S.filtre.anSeul ? e.y === S.y : true) : e.y === S.y && e.m === S.m))
     .filter(e => okFiltre(e.cat))
     .filter(e => !q || norm(e.lib + ' ' + e.cat).includes(q))
-    .sort((a, b) => ((b.y || 0) - (a.y || 0)) || (b.m - a.m) || (b.date || '').localeCompare(a.date || '') || ((b.row == null ? 1e9 : b.row) - (a.row == null ? 1e9 : a.row))) // (9.87) dans un mois : par date (la plus récente en haut ; sans date en bas), puis ordre de saisie
+    .sort((a, b) => ((b.y || 0) - (a.y || 0)) || (b.m - a.m) || dTri(b).localeCompare(dTri(a)) || ((b.row == null ? 1e9 : b.row) - (a.row == null ? 1e9 : a.row))) // (9.87) dans un mois : par date (la plus récente en haut ; sans date en bas), puis ordre de saisie ; (9.88) ligne datée du mois d'avant (« compter pour le mois prochain ») rangée au 1er
     .map(e => ({ e, c: cm[e.cat] }));
 }
 function montantLigne(t, v) {
