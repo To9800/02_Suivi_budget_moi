@@ -69,6 +69,17 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const j1 = await p.evaluate(() => ({ l: cats().filter(c => c.groupe === 'Vie courante').map(c => c.nom), pins: LS.get('pins', []), mode: S.form.mode }));
   ok('J_ordreEtEpingle', j1.l[0] === j0[1] && j1.pins.includes(j0[0]) && j1.mode === 'budgets', { j0, j1 });
   if (SHOTS) { await p.click('[data-act="cat-new"]'); await p.fill('[data-f="nom"]', 'Coiffeur'); await p.click('[data-act="cat-g"][data-t="Vie courante"]'); await p.screenshot({ path: SHOTS + '/catbud-fiche.png' }); }
+  // M : hors connexion, renommer + budget + case → au retour du réseau, cat-edit part seul et avant le budget, la file se vide
+  { const { p: q, errs: e2 } = await B.page(b, '2026-12-09T13:30:00', B.journal('2026-11-01', '2026-12-09', () => false), {}, {}, []);
+    await q.waitForTimeout(1500); let coupe = true; const recu = [];
+    await q.route('https://script.google.com/**', async r => { if (coupe) return r.abort('internetdisconnected'); const x = JSON.parse(r.request().postData());
+      recu.push(x.action === 'lot' ? 'LOT[' + x.ops.map(o => o.action + ':' + (o.nom || '')).join(',') + ']' : x.action + ':' + (x.nom || ''));
+      const rep = x.action === 'lot' ? { ok: true, res: x.ops.map(() => ({ ok: true })) } : { ok: true };
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(x.action === 'data' ? { ok: false, error: 'SERVEUR', message: 'x' } : rep) }); });
+    const q1 = await q.evaluate(() => { ouvrirCat('Sorties'); S.form.nom = 'Sorties ciné'; S.form.budget = '80'; S.form.ex = true; enregistrerCat(); return S.queue.map(o => (o.action || o.op) + ':' + ((o.payload || {}).nom || '')); });
+    await q.waitForTimeout(2500); coupe = false; await q.evaluate(() => { S.queue.forEach(o => o.prochain = 0); pomper(); }); await q.waitForTimeout(5000);
+    const q3 = await q.evaluate(() => S.queue.length), iE = recu.findIndex(x => x.startsWith('cat-edit:Sorties ciné')), iB = recu.findIndex(x => x.includes('budget:Sorties ciné'));
+    ok('M_horsConnexion', q1.indexOf('cat-edit:Sorties ciné') >= 0 && q1.indexOf('cat-edit:Sorties ciné') < q1.indexOf('budget:Sorties ciné') && iE >= 0 && iB > iE && q3 === 0 && !e2.length, { q1, recu, q3 }); }
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');

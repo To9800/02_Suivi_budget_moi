@@ -2361,7 +2361,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, cats: rendreBudgets, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -6123,7 +6123,7 @@ document.addEventListener('click', ev => {
     case 'allseries': S.allSeries = !S.allSeries; rendre(true); break;
     case 'story': { const sl = el.dataset.k === 'm' ? slidesMois(+el.dataset.y, +el.dataset.m) : slidesAnnee(+el.dataset.y); lancerStory(sl); break; }
     case 'debm-x': LS.set('debMoisVu', nowYM()); rendre(true); break;
-    case 'debm-bud': LS.set('conseilsVu', nowYM()); S.form = { mode: 'budgets', edit: null }; rendreForm(); ouvrirSheet(); rendre(true); break;
+    case 'debm-bud': LS.set('conseilsVu', nowYM()); S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); rendre(true); break;
     case 'bud-conseil': { const c = cats().find(x => x.nom === el.dataset.cat), v = +el.dataset.v; if (!c || !(v > 0)) break; c.budget = v; appel('budget', { nom: c.nom, budget: v, suivi: c.suivi || 'Mensuel' }); memo = new Map(); toast(c.nom + ' : budget passé à ' + e0(v)); rendreBudgets(); rendre(true); break; }
     case 'bil-ban': LS.set('bilanVu', el.dataset.key); rendre(true); S.form = { mode: 'bilmois', y: +el.dataset.y, m: +el.dataset.m }; rendreForm(); ouvrirSheet(); break;
     case 'bilmois': S.form = { mode: 'bilmois', y: +el.dataset.y, m: +el.dataset.m }; rendreForm(); ouvrirSheet(); break;
@@ -6168,7 +6168,7 @@ document.addEventListener('click', ev => {
     case 'exclus-ok': { enregistrerExclus(S.form.ex); S._jeu = null; memo = new Map(); const r = S.form.retour; if (r) { S.form = { mode: r }; rendreForm(); } else fermer(); rendre(true); toast("Enregistré : compte à partir d'aujourd'hui"); break; }
     case 'tir-pick': { const f = S.form; f.lib = libAvecTirelire(f.lib, el.dataset.n); rendreForm(); break; }
     case 'depart-prevu': { const pm = departMois(); if (pm) { S.y = pm.y; S.m = pm.m; } S.tab = 'prevu'; rendre(); scrollTo(0, 0); break; } // (9.77)
-    case 'go-budgets': S.form = { mode: 'budgets', edit: null }; rendreForm(); ouvrirSheet(); break;
+    case 'go-budgets': S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); break;
     case 'depart-solde': toast('Le 1er jour, ouvre l\'appli : la carte « Nouveau mois » te demandera ton solde'); break;
     case 'tir-new': S.form = { mode: 'tiredit' }; rendreForm(); ouvrirSheet(); setTimeout(() => { const i = $('#tirn'); if (i) i.focus(); }, 50); break;
     case 'tir-ok': { const f = S.form, n = String(f.n || '').replace(/·/g, ' ').replace(/\s+/g, ' ').trim(), o = numTxt(String(f.o || '')), T = tirelires();
@@ -6235,7 +6235,6 @@ document.addEventListener('click', ev => {
     case 'go:aide': S.form = { mode: 'aide', ouv: [], retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'me-sec': { const o = S.form.ouv = S.form.ouv || [], k = el.dataset.k; S.form.ouv = o.includes(k) ? o.filter(x => x !== k) : o.concat(k); rendreModeEmploi(); break; }
     case 'go:budgets': S.form = { mode: 'budgets' }; rendreForm(); break;
-    case 'go:cats': S.form = { mode: 'budgets' }; rendreForm(); break; // (9.83) un seul écran
     case 'go:solde': ouvrirSolde(); break;
     case 'ctrl': ouvrirSolde(); ouvrirSheet(); break;
     case 'rap-ok': LS.set('rappelsVus', LS.get('rappelsVus', []).concat(el.dataset.k).slice(-30)); rendre(true); break;
