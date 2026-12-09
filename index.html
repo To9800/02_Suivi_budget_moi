@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.82';
+const VERSION = '9.83';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2309,7 +2309,7 @@ function sectionsModeEmploi() {
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
       ['🧺', 'CATÉGORIES QUI NE CASSENT PAS LES SÉRIES', "Réglages › Mon budget (ou Stats › Progrès › Défis, tout en bas) : coche par exemple Courses si faire les courses ne doit pas casser un jour sans dépense. Toutes tes catégories de dépenses sont proposées : en haut les plus adaptées (courses, cantine, santé, transports, soins, budgets « Sans alerte »), dessous les autres (cocher une dépense plaisir rend tes séries plus faciles). Un changement compte <b>à partir d'aujourd'hui</b> : les jours déjà passés ne bougent pas. Les montants comptent toujours dans tes budgets.<br><br><b>Pour qu'un jour compte</b>, il faut au moins une dépense saisie (courses comprises) dans la semaine avant ou la semaine après : un budget laissé vide ne gagne rien.<br><br><b>Ce qui casse une journée</b> : une dépense courante (courses, sorties, divers…) ou une charge fixe <b>saisie à la main</b> (un abonnement pris en plus, par exemple). <b>Ce qui ne la casse jamais</b> : les prélèvements automatiques de l'Échéancier, les lignes « Écart … », les revenus, l'épargne, les catégories cochées ici. Une journée n'est comptée qu'une fois terminée (le lendemain)."],
-      ['📅', 'CHAQUE MOIS', "En haut des Réglages : le contrôle du solde (✓ quand il est fait pour le mois), le retrait d'espèces et les budgets par catégorie."],
+      ['📅', 'CHAQUE MOIS', "En haut des Réglages : le contrôle du solde (✓ quand il est fait pour le mois), le retrait d'espèces et <b>Catégories et budgets</b> : toutes tes catégories avec leur budget. Touche-en une pour changer son budget, son nom, son groupe, cocher « Ne casse pas mes séries » ou la retirer ; + NOUVELLE CATÉGORIE tout en bas."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : calculé tout seul (salaire moyen des 3 derniers mois ÷ tes heures de contrat). Tu peux changer les heures par semaine ou saisir un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Le retour du téléphone ferme la fenêtre ouverte, puis revient à l'accueil. Il ne fait jamais sortir de l'appli : pour la quitter, utilise le bouton ou le geste « accueil » du téléphone."],
       ['🙈', 'MODE DISCRET', "Floute les montants quand tu montres ton téléphone."]]]];
@@ -2361,7 +2361,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, cats: rendreCats, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, cats: rendreBudgets, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -2404,7 +2404,7 @@ function rendreForm() {
       ${LIVRETS_LIES ? (() => { const cur = livretDe(f.lib); return `<div class="grp" style="margin:4px 0">SUR QUEL COMPTE ${qi('livrets')}</div><div class="chips" style="margin:0 0 4px">${LIVRETS.map(n => `<button class="chip ${cur === n ? 'on' : ''}" data-act="livret" data-n="${n}">${n}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="livret" data-n="">Autre placement</button></div><div class="note" style="display:block;margin:0 0 8px">${cur ? `↪ Recopié tout seul dans ton fichier <b>Portefeuille &amp; Épargne</b> (${cur}, ${f.sens === 'retrait' ? 'retrait' : 'apport'}) dans l'heure. Corrige ou supprime la ligne ici : la copie suit.` : 'PEA, assurance vie, crypto… : rien n’est recopié, tu le notes toi-même dans ton portefeuille.'}</div>`; })() : ''}
       ${(() => { const A = tirelires().filter(t => !t.f), cur = tirelireDe(f.lib, A); if (!A.length) return f.sens === 'retrait' ? '' : `<button class="lnk" data-act="tir-new-saisie" style="display:block;margin:0 0 8px">🐷 CRÉER UNE TIRELIRE DE PROJET (EX. UN VOYAGE) ›</button>`; return `<div class="grp" style="margin:4px 0">POUR UN PROJET ${qi('projet')}</div><div class="chips" style="margin:0 0 8px">${A.map(t => `<button class="chip ${cur && cur.n === t.n ? 'on' : ''}" data-act="tir-pick" data-n="${esc(t.n)}">${icoTirSp(t)}${esc(t.n)}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="tir-pick" data-n="">Aucun</button>${f.sens === 'retrait' ? '' : `<button class="chip" data-act="tir-new-saisie" style="border-style:dashed">+ Nouvelle</button>`}</div>`; })()}
       ${blocMoisSuivant(f)}
-      ${f.sens === 'retrait' && !catsDuType('Épargne', 'retrait').length ? `<div class="note" style="display:block;margin:-2px 0 8px;color:var(--bad)">Aucune catégorie de retrait dans ton fichier : ajoute une catégorie « Retrait d'épargne » (groupe Épargne) dans ⚙ Réglages › Catégories et favorites.</div>` : ''}` : ''}
+      ${f.sens === 'retrait' && !catsDuType('Épargne', 'retrait').length ? `<div class="note" style="display:block;margin:-2px 0 8px;color:var(--bad)">Aucune catégorie de retrait dans ton fichier : ajoute une catégorie « Retrait d'épargne » (groupe Épargne) dans ⚙ Réglages › Catégories et budgets.</div>` : ''}` : ''}
     <div class="fsp" id="fsp"></div>
     <input class="libin" id="lib" placeholder="Libellé (facultatif)" value="${esc(f.lib)}" autocomplete="off" maxlength="80" enterkeyhint="done">
     <div class="chips" id="libsug" style="margin:-4px 0 8px;${sugH ? '' : 'display:none'}">${sugH}</div>
@@ -2657,38 +2657,35 @@ function enregistrerEch(stop) {
 function ouvrirReglages() { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); }
 /* ---- budgets ---- */
 function rendreBudgets() {
-  const f = S.form, l = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense');
+  const l = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense');
   const tot = l.reduce((s, c) => s + (c.budget > 0 ? c.budget : 0), 0);
   const t = nowYM() + 1, ny = Math.floor((t - 1) / 12), nm = ((t - 1) % 12) + 1, b = calc(ny, nm);
   const bpt = budPayesTir(ny, nm), marge = b.dispo - (b.budVar - bpt); // (9.72) un budget payé par une tirelire n'est pas retiré deux fois
-  let h = enteteSheet('RÉGLAGES', 'reglages') + `
-    <div class="ticket" style="margin-top:14px">
+  let h = enteteSheet('RÉGLAGES', 'reglages') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">CATÉGORIES ET BUDGETS</div>
+    <div class="ticket" style="margin-top:10px">
       <div class="tl"><span>DISPO APRÈS CHARGES (${MC[nm - 1].toUpperCase()})</span><span>${e2(b.dispo)}</span></div>
       <div class="tl"><span>BUDGETS DU MOIS</span><span>${neg2(b.budVar)}</span></div>
       ${bpt > 0.5 ? `<div class="tl"><span>DONT PAYÉS PAR TES TIRELIRES</span><span>+${e2(bpt)}</span></div>` : ''}
       <hr class="dash"><div class="tl tot"><span>MARGE</span><span class="${marge < 0 ? 'c-bad' : 'c-ok'}">${marge >= 0 ? '+' : ''}${e2(marge)}</span></div></div>
     <div class="note" style="margin-top:12px">Mensuel : le budget repart à zéro chaque mois. Annuel : ce que tu n'as pas dépensé se reporte sur les mois suivants. Sans alerte : suivi sans tampon.</div>` + blocConseils();
-  GROUPES.filter(g => VAR.includes(g)).forEach(g => {
-    const z = l.filter(c => c.groupe === g); if (!z.length) return;
+  // (9.83, Théo) Un seul écran « Catégories et budgets » : toutes les catégories, leur budget, ★ et ordre ; toucher un nom ouvre sa fiche complète.
+  const parG = {}, pins = LS.get('pins', []); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
+  h += `<div class="note">Touche une catégorie pour changer son budget, son nom ou son groupe. ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
+  const connus = GROUPES.concat(['Avances', 'Sans groupe']);
+  connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
+    const z = parG[g]; if (!z) return;
     h += `<div class="grp" style="margin-top:16px">${esc(g.toUpperCase())}</div>`;
-    z.forEach(c => {
-      if (f.edit === c.nom) {
-        h += `<div style="padding:8px 0;border-bottom:1px dashed var(--rule)"><div class="mono" style="font-size:13px;text-transform:uppercase">${esc(c.nom)}</div>
-          <input class="libin" data-f="val" inputmode="decimal" placeholder="Budget par mois en €" value="${esc(f.val)}" style="margin:8px 0 4px">
-          <div class="seg" style="margin:4px 0 8px">${['Mensuel', 'Annuel', 'Sans alerte'].map(q => `<button class="${f.suivi === q ? 'on' : ''}" data-act="bud-suivi" data-t="${q}">${q.toUpperCase()}</button>`).join('')}</div>
-          <div class="err" id="ferr"></div><button class="go" data-act="bud-ok" style="height:44px">OK</button></div>`;
-      } else h += `<button class="opt" data-act="bud-edit" data-cat="${esc(c.nom)}"><span>${esc(c.nom)}</span><span class="mono" style="font-size:13px">${c.budget > 0 ? e0(c.budget) : '<span class="muted">aucun</span>'} <span class="muted" style="font-size:11px">${esc((c.suivi || '').toLowerCase())}</span></span></button>`;
+    z.forEach((c, i) => {
+      const pin = pins.includes(c.nom), bud = VAR.includes(c.groupe) && c.type === 'Dépense';
+      const sous = bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : usage(c.nom) + ' ligne(s)';
+      h += `<div class="crow"><button class="mv" data-act="pin" data-cat="${esc(c.nom)}" aria-label="Épingler" style="color:${pin ? 'var(--warn)' : 'var(--ink3)'};font-size:16px">${pin ? '★' : '☆'}</button><button class="nm" data-act="cat-open" data-cat="${esc(c.nom)}"><div>${esc(c.nom)}</div><div class="c mono" style="font-size:11px;color:var(--ink3)">${sous}</div></button>
+        <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="-1" aria-label="Monter" ${i === 0 ? 'style="visibility:hidden"' : ''}>▲</button>
+        <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="1" aria-label="Descendre" ${i === z.length - 1 ? 'style="visibility:hidden"' : ''}>▼</button></div>`;
     });
   });
+  h += (S.data.libres || 0) > 0 ? `<button class="add" data-act="cat-new" style="margin-top:16px">+ NOUVELLE CATÉGORIE <span class="muted" style="font-size:11px">· ${S.data.libres} place${S.data.libres > 1 ? 's' : ''} libre${S.data.libres > 1 ? 's' : ''}</span></button>`
+    : `<div class="note" style="margin-top:16px">Plus de place libre dans le fichier : retire une catégorie inutilisée pour en ajouter une.</div>`;
   $('#sheetIn').innerHTML = h; lierChamps();
-}
-function okBudget() {
-  const f = S.form, v = String(f.val || '').trim() === '' ? 0 : numTxt(f.val);
-  if (isNaN(v) || v < 0) { $('#ferr').textContent = 'Montant incorrect'; return; }
-  const c = cats().find(x => x.nom === f.edit); if (!c) return;
-  c.budget = v > 0 ? Math.round(v * 100) / 100 : null; c.suivi = f.suivi;
-  appel('budget', { nom: c.nom, budget: c.budget || 0, suivi: c.suivi });
-  f.edit = null; memo = new Map(); rendreBudgets(); rendre(true);
 }
 
 /* ---- catégories ---- */
@@ -2696,22 +2693,24 @@ function deplacerCat(nom, d) {
   const l = cats(), c = l.find(x => x.nom === nom), meme = l.filter(x => x.groupe === c.groupe), i = meme.indexOf(c), autre = meme[i + d];
   if (!autre) return;
   const a = l.indexOf(c), b = l.indexOf(autre); l[a] = autre; l[b] = c;
-  LS.set('ordre', l.map(x => x.nom)); sauver(); memo = new Map(); rendreCats();
+  LS.set('ordre', l.map(x => x.nom)); sauver(); memo = new Map(); rendreBudgets();
 }
 function ouvrirCat(nom) {
   const c = nom ? cats().find(x => x.nom === nom) : null;
-  S.form = c ? { mode: 'catedit', ancien: c.nom, nom: c.nom, groupe: c.groupe, arm: false, cible: null }
-    : { mode: 'catedit', ancien: null, nom: '', groupe: 'Loisirs', budget: '', suivi: 'Annuel', arm: false };
+  S.form = c ? { mode: 'catedit', ancien: c.nom, nom: c.nom, groupe: c.groupe, arm: false, cible: null, budget: c.budget > 0 ? txtNum(c.budget) : '', suivi: c.suivi || 'Annuel', ex: exclusSerie().includes(c.nom), exTouche: true }
+    : { mode: 'catedit', ancien: null, nom: '', groupe: 'Loisirs', budget: '', suivi: 'Annuel', arm: false, ex: false, exTouche: false }; // (9.83) budget et séries dans la même fiche
   rendreForm();
 }
 function rendreCatEdit() {
   const f = S.form, n = f.ancien ? usage(f.ancien) : 0;
-  let h = enteteSheet('CATÉGORIES', 'cats') + `
+  let h = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + `
     <input class="libin" data-f="nom" placeholder="Nom de la catégorie" value="${esc(f.nom)}" maxlength="40" style="margin-top:14px">
     <div class="grp">GROUPE</div><div class="chips">${GROUPES.map(g => `<button class="chip ${f.groupe === g ? 'on' : ''}" data-act="cat-g" data-t="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
-  if (!f.ancien && VAR.includes(f.groupe)) h += `<div class="grp" style="margin-top:14px">BUDGET (FACULTATIF)</div>
+  if (VAR.includes(f.groupe)) h += `<div class="grp" style="margin-top:14px">BUDGET PAR MOIS${f.ancien ? '' : ' (FACULTATIF)'}</div>
     <input class="libin" data-f="budget" inputmode="decimal" placeholder="Budget par mois en €" value="${esc(f.budget)}" style="margin-top:0">
-    <div class="seg" style="margin-top:0">${['Mensuel', 'Annuel', 'Sans alerte'].map(q => `<button class="${f.suivi === q ? 'on' : ''}" data-act="cat-suivi" data-t="${q}">${q.toUpperCase()}</button>`).join('')}</div>`;
+    <div class="seg" style="margin-top:0">${['Mensuel', 'Annuel', 'Sans alerte'].map(q => `<button class="${f.suivi === q ? 'on' : ''}" data-act="cat-suivi" data-t="${q}">${q.toUpperCase()}</button>`).join('')}</div>
+    <div class="note" style="margin-top:6px">Mensuel : repart à zéro chaque mois. Annuel : ce que tu n'as pas dépensé se reporte. Sans alerte : suivi sans tampon.</div>
+    <div class="opt" style="margin-top:10px"><span>Ne casse pas mes séries<br><small class="muted" style="font-size:12px">pour une dépense obligatoire (coiffeur, pharmacie…) : compte à partir d'aujourd'hui</small></span><button class="tgl ${f.ex ? 'on' : ''}" id="catEx" data-act="cat-ex" aria-label="Ne casse pas mes séries"><i></i></button></div>`;
   if (f.ancien && f.nom.trim() && f.nom.trim() !== f.ancien && n) h += `<div class="note">Les ${n} ligne(s) du Journal et de l'Échéancier seront renommées aussi.</div>`;
   h += `<div class="err" id="ferr" style="margin-top:10px"></div><button class="go" data-act="cat-save">${f.ancien ? 'ENREGISTRER' : 'CRÉER LA CATÉGORIE'}</button>`;
   if (f.ancien) {
@@ -2725,7 +2724,9 @@ function rendreCatEdit() {
     }
   }
   $('#sheetIn').innerHTML = h; lierChamps();
-  const i = $('#sheetIn [data-f=nom]'); if (i) i.addEventListener('input', () => { if (f.ancien) { const z = $('#ferr'); if (z) z.textContent = ''; } });
+  const i = $('#sheetIn [data-f=nom]'); if (i) i.addEventListener('input', () => { if (f.ancien) { const z = $('#ferr'); if (z) z.textContent = ''; }
+    // (9.83) nouvelle catégorie : la case « Ne casse pas mes séries » se coche toute seule pour un nom de dépense obligatoire, tant qu'on n'y a pas touché
+    if (!f.exTouche) { f.ex = RE_ESSENTIEL.test(i.value); const t = $('#catEx'); if (t) t.classList.toggle('on', f.ex); } });
 }
 // Renomme partout sur le téléphone : Journal, Échéancier, À venir, ordre, épingles, favoris, défi, exclusions de série (C3).
 function renommerLocal(ancien, nouveau, fusion) { // fusion : la catégorie est retirée et ses lignes vont dans une catégorie qui existe déjà
@@ -2754,20 +2755,28 @@ function enregistrerCat() {
   if (!nom) return ($('#ferr').textContent = 'Donne un nom');
   if (/libre/i.test(nom)) return ($('#ferr').textContent = 'Choisis un autre nom');
   if (nom !== f.ancien && cats().some(c => c.nom.toLowerCase() === nom.toLowerCase())) return ($('#ferr').textContent = 'Ce nom existe déjà');
+  const bud = VAR.includes(f.groupe) && String(f.budget || '').trim() !== '' ? numTxt(f.budget) : 0;
+  if (isNaN(bud) || bud < 0) return ($('#ferr').textContent = 'Budget incorrect');
   if (f.ancien) {
     const c = cats().find(x => x.nom === f.ancien);
     if (nom !== f.ancien) renommerLocal(f.ancien, nom); // (9.81) avant de renommer la catégorie : les listes du jeu sont lues avec l'ancien nom
-    c.nom = nom; c.groupe = f.groupe; c.type = typeGroupe(f.groupe, nom);
-    appel('cat-edit', { ancien: f.ancien, nom, groupe: f.groupe });
+    const g0 = c.groupe; c.nom = nom; c.groupe = f.groupe; c.type = typeGroupe(f.groupe, nom);
+    if (nom !== f.ancien || f.groupe !== g0) appel('cat-edit', { ancien: f.ancien, nom, groupe: f.groupe });
+    if (VAR.includes(f.groupe) && c.type === 'Dépense') { // (9.83) budget réglé dans la même fiche
+      const b = Math.round(bud * 100) / 100 || null, sv = f.suivi || 'Mensuel';
+      if ((c.budget || null) !== b || (c.suivi || '') !== sv) { c.budget = b; c.suivi = sv; appel('budget', { nom, budget: b || 0, suivi: sv }); } }
     toast('Catégorie enregistrée');
   } else {
-    const b = numTxt(f.budget);
+    const b = bud;
     S.data.categories.push({ nom, groupe: f.groupe, type: typeGroupe(f.groupe, nom), budget: b > 0 ? b : null, suivi: VAR.includes(f.groupe) ? f.suivi : '' });
     S.data.libres = Math.max(0, (S.data.libres || 1) - 1);
     appel('cat-add', { nom, groupe: f.groupe, budget: b > 0 ? b : 0, suivi: f.suivi });
     toast('Catégorie créée');
   }
-  sauver(); memo = new Map(); S.form = { mode: 'cats' }; rendreForm(); rendre(true);
+  if (VAR.includes(f.groupe)) { // (9.83) « Ne cassent pas les séries » réglé dans la fiche, à partir d'aujourd'hui
+    const L = exclusSerie().slice(), dedans = L.includes(nom);
+    if (f.ex && !dedans) enregistrerExclus(L.concat([nom])); else if (!f.ex && dedans) enregistrerExclus(L.filter(n => n !== nom)); }
+  sauver(); memo = new Map(); S.form = { mode: 'budgets' }; rendreForm(); rendre(true);
 }
 function retirerCat() {
   const f = S.form;
@@ -2777,7 +2786,7 @@ function retirerCat() {
   S.data.libres = (S.data.libres || 0) + 1;
   appel('cat-del', { nom: f.ancien, cible: f.cible || null });
   toast(f.cible ? 'Lignes déplacées, catégorie retirée' : 'Catégorie retirée');
-  sauver(); memo = new Map(); S.form = { mode: 'cats' }; rendreForm(); rendre(true);
+  sauver(); memo = new Map(); S.form = { mode: 'budgets' }; rendreForm(); rendre(true);
 }
 
 /* ---- contrôle du solde ---- */
@@ -3157,10 +3166,9 @@ function rendreReglages() {
       <div class="grp" style="margin:0 0 8px">CHAQUE MOIS</div>
       ${gm('go:solde', '💰', 'Contrôle du solde', fait ? '✓ fait' + dj : 'À faire ce mois-ci', fait ? 'c-ok' : 'afaire')}
       ${gm('ret-go', '🏧', "Retrait d'espèces", 'de la banque à ta poche')}
-      ${gm('go:budgets', '📊', 'Budgets par catégorie', e0(bud) + ' par mois')}
+      ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories')}
     </div>
     <div class="grp" style="margin-top:18px">MON BUDGET</div>
-    ${op('go:cats', 'Catégories et favorites', '', cats().length + ' · ' + (S.data.libres || 0) + ' libre' + ((S.data.libres || 0) > 1 ? 's' : '') + ' ›')}
     ${op('exclus', 'Catégories qui ne cassent pas les séries', ex.length ? esc(ex.join(', ')) : 'aucune pour l\'instant', 'modifier ›')}
     ${op('achats-reglages', 'Achats plaisir', 'envies, petits achats, prix en heures')}
     ${tg('reelon', reelOn(), 'Montant réel', "noter qu'un salaire ou un prélèvement prévu a été différent ce mois-ci")}
@@ -3170,7 +3178,7 @@ function rendreReglages() {
     <div class="grp" style="margin:10px 0 0;letter-spacing:1px">APPARENCE</div>
     <div class="seg">${[['auto', 'AUTO'], ['light', 'CLAIR'], ['dark', 'SOMBRE']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div>
     <div class="grp" style="margin:12px 0 0;letter-spacing:1px">ORDRE DES BUDGETS SUR L'ACCUEIL</div>
-    <div class="note" style="margin:2px 0 4px;display:block">${ob === 'perso' ? 'Mon ordre : celui que tu as choisi dans Réglages › Catégories (flèches ▲▼).' : 'Les plus urgents d\'abord : ceux proches de leur limite, puis ceux déjà dépassés, puis ceux bien tenus.'}</div>
+    <div class="note" style="margin:2px 0 4px;display:block">${ob === 'perso' ? 'Mon ordre : celui que tu as choisi dans Réglages › Catégories et budgets (flèches ▲▼).' : 'Les plus urgents d\'abord : ceux proches de leur limite, puis ceux déjà dépassés, puis ceux bien tenus.'}</div>
     <div class="seg">${[['urgence', 'PLUS URGENTS'], ['perso', 'MON ORDRE']].map(([k, l]) => `<button class="${ob === k ? 'on' : ''}" data-act="ordreBud" data-t="${k}">${l}</button>`).join('')}</div>
     <div class="grp" style="margin:12px 0 0;letter-spacing:1px">ALERTE « LIMITE »</div>
     <div class="note" style="margin:2px 0 4px;display:block">Un budget affiche le tampon orange LIMITE quand tu en as dépensé ce pourcentage.</div>
@@ -3188,27 +3196,6 @@ function rendreReglages() {
     <p class="muted mono" style="font-size:11px;text-align:center;margin-top:22px">BUDGET · V${VERSION}</p>`;
 }
 
-/* ---- catégories (avec épingles) ---- */
-function rendreCats() {
-  const parG = {}, pins = LS.get('pins', []); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
-  let h = enteteSheet('RÉGLAGES', 'reglages');
-  h += (S.data.libres || 0) > 0 ? `<button class="add" data-act="cat-new">+ NOUVELLE CATÉGORIE</button>`
-    : `<div class="note" style="margin-top:14px">Plus de place libre dans le fichier : retire une catégorie inutilisée pour en ajouter une.</div>`;
-  h += `<div class="note">★ épingle une catégorie en tête de la saisie rapide. Les flèches règlent l'ordre d'affichage. Touche un nom pour le renommer, changer son groupe ou le retirer.</div>`;
-  // Un groupe mal écrit dans le fichier s'affiche quand même, pour pouvoir corriger la catégorie (E5).
-  const connus = GROUPES.concat(['Avances', 'Sans groupe']);
-  connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
-    const z = parG[g]; if (!z) return;
-    h += `<div class="grp" style="margin-top:16px">${esc(g.toUpperCase())}</div>`;
-    z.forEach((c, i) => {
-      const pin = pins.includes(c.nom);
-      h += `<div class="crow"><button class="mv" data-act="pin" data-cat="${esc(c.nom)}" aria-label="Épingler" style="color:${pin ? 'var(--warn)' : 'var(--ink3)'};font-size:16px">${pin ? '★' : '☆'}</button><button class="nm" data-act="cat-open" data-cat="${esc(c.nom)}"><div>${esc(c.nom)}</div><div class="c mono" style="font-size:11px;color:var(--ink3)">${usage(c.nom)} ligne(s)</div></button>
-        <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="-1" aria-label="Monter" ${i === 0 ? 'style="visibility:hidden"' : ''}>▲</button>
-        <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="1" aria-label="Descendre" ${i === z.length - 1 ? 'style="visibility:hidden"' : ''}>▼</button></div>`;
-    });
-  });
-  $('#sheetIn').innerHTML = h;
-}
 
 /* ---- solde ---- */
 function soldeCalcule(y, m, base) {
@@ -6198,7 +6185,7 @@ document.addEventListener('click', ev => {
     case 'tir-e-perso': case 'tir-emoji-perso': { const v = ($('#tirperso') || {}).value || ''; if (!emojiOK(v)) { toast('Tape un emoji (pas de lettres)'); break; } if (a === 'tir-e-perso') { S.form.e = v.trim(); rendreForm(); } else { majTirPref(S.form.n, { e: v.trim() }); rendreForm(); rendre(true); } break; }
     case 'tir-son': LS.set('sonTir', !LS.get('sonTir', true)); rendreForm(); break;
     case 'tir-dep-non': if (S.form) { S.form.tirDep = null; rendreForm(); } break;
-    case 'tir-depenser': { const n = el.dataset.n, T = tirelires(true).find(t => t.n === n); if (!T) break; if (!catsDuType('Épargne', 'retrait').length) { toast("Il te faut une catégorie de retrait d'épargne (Réglages › Catégories)"); break; }
+    case 'tir-depenser': { const n = el.dataset.n, T = tirelires(true).find(t => t.n === n); if (!T) break; if (!catsDuType('Épargne', 'retrait').length) { toast("Il te faut une catégorie de retrait d'épargne (Réglages › Catégories et budgets)"); break; }
       ouvrirSaisie(null); if (!S.form || S.form.mode !== 'add') break; const f = S.form; f.type = 'Dépense'; f.cat = catDepTir(T); f.tirDep = n; f.partage = false; f.lib = ''; S.retourTir = n; rendreForm(); break; } // (9.71)
     case 'tir-verser': case 'tir-retirer': { const n = el.dataset.n, ret = a === 'tir-retirer'; ouvrirSaisie(null); if (!S.form || S.form.mode !== 'add') break;
       const f = S.form, C = catsDuType('Épargne', ret ? 'retrait' : 'verser');
@@ -6243,8 +6230,8 @@ document.addEventListener('click', ev => {
     case 'mode-emploi': S.form = { mode: 'aide', ouv: [] }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; break;
     case 'go:aide': S.form = { mode: 'aide', ouv: [], retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'me-sec': { const o = S.form.ouv = S.form.ouv || [], k = el.dataset.k; S.form.ouv = o.includes(k) ? o.filter(x => x !== k) : o.concat(k); rendreModeEmploi(); break; }
-    case 'go:budgets': S.form = { mode: 'budgets', edit: null }; rendreForm(); break;
-    case 'go:cats': S.form = { mode: 'cats' }; rendreForm(); break;
+    case 'go:budgets': S.form = { mode: 'budgets' }; rendreForm(); break;
+    case 'go:cats': S.form = { mode: 'budgets' }; rendreForm(); break; // (9.83) un seul écran
     case 'go:solde': ouvrirSolde(); break;
     case 'ctrl': ouvrirSolde(); ouvrirSheet(); break;
     case 'rap-ok': LS.set('rappelsVus', LS.get('rappelsVus', []).concat(el.dataset.k).slice(-30)); rendre(true); break;
@@ -6280,7 +6267,7 @@ document.addEventListener('click', ev => {
     case 'bilan-ok': LS.set('bilanVu', el.dataset.key); rendre(true); break;
     case 'bilan-stats': S.y = +el.dataset.y; S.m = +el.dataset.m; S.tab = 'stats'; S.statsVue = 'mois'; rendre(); scrollTo(0, 0); break;
     case 'allcat': S.allCat = !S.allCat; rendre(true); break;
-    case 'pin': { const p = LS.get('pins', []), n = el.dataset.cat; LS.set('pins', p.includes(n) ? p.filter(x => x !== n) : p.concat([n])); rendreCats(); break; }
+    case 'pin': { const p = LS.get('pins', []), n = el.dataset.cat; LS.set('pins', p.includes(n) ? p.filter(x => x !== n) : p.concat([n])); rendreBudgets(); break; }
     case 'ordreBud': LS.set('ordreBud', el.dataset.t); rendreReglages(); rendre(true); break;
     case 'seuil': LS.set('seuil', +el.dataset.t); rendreReglages(); rendre(true); break;
     case 'discret': LS.set('discret', !LS.get('discret', false)); if (S.form && S.form.mode === 'reglages') rendreReglages(); rendre(true); break;
@@ -6307,14 +6294,12 @@ document.addEventListener('click', ev => {
     case 'ech-save': enregistrerEch(false); break;
     case 'ech-stop': enregistrerEch(true); break;
     case 'ech-del': if (!S.form.arm) { S.form.arm = true; rendreEch(); } else { const x = trouverEch(S.form.id); fermer(); if (x) { x.deleted = true; x.pending = true; rendre(true); toast('Ligne supprimée'); enfiler({ op: 'ech-del', id: x.id }); } } break;
-    case 'bud-edit': { const c = cats().find(x => x.nom === el.dataset.cat); S.form.edit = c.nom; S.form.val = txtNum(c.budget); S.form.suivi = c.suivi || 'Mensuel'; rendreBudgets(); break; }
-    case 'bud-suivi': S.form.suivi = el.dataset.t; rendreBudgets(); break;
-    case 'bud-ok': okBudget(); break;
     case 'cat-new': ouvrirCat(null); break;
     case 'cat-open': ouvrirCat(el.dataset.cat); break;
     case 'cat-mv': deplacerCat(el.dataset.cat, +el.dataset.d); break;
     case 'cat-g': S.form.groupe = el.dataset.t; rendreCatEdit(); break;
     case 'cat-suivi': S.form.suivi = el.dataset.t; rendreCatEdit(); break;
+    case 'cat-ex': S.form.ex = !S.form.ex; S.form.exTouche = true; el.classList.toggle('on', S.form.ex); break;
     case 'cat-cible': S.form.cible = el.dataset.cat; S.form.arm = false; rendreCatEdit(); break;
     case 'cat-save': enregistrerCat(); break;
     case 'cat-del': retirerCat(); break;
