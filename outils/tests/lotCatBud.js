@@ -60,9 +60,9 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   ok('K_rienSansToucher', kc && kq.length === 0 && kon === 'Mensuel' && kap[0] === 300 && kap[1] === '' && kt.indexOf('BUDGET PAR MOIS') < kt.indexOf('GROUPE'), { kc, kq, kon, kap, kav: JSON.stringify(kav || null).slice(0, 120) });
   // L : Entrée dans le champ budget enregistre ; la liste revient à la même place
   await p.evaluate(() => { $('#sheet').scrollTop = 200; }); const y0 = await p.evaluate(() => $('#sheet').scrollTop);
-  await p.click(`[data-act="cat-open"][data-cat="${kc}"]`); await p.fill('[data-f="budget"]', '45'); await p.press('[data-f="budget"]', 'Enter'); await p.waitForTimeout(100);
+  await p.click(`[data-act="cat-open"][data-cat="${kc}"]`); const lhaut = await p.evaluate(() => $('#sheet').scrollTop); await p.fill('[data-f="budget"]', '45'); await p.press('[data-f="budget"]', 'Enter'); await p.waitForTimeout(100);
   const lq = await file(), ly = await p.evaluate(() => [$('#sheet').scrollTop, S.form && S.form.mode]);
-  ok('L_entreeEtPlace', lq.some(x => x[0] === 'budget' && x[1].budget === 45 && x[1].suivi === 'Mensuel') && ly[1] === 'budgets' && Math.abs(ly[0] - y0) < 2, { lq, ly, y0 });
+  ok('L_entreeEtPlace', lq.some(x => x[0] === 'budget' && x[1].budget === 45 && x[1].suivi === 'Mensuel') && ly[1] === 'budgets' && Math.abs(ly[0] - y0) < 2 && y0 > 50 && lhaut === 0, { lq, ly, y0, lhaut }); // (9.84) la fiche s'ouvre en haut
   // J : ★ et flèches restent sur l'écran unique
   const j0 = await p.evaluate(() => cats().filter(c => c.groupe === 'Vie courante').map(c => c.nom));
   await p.click(`[data-act="cat-mv"][data-cat="${j0[1]}"][data-d="-1"]`); await p.click(`[data-act="pin"][data-cat="${j0[0]}"]`);

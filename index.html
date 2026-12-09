@@ -779,7 +779,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.83';
+const VERSION = '9.84';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2701,7 +2701,7 @@ function ouvrirCat(nom) {
   S.form = c ? { mode: 'catedit', ancien: c.nom, nom: c.nom, groupe: c.groupe, arm: false, cible: null, budget: c.budget > 0 ? txtNum(c.budget) : '', suivi: c.suivi || 'Mensuel', ex: exclusSerie().includes(c.nom), exTouche: true }
     : { mode: 'catedit', ancien: null, nom: '', groupe: 'Loisirs', budget: '', suivi: 'Annuel', arm: false, ex: false, exTouche: false }; // (9.83) budget et séries dans la même fiche
   S.form.b0 = S.form.budget; S.form.s0 = S.form.suivi; S.form.ex0 = S.form.ex; // (9.83) on n'envoie que ce que la personne a changé
-  rendreForm();
+  rendreForm(); $('#sheet').scrollTop = 0; // (9.84) la fiche s'ouvre en haut, budget visible (sinon elle gardait la position de la liste)
 }
 function rendreCatEdit() {
   const f = S.form, n = f.ancien ? usage(f.ancien) : 0;
