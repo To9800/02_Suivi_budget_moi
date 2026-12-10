@@ -104,10 +104,10 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.filtre = { cat: null, q: '', grp: null }; S.tab = 'stats'; S.statsVue = 'annee'; rendre();
     const sec = () => { const x = document.body.innerText, i = x.indexOf('MES ABONNEMENTS'); return x.slice(i, i + 700); };
     const a1 = sec(); document.querySelector('[data-act="abo-finis"]').click(); const a2 = sec();
-    S.statsVue = 'mois'; S.m = 11; rendre(); const mo = document.body.innerText;
+    S.statsVue = 'mois'; S.y = 2026; S.m = 11; rendre(); const mo = document.body.innerText;
     return { j, a1, a2, pctMois: /VS TA MOYENNE/.test(mo) && /[+−-]\d+ %/.test(mo.slice(mo.indexOf('PAR CATÉGORIE'))) };
   });
-  if (SHOTS) { await p.evaluate(() => { S.statsVue = 'mois'; S.m = 11; rendre(); }); await p.screenshot({ path: SHOTS + '/mois.png', fullPage: true }); await p.evaluate(() => { S.filtre = { cat: S.journal.find(e => e.y === 2026 && e.m === 11 && (catMap()[e.cat] || {}).type === 'Dépense').cat, q: '', grp: null }; S.tab = 'journal'; rendre(); }); await p.screenshot({ path: SHOTS + '/recap.png', fullPage: true }); await p.evaluate(() => { S.filtre = { cat: null, q: '', grp: null }; S.tab = 'stats'; S.statsVue = 'annee'; rendre(); }); await p.screenshot({ path: SHOTS + '/abos.png', fullPage: true }); }
+  if (SHOTS) { await p.evaluate(() => { while (S.form) fermer(); S.statsVue = 'mois'; S.m = 11; rendre(); }); await p.screenshot({ path: SHOTS + '/mois.png', fullPage: true }); await p.evaluate(() => { S.filtre = { cat: S.journal.find(e => e.y === 2026 && e.m === 11 && (catMap()[e.cat] || {}).type === 'Dépense').cat, q: '', grp: null }; S.tab = 'journal'; rendre(); }); await p.screenshot({ path: SHOTS + '/recap.png', fullPage: true }); await p.evaluate(() => { S.filtre = { cat: null, q: '', grp: null }; S.tab = 'stats'; S.statsVue = 'annee'; rendre(); }); await p.evaluate(() => { const e = [...document.querySelectorAll('.sec')].find(x => /ABONNEMENTS/.test(x.innerText)); scrollTo(0, e.offsetTop - 60); }); await p.screenshot({ path: SHOTS + '/abos.png' }); }
   ok('H_recapEtAbos', hh.j.tot && hh.j.nov && hh.j.dec && !hh.j.jan && hh.j.ordre && hh.j.lignes === hh.j.n
     && /TA PART/.test(hh.a1) && /YouTube Famille/.test(hh.a1) && /5,00 €\/mois/.test(hh.a1) && /sur 29,99/.test(hh.a1) && !/Vieux abo/.test(hh.a1) && /Terminés en 2026 : 1/.test(hh.a1)
     && /Vieux abo/.test(hh.a2) && hh.pctMois, hh);

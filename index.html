@@ -1688,7 +1688,7 @@ function rendre(silencieux) {
   memo = new Map(); S._jeu = null;
   clearTimeout(S._ann); S._ann = setTimeout(() => { try { suiviTirelires(); } catch (e) {} try { annoncerJeu(); } catch (e) {} try { figerJeu(); } catch (e) {} }, 900);
   const st = statut(S.y, S.m);
-  $('#mlabel').innerHTML = esc(moisLabel(S.y, S.m).toUpperCase()) + '<small>' + (st === 'cours' ? 'EN COURS' : st === 'passe' ? 'TERMINÉ' : 'PRÉVISION') + '</small>';
+  $('#mlabel').innerHTML = esc(moisLabel(S.y, S.m).toUpperCase()) + '<small>' + (S.tab === 'journal' && recapAn() ? "TOUTE L'ANNÉE " + S.y : st === 'cours' ? 'EN COURS' : st === 'passe' ? 'TERMINÉ' : 'PRÉVISION') + '</small>';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.act === 'tab:' + S.tab));
   { const hp = $('#hprog'), hd = $('#hdefis'); if (hd) hd.hidden = !(on('jeu') || on('defi') || on('series') || on('bilan')); if (hp) { hp.hidden = !(on('jeu') || on('defi') || on('series') || on('bilan')); try { majBadgeProgres(on('jeu') && S.data ? etatJeu() : null); } catch (e) {} } }
   document.body.classList.toggle('discret', !!LS.get('discret', false));
@@ -2162,6 +2162,10 @@ function okFiltre(cat) {
 }
 function dTri(e) { if (!e.date) return ''; const d1 = e.y && e.m ? e.y + '-' + String(e.m).padStart(2, '0') + '-01' : ''; return d1 && e.date < d1 ? d1 : e.date; } // (9.88)
 // (9.92, Théo) Journal filtré sur une catégorie ou un groupe (budget touché, fiche de Stats) : toutes les lignes de l'année, rangées par mois
+const sgnD = v => v < 0 ? '+' + e2(-v) : '−' + e2(v), sgnR = v => v < 0 ? '−' + e2(-v) : '+' + e2(v);
+// (9.92) ce que Prévu (Échéancier) a prélevé pour la catégorie filtrée cette année, à ce jour (pas dans le Journal)
+function prevuAn() { const c = S.filtre.cat; if (!c) return 0; let t = 0; for (let k = 1; k <= 12; k++) { if (S.y * 12 + k > nowYM()) break; const p = calc(S.y, k).par[c]; if (p) t += p.e; } return t; }
+const lignePrevuAn = () => { const pe = prevuAn(); return Math.abs(pe) >= 0.5 ? `<div class="note" style="display:block;margin-top:8px">+ ${e2(pe)} € prélevés par Prévu en ${S.y} à ce jour (pas dans le Journal).</div>` : ''; };
 const recapAn = () => !S.filtre.q && !!(S.filtre.cat || S.filtre.grp);
 function lignesMois() {
   const cm = catMap(), q = norm(S.filtre.q || '');
@@ -2179,7 +2183,7 @@ function montantLigne(t, v) {
 function htmlListe() {
   const l = lignesMois();
   if (!l.length && S.filtre.q) return `<div class="chips" style="margin-top:10px"><button class="chip ${S.filtre.anSeul ? '' : 'on'}" data-act="qan" data-v="0">Toutes les années</button><button class="chip ${S.filtre.anSeul ? 'on' : ''}" data-act="qan" data-v="1">${S.y} seulement</button></div><div class="empty">Aucune ligne ne correspond.</div>`;
-  if (!l.length && recapAn()) return `<div class="empty">Aucune ligne saisie en ${S.y}.</div>`;
+  if (!l.length && recapAn()) return lignePrevuAn() + `<div class="empty">Aucune ligne saisie en ${S.y}.</div>`;
   if (!l.length) return `<div class="empty">${S.filtre.q || S.filtre.cat || S.filtre.grp ? 'Aucune ligne saisie ne correspond.' : 'Rien de saisi ce mois-ci. Le + en bas, c\'est par là.'}</div>`;
   let dep = 0, rev = 0;
   const ra = recapAn(), parM = {};
@@ -2189,7 +2193,7 @@ function htmlListe() {
     const t = c ? c.type : '';
     if (t === 'Revenu' || t === 'Retrait') rev += e.montant; else dep += e.montant;
     let st = '';
-    if (ra && e.m !== mPrec) { mPrec = e.m; const o = parM[e.m]; st = `<div class="sec jmois" style="margin-top:14px"><span>${esc(MOIS[e.m - 1].toUpperCase())}</span><span>${o.d ? '−' + e2(o.d) : ''}${o.r ? (o.d ? ' · ' : '') + '+' + e2(o.r) : ''}</span></div>`; }
+    if (ra && e.m !== mPrec) { mPrec = e.m; const o = parM[e.m]; st = `<div class="sec jmois" style="margin-top:14px"><span>${esc(MOIS[e.m - 1].toUpperCase())}</span><span>${o.d ? sgnD(o.d) : ''}${o.r ? (o.d ? ' · ' : '') + sgnR(o.r) : ''}</span></div>`; }
     return st + `<button class="jl ${e.pending ? 'pend' : ''} ${e.nw ? 'nw' : ''}" data-act="edit" data-id="${e.id}"><div class="l"><div>${esc(e.lib || e.cat)}</div><div class="c">${S.filtre.q ? esc(MC[e.m - 1]) + (S.filtre.anSeul ? '' : ' ' + e.y) + ' · ' : ''}${esc(e.cat)}${e.date ? ' · le\u00a0' + (+e.date.slice(8)) + '/' + esc(e.date.slice(5, 7)) : ''}${e.especes ? ' · <span class="espm">💶 espèces</span>' : ''}${c ? '' : ' · catégorie inconnue'}${e.pending ? ' · envoi…' : ''}</div></div>
       ${montantLigne(t, e.montant)}</button>`;
   }).join('');
@@ -2200,7 +2204,7 @@ function htmlListe() {
     tete = `<div class="chips" style="margin-top:10px"><button class="chip ${S.filtre.anSeul ? '' : 'on'}" data-act="qan" data-v="0">Toutes les années</button><button class="chip ${S.filtre.anSeul ? 'on' : ''}" data-act="qan" data-v="1">${S.y} seulement</button></div>`
       + (!S.filtre.anSeul && ans.length > 1 ? `<div class="note" style="display:block;margin-top:6px">${ans.map(a => `${a} : <b>−${e0(parAn[a])}</b>`).join(' · ')}</div>` : '');
   }
-  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL SAISI ${S.y}</span><span>${dep ? '−' + e2(dep) : ''}${rev ? (dep ? ' · ' : '') + '+' + e2(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + rows;
+  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL SAISI ${S.y}</span><span>${dep ? sgnD(dep) : ''}${rev ? (dep ? ' · ' : '') + sgnR(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + lignePrevuAn() + rows;
   return tete + `<div class="sec" style="margin-top:14px"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''}${S.filtre.q ? (S.filtre.anSeul ? ' EN ' + S.y : ' · TOUTES ANNÉES') : ''}</span><span>−${e0(dep)}${rev ? ' · +' + e0(rev) : ''}</span></div>` + rows;
 }
 function majListe() { const z = $('#liste'); if (z) z.innerHTML = htmlListe(); }
@@ -2301,13 +2305,13 @@ function sectionsModeEmploi() {
       ['🖼', 'LA VITRINE', "De part et d'autre de la jauge : tes affiches à gauche, tes écussons à droite (3 de chaque). Touche-les pour les voir en grand ou changer ceux qui sont exposés."],
       ['🛍', 'ACHATS PLAISIR', "Tout en bas de l'accueil : tes achats plaisir du mois, traduits en heures de travail, et ta liste d'envies (une envie attend quelques jours avant d'être achetée)."]]],
     ['journal', '🧾', 'JOURNAL', 'Toutes tes lignes, mois par mois.', [
-      ['🧾', 'LE JOURNAL', "Chaque dépense, revenu ou épargne saisi, du plus récent au plus ancien. Change de mois avec ‹ ›, cherche un libellé ou filtre par catégorie. <b>Touche une ligne</b> pour la corriger ou la supprimer."]]],
+      ['🧾', 'LE JOURNAL', "Chaque dépense, revenu ou épargne saisi, du plus récent au plus ancien. Change de mois avec ‹ ›, cherche un libellé ou filtre par catégorie. Filtre une catégorie (ou touche un budget) : tu vois <b>toute l'année</b>, mois par mois, avec le total. <b>Touche une ligne</b> pour la corriger ou la supprimer."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
       ['🔁', "L'ÉCHÉANCIER", "Loyer, abonnements, salaire, virement d'épargne automatique : saisis-les <b>une fois</b>, ils comptent chaque mois tout seuls (ou chaque trimestre, chaque année…). Touche une ligne pour la modifier, la mettre en pause, noter le montant réel du mois ou un nouveau montant à partir d'un mois. Abonnement partagé : dans sa fiche, tape ta part sous MA PART ; Stats › Mes abonnements montre alors ce que toi tu paies."],
       ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Au quotidien › Montant réel) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes). <b>Rappel</b> : dans la même fiche, touche « 🔔 Me le rappeler chaque mois » : le lendemain du jour prévu, l'accueil te demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
       ['🛒', 'ACHATS ET REVENUS À VENIR', "Un achat prévu pour plus tard compte déjà dans ta fin de mois. Le jour venu, l'accueil te demande « C'est fait ? » : PAYÉ ✓ l'ajoute au Journal."]]],
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
-      ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : la vue de l'année (mois par mois, ton épargne, la comparaison des années) ou celle du mois (le détail par catégorie). Pratique pour voir où part l'argent. <b>Astuce</b> : glisse le doigt de droite à gauche (ou l'inverse) au milieu de l'écran pour passer d'une vue à l'autre (et, dans Progrès, de Bilans à Défis, Succès, Style). Sur l'accueil et dans le Journal, le même geste change de mois ; dans Prévu, il passe de « Ce mois-ci » à « Tout l'échéancier »."]]],
+      ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : la vue de l'année (mois par mois, ton épargne, la comparaison des années) ou celle du mois (le détail par catégorie ; « +25 % » = au-dessus de ta moyenne, mois terminé seulement). Pratique pour voir où part l'argent. <b>Astuce</b> : glisse le doigt de droite à gauche (ou l'inverse) au milieu de l'écran pour passer d'une vue à l'autre (et, dans Progrès, de Bilans à Défis, Succès, Style). Sur l'accueil et dans le Journal, le même geste change de mois ; dans Prévu, il passe de « Ce mois-ci » à « Tout l'échéancier »."]]],
     ['progres', '🏆', 'PROGRÈS ET DÉFIS', 'Dans Stats › PROGRÈS : bilans, défis, succès et collection. Pour rendre le budget un peu plus amusant.', [
       ['📜', 'BILANS', "Le récap de chaque mois (du 1er au 5) et l'historique."],
       ['🐷', 'MES TIRELIRES', "Une tirelire par projet (ex. « Japon », 2 000 € pour juin) : crée-la dans Stats › Progrès › Défis › MES TIRELIRES › + NOUVELLE (objectif et date facultatifs), ou depuis + › ÉPARGNE. Ensuite, quand tu mets de côté (ou retires), touche <b>🐷 Japon</b> sous « POUR UN PROJET ». Sur l'accueil : ce qu'elle contient, ce qu'il manque et combien mettre par mois. C'est une <b>partie</b> de ton épargne, pas de l'argent en plus. Ta tirelire est un cochon en verre qui se remplit de pièces : à chaque versement, une pièce tombe (avec un petit son, à couper dans le détail de la tirelire) et le pourcentage monte. Image : choisis-en une, « Aucune », ou tape ton propre emoji. Un message t'encourage à 25, 50 et 75 %. Objectif atteint (au plus tôt le mois suivant sa création) : <b>+25 XP</b> de 200 à 499 €, <b>+60 XP</b> de 500 à 1 499 €, <b>+150 XP</b> dès 1 500 € ; une fois par tirelire, une par mois au plus (la plus grosse), si tu as plus versé que retiré ce mois-là. Dans le détail : « En avance / Il manque … » te dit si tu suis ton rythme jusqu'à la date ; touche le cochon pour rejouer l'animation. Du 1er au 7, la carte « Nouveau mois » te rappelle combien mettre. Pour verser vite : ouvre ta tirelire › <b>↓ METTRE DE CÔTÉ</b> (ou ↑ RETIRER) : la saisie s'ouvre déjà réglée, tu tapes le montant, et tu reviens voir la pièce tomber. Projet fini : ouvre-la › TERMINER. <b>Virement automatique</b> (ex. 50 € le 5 sur ton livret) : dans <b>Prévu</b>, crée ou ouvre la ligne d'épargne et choisis la tirelire sous « POUR UN PROJET » : elle grossit toute seule chaque mois. <b>💸 Dépenser</b> (au musée, à l'hôtel…) : ouvre ta tirelire › 💸 Dépenser › montant et libellé : la dépense va dans ta catégorie (« Voyages » la 1re fois, puis la dernière choisie) et le même montant est retiré de ta tirelire et de ton épargne ; ton argent du mois ne bouge pas. Si cette tirelire reçoit un <b>virement programmé</b> et que tu as aussi un budget pour ces dépenses (Voyages), choisis-le dans la tirelire sous « Budget payé par cette tirelire » : il n'est plus compté une 2e fois dans ton mois (la barre affiche « 🐷 payé par ta tirelire »)."],
@@ -5513,6 +5517,7 @@ function moisAnnee(y) {
   });
 }
 const pct = (a, b) => b ? Math.round((a - b) / Math.abs(b) * 100) : null;
+const deltaMoy = p => p == null ? '' : `<span class="${p >= 20 ? 'c-bad' : p <= -20 ? 'c-ok' : 'muted'}">${p > 0 ? '+' : ''}${p} %</span>`; // (9.92) rouge seulement à partir de +20 %
 const delta = p => p == null ? '' : `<span class="${p > 0 ? 'c-bad' : 'c-ok'}">${p > 0 ? '+' : ''}${p} %</span>`;
 // (9.91, Théo) Échelle légère à gauche des graphiques de l'année : 3 à 5 repères ronds (0, 500, 1k, 1,5k…)
 const AXE_L = 34;
@@ -5582,12 +5587,12 @@ function statsAnnee(y) {
     // (9.92, Théo) Seulement les abonnements en cours, ta part sur la même ligne ; les terminés sur une ligne repliée
     const cy = now.getFullYear(), mref = y < cy ? 12 : y > cy ? 1 : now.getMonth() + 1;
     const parMois = { Mensuel: 1, Trimestriel: 3, Semestriel: 6, Annuel: 12 };
-    abos.forEach(a => { const pt = partAbo(a.e); a.pt = pt; a.anP = pt ? a.an * pt / a.e.montant : a.an; a.cours = echEnCours(a.e, y, mref); a.mois = (pt || a.e.montant) / (parMois[a.e.freq] || 12); a.moisT = a.e.montant / (parMois[a.e.freq] || 12); });
+    abos.forEach(a => { const pt = partAbo(a.e); a.pt = pt; a.anP = pt ? a.an * pt / a.e.montant : a.an; a.cours = Array.from({ length: 13 - mref }, (_, i) => mref + i).some(k => echEnCours(a.e, y, k)); a.mois = (pt || a.e.montant) / (parMois[a.e.freq] || 12); a.moisT = a.e.montant / (parMois[a.e.freq] || 12); });
     const cours = abos.filter(a => a.cours).sort((a, b) => b.mois - a.mois), finis = abos.filter(a => !a.cours);
     const tp = cours.reduce((t, a) => t + a.mois, 0), tt = cours.reduce((t, a) => t + a.moisT, 0), part = tp < tt - 0.5, tan = abos.reduce((t, a) => t + a.anP, 0);
     h += `<div class="sec"><span>MES ABONNEMENTS</span><span>${part ? 'TA PART ' : ''}${e0(tp)}/MOIS</span></div>`;
-    h += `<div class="note" style="display:block;margin:-2px 0 4px;font-size:12px">${cours.length} en cours${part ? ` · ${e0(tt)}/mois en tout avec ce que paient les autres` : ''} · ${e0(tan)} payés en ${y}${part ? ' (ta part)' : ''}</div>`;
-    const ligne = a => `<button class="up" data-act="ech" data-id="${a.e.id}"><span>${esc(a.e.freq.toUpperCase())}</span><span>${esc(a.e.lib)}</span><span style="white-space:nowrap">${a.e.freq === 'Mensuel' ? (a.pt ? `<b>${e2(a.pt)} €/mois</b> <small class="muted">(sur ${e2(a.e.montant)})</small>` : e2(a.e.montant) + ' €/mois') : (a.pt ? `<b>${e2(a.pt)} €/${a.e.freq === 'Annuel' ? 'an' : a.e.freq === 'Trimestriel' ? 'trim.' : 'sem.'}</b> <small class="muted">(sur ${e2(a.e.montant)})</small>` : e2(a.e.montant) + ' €/' + (a.e.freq === 'Annuel' ? 'an' : a.e.freq === 'Trimestriel' ? 'trim.' : 'sem.'))}</span></button>`;
+    h += `<div class="note" style="display:block;margin:-2px 0 4px;font-size:12px">${cours.length} en cours${part ? ` · ${e0(tt)}/mois en tout avec ce que paient les autres` : ''} · ${e0(tan)} sur l'année ${y}${part ? ' (ta part)' : ''}</div>`;
+    const ligne = a => `<button class="up" data-act="ech" data-id="${a.e.id}"><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(a.e.lib)}</span><span style="white-space:nowrap;flex:none">${!a.cours ? (() => { let k = 12; while (k > 1 && !(echMontant(a.e, y, k, true) > 0)) k--; return `<small class="muted" style="font-size:12px">jusqu'en ${MOIS[k - 1]}</small> · ${e0(a.anP)}`; })() : a.e.freq === 'Mensuel' ? (a.pt ? `<b>${e2(a.pt)} €/mois</b> <small class="muted" style="font-size:12px">(sur ${e2(a.e.montant)})</small>` : e2(a.e.montant) + ' €/mois') : (a.pt ? `<b>${e2(a.pt)} €/${a.e.freq === 'Annuel' ? 'an' : a.e.freq === 'Trimestriel' ? 'trim.' : 'sem.'}</b> <small class="muted" style="font-size:12px">(sur ${e2(a.e.montant)})</small>` : e2(a.e.montant) + ' €/' + (a.e.freq === 'Annuel' ? 'an' : a.e.freq === 'Trimestriel' ? 'trim.' : 'sem.'))}</span></button>`;
     cours.forEach(a => h += ligne(a));
     if (finis.length) {
       h += `<button class="chip" data-act="abo-finis" style="margin-top:8px">Terminés en ${y} : ${finis.length} · ${e0(finis.reduce((t, a) => t + a.anP, 0))} ${S.aboFinis ? '▴' : '▾'}</button>`;
@@ -5610,19 +5615,21 @@ function statsAnnee(y) {
 }
 function statsMois(y, m) {
   const c = calc(y, m), cm = catMap();
-  const moy12 = n => { let t = 0, k = 0; for (let i = 1; i <= 12; i++) { const z = y * 12 + m - 1 - i, yy = Math.floor(z / 12), mm = (z % 12) + 1; t += montantCat(n, yy, mm); k++; } return t / k; };
+  // (9.92) moyenne sur les mois d'avant qui ont des dépenses (12 au plus) : un fichier récent n'a pas des « 0 » qui gonflent les %
+  const act = []; for (let i = 1; i <= 12; i++) { const z = y * 12 + m - 1 - i, yy = Math.floor(z / 12), mm = (z % 12) + 1, d = calc(yy, mm).dep; if (d > 0) act.push({ yy, mm, d }); }
+  const nAct = act.length, moy12 = n => nAct ? act.reduce((t, o) => t + montantCat(n, o.yy, o.mm), 0) / nAct : 0;
   const l = Object.keys(c.par).filter(n => cm[n].type === 'Dépense' && !estAv(n)).map(n => ({ n, v: c.par[n].j + c.par[n].e, moy: moy12(n) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
   const tot = c.dep, pm = m === 1 ? calc(y - 1, 12) : calc(y, m - 1);
-  let tm = 0; for (let i = 1; i <= 12; i++) { const z = y * 12 + m - 1 - i; tm += calc(Math.floor(z / 12), (z % 12) + 1).dep; } tm /= 12;
+  const tm = nAct >= 3 ? act.reduce((t, o) => t + o.d, 0) / nAct : 0;
   let h = `<div class="ticket" style="margin-top:12px"><div class="tl tot"><span>DÉPENSES DU MOIS</span><span>${e2(tot)}</span></div>
     <div class="tl"><span>VS MOIS PRÉCÉDENT</span><span>${delta(pct(tot, pm.dep)) || '—'}</span></div>
-    <div class="tl"><span>VS TA MOYENNE (12 MOIS)</span><span>${delta(pct(tot, tm)) || '—'}</span></div></div>`;
+    <div class="tl"><span>VS TA MOYENNE (${nAct >= 3 ? nAct + ' MOIS' : 'PAS ENCORE'})</span><span>${y * 12 + m < nowYM() ? delta(pct(tot, tm)) || '—' : 'mois pas fini'}</span></div></div>`;
   if (!l.length) return h + '<div class="empty">Aucune dépense ce mois-ci.</div>';
   const mx = Math.max(l[0].v, ...l.map(x => x.moy));
-  const fini = y * 12 + m < nowYM(); // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
+  const fini = y * 12 + m < nowYM() && nAct >= 3; // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
   h += `<div class="sec"><span>PAR CATÉGORIE</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
-  l.forEach(x => h += `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? delta(pct(x.v, x.moy)) : ''}</span></button>`);
-  h += `<div class="note">${fini ? '%' : 'Les % arrivent quand le mois est terminé.'} et trait : comparé à ta moyenne des 12 mois d'avant. En rouge : 20 % au-dessus. Touche une catégorie pour voir son historique.</div>`;
+  l.forEach(x => h += `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? deltaMoy(pct(x.v, x.moy)) : ''}</span></button>`);
+  h += `<div class="note">Trait : ta moyenne des mois d'avant (12 au plus). ${fini ? '% : écart avec cette moyenne, en rouge à partir de +20 %.' : nAct < 3 ? 'Les % arrivent après 3 mois de dépenses notées.' : 'Les % arrivent quand le mois est terminé.'} Touche une catégorie pour voir son historique.</div>`;
   return h;
 }
 
