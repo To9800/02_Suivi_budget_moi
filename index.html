@@ -229,6 +229,7 @@ body.discret .big,body.discret .phrase,body.discret .ticket .tl span:last-child,
 .chip.opt:not(.on){border-style:dashed}.optrow{display:grid;gap:8px;margin:0 0 6px}.optrow .chip{margin:0;padding:6px 4px;justify-content:center;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.optl{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ink3);text-align:center;margin:-2px 0 4px}
 .pbh b{font-size:16px;font-weight:600;letter-spacing:0}.pbs{font-size:12px;color:var(--ink3);margin-top:1px}
 body.discret .pbh b{filter:blur(7px)}
+body.discret .axe{filter:blur(4px)}
 .sbar{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;padding:5px 0}
 .sbar .n{width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:uppercase}
 .sbar .b{flex:1;height:8px;background:var(--track);border-radius:4px;overflow:hidden}
@@ -780,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.90';
+const VERSION = '9.91';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2019,6 +2020,7 @@ const INFOS = {
   tirDep: ["PAYÉ AVEC LA TIRELIRE", "La dépense compte normalement dans ta catégorie (« Voyages » la 1re fois, puis la dernière choisie pour cette tirelire), et le même montant est <b>retiré</b> de ta tirelire et de ton épargne (ton livret). Ton argent du mois ne bouge pas : c'est l'épargne qui paie. Exemple : musée 15\u00a0€ → Voyages +15\u00a0€, tirelire −15\u00a0€, épargne −15\u00a0€. Supprimer ou modifier la dépense corrige aussi le retrait. Si tu as choisi ce budget sous « Budget payé par cette tirelire », il n'est plus retiré de ton mois : passe alors par 💸 Dépenser pour tes achats."],
   projetEch: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que ce virement automatique remplit : chaque mois, le jour prévu, elle grossit toute seule. Exemple : 50 € le 5 pour 🗾 Japon → +50 € dans la tirelire chaque 5 du mois."],
   tirLignes: ["SES MOUVEMENTS", "Comptent : les versements et retraits où tu as choisi cette tirelire (sous « POUR UN PROJET »), et les virements programmés dans Prévu. C'est une <b>partie</b> de ton épargne, pas de l'argent en plus. Touche une ligne pour la corriger. Exemple : +120 € le 5 puis −40 € le 20 → la tirelire a 80 € de plus."],
+  partAbo: ["MA PART", "Tu partages cet abonnement ? Tape ce que <b>toi</b> tu paies (même rythme que le montant). Stats › Mes abonnements affiche alors ta vraie part. Exemple : Canal+ 15,99 €/mois, ton frère paie la moitié → ta part <b>8 €</b>. Ton budget ne change pas : ce que les autres te remboursent arrive à part."],
   projet: ["POUR UN PROJET", "Choisis la <b>tirelire</b> que cet argent remplit (ou dont il sort, si tu retires). C'est une <b>partie</b> de ton épargne, pas de l'argent en plus. Exemple : 120 € pour 🗾 Japon → la tirelire passe de 620 € à 740 €."],
   objectif: ["OBJECTIF D'ÉPARGNE", "Ton <b>épargne nette</b> de l'année : ce que tu as mis de côté <b>moins</b> ce que tu as retiré. Exemple : 300 € versés, 2 661 € retirés → <b>−2 361 €</b>. Un transfert livret → PEA (retrait + versement) ne change rien ; un prêt à un proche ne compte pas. Touche la jauge pour voir le détail."],
   prelever: ["À PRÉLEVER", "Les charges de l'Échéancier pas encore passées ce mois-ci, plus tes achats prévus : de l'argent déjà « réservé »."],
@@ -2123,7 +2125,7 @@ function vueAccueil() {
     const nb = tous.filter(x => x.etat === 'bad').length;
     const rb = b.budVar - b.vr;
     h += `<div class="sec"><span>MES BUDGETS ${qi('budgets')}</span><span>${nb ? nb + ' DÉPASSÉ' + (nb > 1 ? 'S' : '') : ''}</span></div>
-      <div class="note" style="margin:-2px 0 4px"><span>Dépenses courantes ${e0(b.vr)} sur ${e0(b.budVar)} de budgets ce mois${budPayesTir(S.y, S.m) > 0.5 ? ' (dont ' + e0(budPayesTir(S.y, S.m)) + ' payés par tes tirelires)' : ''} : <b style="font-weight:500" class="${rb < 0 ? 'c-bad' : 'c-ok'}">${rb < 0 ? 'dépassés de ' + e0(-rb) : e0(rb) + ' restants'}</b></span></div>` + blocEfforts(tous);
+      <div class="note" style="margin:-2px 0 4px"><span>Dépenses courantes ${e0(b.vr)} sur ${e0(b.budVar)} de budgets ce mois${budPayesTir(S.y, S.m) > 0.5 ? ' (dont ' + e0(budPayesTir(S.y, S.m)) + ' payés par tes tirelires)' : ''} : <b style="font-weight:500" class="${rb < 0 ? 'c-bad' : 'c-ok'}">${rb < 0 ? 'dépassés de ' + e0(-rb) : e0(rb) + ' restants'}</b><br><span class="muted" style="font-size:12px">Touche un budget pour voir son détail.</span></span></div>` + blocEfforts(tous);
     bl.forEach(x => {
       const w = Math.min(100, x.ratio * 100), col = x.etat === 'bad' ? 'var(--bad)' : x.etat === 'warn' ? 'var(--warn)' : x.etat === 'ok' ? 'var(--ok)' : 'var(--ink3)';
       const ry = rythmeBudget(x, S.y, S.m), ryt = ry == null || Math.abs(ry) < 1 ? '' : `<div class="ryt ${ry > 0 ? 'haut' : 'bas'}">${ry > 0 ? '▲ ' + e0(ry) + ' au-dessus du rythme' : '▼ ' + e0(-ry) + ' sous le rythme'} à ce jour</div>`;
@@ -2662,8 +2664,12 @@ function enregistrerEch(stop) {
   if (!e.cat) return ($('#ferr').textContent = 'Choisis une catégorie');
   if (e.h && e.i && (e.i * 12 + e.g) < (e.h * 12 + e.f)) return ($('#ferr').textContent = 'La fin est avant le début');
   let x = f.id ? trouverEch(f.id) : null;
+  const pa = (catMap()[e.cat] || {}).groupe === 'Abonnements' ? numTxt(f.part || '') : 0; // (9.91) ta part d'un abonnement partagé
+  if (pa > 0 && pa >= e.montant) return ($('#ferr').textContent = 'Ta part doit être plus petite que le montant (sinon laisse vide)');
+  const libAvant = x ? String(x.lib || '').trim() : null;
   if (x) Object.assign(x, e, { pending: true });
   else { x = Object.assign({ id: uid(), ligne: null, srv: null, pending: true }, e); S.data.echeancier.push(x); }
+  if (pa > 0 || (libAvant && prefEnvies().ab[libAvant])) enregistrerPartAbo(libAvant, String(e.lib).trim(), (catMap()[e.cat] || {}).groupe === 'Abonnements' ? pa : 0);
   fermer(); rendre(true); toast(stop ? 'Arrêté après ' + MOIS[now.getMonth()] : 'Échéancier mis à jour');
   enfiler({ op: 'ech-save', id: x.id });
 }
@@ -2977,7 +2983,7 @@ function prevuMois() {
 function ouvrirEch(x, ctx) {
   const ym = { y: now.getFullYear(), m: now.getMonth() + 1 }, nx = nowYM() + 1;
   S.form = x ? { mode: 'ech', id: x.id, lib: x.lib, montant: txtNum(x.montant), cat: x.cat, freq: x.freq || 'Mensuel', jour: x.jour || 1, f: x.f || 1, g: x.g || 12, h: x.h || null, i: x.i || null, pause: !!x.pause, all: false, arm: false,
-      ctx: ctx ? { y: S.y, m: S.m } : null, reel: '', nouv: '', ny: Math.floor((nx - 1) / 12), nm: ((nx - 1) % 12) + 1 }
+      ctx: ctx ? { y: S.y, m: S.m } : null, part: (v => v ? txtNum(v) : '')(prefEnvies().ab[String(x.lib || '').trim()]), reel: '', nouv: '', ny: Math.floor((nx - 1) / 12), nm: ((nx - 1) % 12) + 1 }
     : { mode: 'ech', id: null, lib: '', montant: '', cat: null, freq: 'Mensuel', jour: Math.min(28, now.getDate()), f: ym.m, g: 12, h: ym.y, i: null, pause: false, all: false, arm: false };
   rendreForm(); ouvrirSheet();
 }
@@ -3011,6 +3017,7 @@ function rendreEch() {
     <div class="grp" style="margin-top:${reelHaut ? 20 : 4}px">MONTANT</div>
     <input class="libin" data-f="montant" inputmode="decimal" placeholder="Montant en €" value="${esc(f.montant)}" style="margin-top:6px">
     ${x ? `<div class="note" id="montpasse" style="display:block;margin:2px 0 4px;font-size:12px">⚠ Le changer ici modifie aussi <b>les mois passés</b>.${mens && !echTermine(x) ? ` <button class="lnk" data-act="vers-nouv" style="font-size:12px">Nouveau montant à partir d'un mois ›</button>` : ''}</div>` : ''}
+    ${(catMap()[f.cat] || {}).groupe === 'Abonnements' ? `<div class="grp" style="margin:10px 0 4px">MA PART · SI TU LE PARTAGES ${qi('partAbo')}</div><input class="libin" data-f="part" inputmode="decimal" placeholder="Tout pour moi" value="${esc(f.part || '')}" style="margin:0 0 6px">` : ''}
     <div class="chips">${sel}</div>${tout}
     ${LIVRETS_LIES && (catMap()[f.cat] || {}).type === 'Épargne' && !estAv(f.cat) ? (() => { const cur = livretDe(f.lib); // (9.68) virement programmé : sur quel livret
       return `<div class="grp" style="margin:10px 0 4px">SUR QUEL COMPTE ${qi('livretsEch')}</div><div class="chips" style="margin:0 0 4px">${LIVRETS.map(n => `<button class="chip ${cur === n ? 'on' : ''}" data-act="livret" data-n="${n}">${n}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="livret" data-n="">Autre placement</button></div>`; })() : ''}
@@ -5497,10 +5504,19 @@ function moisAnnee(y) {
 }
 const pct = (a, b) => b ? Math.round((a - b) / Math.abs(b) * 100) : null;
 const delta = p => p == null ? '' : `<span class="${p > 0 ? 'c-bad' : 'c-ok'}">${p > 0 ? '+' : ''}${p} %</span>`;
+// (9.91, Théo) Échelle légère à gauche des graphiques de l'année : 3 à 5 repères ronds (0, 500, 1k, 1,5k…)
+const AXE_L = 30;
+function pasAxe(r) { const c = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 500000]; return c.find(p => r / p <= 4) || c[c.length - 1]; }
+function kEur(v) { const a = Math.abs(v), sg = v < 0 ? '−' : ''; return sg + (a >= 1000 ? String(Math.round(a / 100) / 10).replace('.', ',') + 'k' : String(Math.round(a))); }
+function axeY(mn, mx, sc, W) {
+  const p = pasAxe((mx - mn) || 1); let s = '';
+  for (let v = Math.ceil(mn / p) * p; v <= mx + 1e-9; v += p) { const y = sc(v); s += `<line x1="${AXE_L}" x2="${W + AXE_L}" y1="${y}" y2="${y}" stroke="var(--rule)" stroke-width="0.6" ${Math.abs(v) > 1e-9 ? 'stroke-dasharray="2 3"' : ''}/><text class="axe" x="${AXE_L - 4}" y="${y + 3}" text-anchor="end" font-size="8" font-family="IBM Plex Mono,monospace" fill="var(--ink3)">${kEur(v)}</text>`; }
+  return s;
+}
 function graphMois(l) {
   const W = 320, H = 150, bw = W / 12, mx = Math.max(1, ...l.map(x => Math.max(x.rev, x.dep)));
   const y = v => H - 16 - v / mx * (H - 26);
-  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%" role="img" aria-label="Revenus et dépenses par mois">`;
+  let s = `<svg viewBox="0 0 ${W + AXE_L} ${H}" style="width:100%" role="img" aria-label="Revenus et dépenses par mois">` + axeY(0, mx, y, W) + `<g transform="translate(${AXE_L} 0)">`;
   l.forEach((x, i) => {
     const o = x.reel ? 1 : 0.35, x0 = i * bw + 4, w = (bw - 8) / 2;
     s += `<g data-act="gomois" data-m="${x.m}" style="cursor:pointer"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
@@ -5509,19 +5525,19 @@ function graphMois(l) {
       ${x.dep > x.rev && x.reel ? `<circle cx="${x0 + w * 1.5}" cy="${y(x.dep) - 5}" r="2.5" fill="var(--bad)"/>` : ''}
       <text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="${x.m === S.m ? 'var(--ink)' : 'var(--ink3)'}">${MC[x.m - 1][0].toUpperCase()}</text></g>`;
   });
-  return s + `</svg><div class="legende"><span><i style="border:1.5px solid var(--ok)"></i>revenus</span><span><i style="background:var(--ink)"></i>dépenses</span><span><i style="background:var(--bad);border-radius:50%"></i>mois dans le rouge</span><span class="muted">pâle = prévu</span></div>`;
+  return s + `</g></svg><div class="legende"><span><i style="border:1.5px solid var(--ok)"></i>revenus</span><span><i style="background:var(--ink)"></i>dépenses</span><span><i style="background:var(--bad);border-radius:50%"></i>mois dans le rouge</span><span class="muted">pâle = prévu</span></div>`;
 }
 function graphEpargne(l) {
   const W = 320, H = 140, bw = W / 12; let cum = 0;
   const pts = l.map(x => { cum += x.nd; return { x, cum }; });
   const vals = pts.map(p => p.x.nd).concat(pts.map(p => p.cum), [0]);
   const mx = Math.max(...vals), mn = Math.min(...vals), sc = v => 10 + (mx - v) / ((mx - mn) || 1) * (H - 30);
-  let s = `<svg viewBox="0 0 ${W} ${H}" style="width:100%" role="img" aria-label="Non dépensé par mois et cumul"><line x1="0" x2="${W}" y1="${sc(0)}" y2="${sc(0)}" stroke="var(--rule)"/>`;
+  let s = `<svg viewBox="0 0 ${W + AXE_L} ${H}" style="width:100%" role="img" aria-label="Non dépensé par mois et cumul">` + axeY(mn, mx, sc, W) + `<g transform="translate(${AXE_L} 0)"><line x1="0" x2="${W}" y1="${sc(0)}" y2="${sc(0)}" stroke="var(--rule)"/>`;
   pts.forEach((p, i) => { const v = p.x.nd, y0 = sc(0), y1 = sc(v); s += `<rect x="${i * bw + 6}" y="${Math.min(y0, y1)}" width="${bw - 12}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="1.5" fill="${v < 0 ? 'var(--bad)' : 'var(--ok)'}" opacity="${p.x.reel ? 0.85 : 0.3}"/>`; });
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${i * bw + bw / 2} ${sc(p.cum)}`).join(' ');
   s += `<path d="${line}" fill="none" stroke="var(--ink)" stroke-width="2"/>` + pts.map((p, i) => `<circle cx="${i * bw + bw / 2}" cy="${sc(p.cum)}" r="${p.x.reel ? 2.6 : 2}" fill="${p.x.reel ? 'var(--ink)' : 'var(--paper)'}" stroke="var(--ink)" stroke-width="1.2"/>`).join('');
   pts.forEach((p, i) => s += `<text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="var(--ink3)">${MC[p.x.m - 1][0].toUpperCase()}</text>`);
-  return s + `</svg><div class="legende"><span><i style="background:var(--ok)"></i>non dépensé du mois</span><span><i style="background:var(--ink);height:2px"></i>cumul</span></div>`;
+  return s + `</g></svg><div class="legende"><span><i style="background:var(--ok)"></i>non dépensé du mois</span><span><i style="background:var(--ink);height:2px"></i>cumul</span></div>`;
 }
 function statsAnnee(y) {
   const l = moisAnnee(y), r = l.filter(x => x.reel), cm = catMap();
@@ -5554,18 +5570,23 @@ function statsAnnee(y) {
     .map(e => { let an = 0; for (let k = 1; k <= 12; k++) an += echMontant(e, y, k, true); return { e, an }; }).filter(a => a.an > 0).sort((a, b) => b.an - a.an);
   if (abos.length) {
     const ta = abos.reduce((s, a) => s + a.an, 0);
-    h += `<div class="sec"><span>MES ABONNEMENTS ${y}</span><span>${e0(ta)}/AN · ${e0(ta / 12)}/MOIS</span></div>`;
-    abos.forEach(a => h += `<button class="up" data-act="ech" data-id="${a.e.id}"><span>${esc(a.e.freq.toUpperCase())}</span><span>${esc(a.e.lib)}</span><span style="white-space:nowrap">${a.e.freq === 'Mensuel' ? e2(a.e.montant) + ' €/mois <small class="muted">(' + e0(a.an) + '/an)</small>' : e0(a.an) + '/an'}</span></button>`);
-    h += `<div class="note">À passer en revue tous les 3 mois : touche un abonnement pour l'arrêter ou le modifier.</div>`;
+    abos.forEach(a => { const pt = partAbo(a.e); a.pt = pt; a.anP = pt ? a.an * pt / a.e.montant : a.an; }); // (9.91) ta part réelle si l'abonnement est partagé
+    const tp = abos.reduce((s, a) => s + a.anP, 0), part = tp < ta - 0.5;
+    h += `<div class="sec"><span>MES ABONNEMENTS ${y}</span><span>${part ? `TA PART ${e0(tp / 12)}/MOIS` : `${e0(ta)}/AN · ${e0(ta / 12)}/MOIS`}</span></div>`;
+    if (part) h += `<div class="note" style="display:block;margin:-2px 0 4px;font-size:12px">${e0(tp)}/an pour toi · ${e0(ta)}/an en tout (${e0(ta / 12)}/mois) avec ce que paient les autres</div>`;
+    abos.forEach(a => h += `<button class="up" data-act="ech" data-id="${a.e.id}"><span>${esc(a.e.freq.toUpperCase())}</span><span>${esc(a.e.lib)}</span><span style="white-space:nowrap">${a.pt ? (a.e.freq === 'Mensuel' ? `<b>${e2(a.pt)} €/mois</b> <small class="muted">sur ${e2(a.e.montant)}</small>` : `<b>${e0(a.anP)}/an</b> <small class="muted">sur ${e0(a.an)}</small>`) : a.e.freq === 'Mensuel' ? e2(a.e.montant) + ' €/mois <small class="muted">(' + e0(a.an) + '/an)</small>' : e0(a.an) + '/an'}</span></button>`);
+    h += `<div class="note">À passer en revue tous les 3 mois : touche un abonnement pour l'arrêter, le modifier ou noter ta part s'il est partagé.</div>`;
   }
   // comparaison des années
   const ans = [...new Set(S.journal.filter(e => e.y).map(e => e.y))].filter(a => a <= y).sort();
   if (ans.length > 1) {
     const st = ans.map(a => { const lm = moisAnnee(a).filter(x => x.reel && (x.rev || x.dep)); const n = lm.length || 1; return { a, n: lm.length, dep: lm.reduce((s, x) => s + x.dep, 0) / n, nd: lm.reduce((s, x) => s + x.nd, 0) / n }; }).filter(s => s.n);
     const mx = Math.max(...st.map(s => s.dep));
-    h += `<div class="sec"><span>COMPARAISON DES ANNÉES</span><span>MOYENNE / MOIS</span></div>`;
+    h += `<div class="sec"><span>COMPARAISON DES ANNÉES</span><span>PAR MOIS EN MOYENNE</span></div>`;
+    h += `<div class="sbar" style="padding-top:0;padding-bottom:0"><span class="n" style="width:22%"></span><span class="b" style="background:none"></span><span class="v muted" style="width:96px;font-size:11px">dépensé</span><span class="d muted" style="width:70px;font-size:11px">il restait</span></div>`;
     st.forEach(s => h += `<div class="sbar"><span class="n" style="width:22%">${s.a}</span><span class="b"><i style="width:${s.dep / mx * 100}%"></i></span><span class="v" style="width:96px">${e0(s.dep)}</span><span class="d ${s.nd < 0 ? 'c-bad' : 'c-ok'}" style="width:70px">${s.nd >= 0 ? '+' : ''}${e0(s.nd)}</span></div>`);
-    h += `<div class="note">Barre : dépenses moyennes par mois · à droite : non dépensé moyen par mois.</div>`;
+    const ex = st[st.length - 1]; // (9.91, Théo) explication avec ses propres chiffres
+    h += `<div class="note">Exemple ${ex.a} : tu as dépensé ${e0(ex.dep)} par mois en moyenne, et ${ex.nd >= 0 ? `il t'est resté ${e0(ex.nd)} par mois (revenus − dépenses, ce que tu as mis de côté compris)` : `tu as dépensé ${e0(-ex.nd)} de plus que tes revenus chaque mois`}. Barre plus courte = année où tu as moins dépensé.</div>`;
   }
   return h;
 }
@@ -5810,7 +5831,15 @@ const r2 = v => Math.round(v * 100) / 100;
 function prefEnvies() {
   const p = getPref('envies', null), o = p && typeof p === 'object' && !Array.isArray(p) ? JSON.parse(JSON.stringify(p)) : {};
   const lst = v => Array.isArray(v) ? v.filter(x => typeof x === 'string' && x).slice(0, 40) : [];
-  return { l: Array.isArray(o.l) ? o.l.filter(x => x && x.i) : [], ren: o.ren || { n: 0, eco: 0 }, ach: o.ach || { n: 0, eco: 0 }, r: o.r && typeof o.r === 'object' ? o.r : {}, pn: lst(o.pn), px: lst(o.px) };
+  return { l: Array.isArray(o.l) ? o.l.filter(x => x && x.i) : [], ren: o.ren || { n: 0, eco: 0 }, ach: o.ach || { n: 0, eco: 0 }, r: o.r && typeof o.r === 'object' ? o.r : {}, pn: lst(o.pn), px: lst(o.px), ab: o.ab && typeof o.ab === 'object' && !Array.isArray(o.ab) ? o.ab : {} };
+}
+// (9.91, Théo) Abonnement partagé : ta part réelle (même rythme que le montant), par libellé. Affichage seulement (Stats) : le budget ne change pas.
+const partAbo = e => { const v = prefEnvies().ab[String(e.lib || '').trim()]; return v > 0 && v < e.montant ? +v : null; };
+function enregistrerPartAbo(ancien, lib, v) {
+  const p = prefEnvies(), ab = Object.assign({}, p.ab), libs = new Set(((S.data && S.data.echeancier) || []).filter(e => !e.deleted).map(e => String(e.lib || '').trim()).concat([lib]));
+  if (ancien && ancien !== lib) delete ab[ancien]; if (v > 0) ab[lib] = r2(v); else delete ab[lib];
+  Object.keys(ab).forEach(k => { if (!libs.has(k)) delete ab[k]; });
+  if (JSON.stringify(ab) === JSON.stringify(p.ab)) return; p.ab = ab; setPref('envies', p);
 }
 // Trop long : les envies décidées les plus anciennes passent dans les compteurs (rien n'est perdu pour « économisé »)
 function compacterEnvies(p) {

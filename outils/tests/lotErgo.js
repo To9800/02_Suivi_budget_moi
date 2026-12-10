@@ -63,6 +63,17 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const croix = await p.evaluate(() => { document.querySelector('#esphint [data-act="ret-go"]').click(); const back = !!document.querySelector('#sheetIn .shead .back'); fermer(); const r = { mode: S.form && S.form.mode, montant: S.form && S.form.montant, back, reste: S.retourSaisie }; return r; });
   R.croix = croix; if (!(croix.mode === 'add' && croix.montant === '15' && !croix.back && !croix.reste)) OK.E_croix = false; else OK.E_croix = true;
   ok('E_options', op.memeLigne && op.ordre && /dashed/.test(op.dash) && !op.retrait && !op.optl && avec.lien && sol === 'solde' && ret.mode === 'add' && ret.montant === '15' && ret.esp === true && ret.poche >= 50, { op, avec, sol, ret });
+  // F (9.91) : échelle des graphiques, part d'un abonnement, comparaison des années, phrase sous les budgets
+  await p.evaluate(() => { fermer(); S.tab = 'home'; rendre(); });
+  const touche = await p.evaluate(() => /Touche un budget pour voir son détail/.test(document.body.innerText));
+  const ab = await p.evaluate(async () => {
+    const e = S.data.echeancier[0]; enregistrerPartAbo('', 'Inconnu', 5); enregistrerPartAbo('', e.lib, 100);
+    const lm = moisAnnee(S.y); const g1 = graphMois(lm), g2 = graphEpargne(lm);
+    return { axe1: (g1.match(/class="axe"/g) || []).length, axe2: (g2.match(/class="axe"/g) || []).length, part: partAbo(e), inc: prefEnvies().ab.Inconnu, pasA: pasAxe(1500), k: [kEur(500), kEur(1500), kEur(-500), kEur(2000)].join('|') };
+  });
+  await p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; rendre(); });
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/stats-annee.png', fullPage: true });
+  ok('F_echelle', touche && ab.axe1 >= 3 && ab.axe2 >= 2 && ab.part === 100 && ab.inc === undefined && ab.pasA === 500 && ab.k === '500|1,5k|−500|2k', { touche, ab });
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
