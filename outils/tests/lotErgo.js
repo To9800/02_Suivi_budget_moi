@@ -60,6 +60,8 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const sol = await p.evaluate(() => S.form.mode);
   await p.evaluate(() => { const i = document.getElementById('rm'); i.value = '50'; i.dispatchEvent(new Event('input', { bubbles: true })); S.form.rm = '50'; document.querySelector('#sheetIn [data-act="ret-ok"]').click(); });
   const ret = await p.evaluate(() => ({ mode: S.form && S.form.mode, montant: S.form && S.form.montant, esp: S.form && S.form.especes, poche: etatEspeces().esp }));
+  const croix = await p.evaluate(() => { document.querySelector('#esphint [data-act="ret-go"]').click(); const back = !!document.querySelector('#sheetIn .shead .back'); fermer(); const r = { mode: S.form && S.form.mode, montant: S.form && S.form.montant, back, reste: S.retourSaisie }; return r; });
+  R.croix = croix; if (!(croix.mode === 'add' && croix.montant === '15' && !croix.back && !croix.reste)) OK.E_croix = false; else OK.E_croix = true;
   ok('E_options', op.memeLigne && op.ordre && /dashed/.test(op.dash) && !op.retrait && !op.optl && avec.lien && sol === 'solde' && ret.mode === 'add' && ret.montant === '15' && ret.esp === true && ret.poche >= 50, { op, avec, sol, ret });
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
