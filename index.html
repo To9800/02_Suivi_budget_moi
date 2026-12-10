@@ -3052,9 +3052,9 @@ function okSolde() {
 }
 function rendreSolde() {
   const f = S.form, y = now.getFullYear(), m = now.getMonth() + 1, cal = soldeCalcule(y, m), d = now.getDate(), sal = salaireDejaLa();
-  const ps = partageSolde(cal || 0), rd = f.rd || auj(), rmin = retraitMin();
+  const avS = cal != null ? avanceTotal() : 0, ps = partageSolde((cal || 0) + avS), rd = f.rd || auj(), rmin = retraitMin(); // (9.100) avec l'argent reçu en avance, comme l'accueil
   let h = enteteSheet('MON SOLDE', S.retourSaisie ? null : 'reglages'); // (9.90) ouvert depuis une dépense : ✕ y revient
-  if (cal != null) h += `<div class="ticket" style="margin-top:10px"><div class="tl"><span>🏦 SUR LE COMPTE</span><span id="sbq">${e2(ps.banque)}</span></div><div class="tl"><span>💶 ESPÈCES EN POCHE</span><span id="sesp">${e2(ps.esp)}</span></div><div class="tl tot"><span>TOTAL ESTIMÉ AUJOURD'HUI</span><span id="scal">${e2(cal)}</span></div></div>`;
+  if (cal != null) h += `<div class="ticket" style="margin-top:10px"><div class="tl"><span>🏦 SUR LE COMPTE</span><span id="sbq">${e2(ps.banque)}</span></div><div class="tl"><span>💶 ESPÈCES EN POCHE</span><span id="sesp">${e2(ps.esp)}</span></div><div class="tl tot"><span>TOTAL ESTIMÉ AUJOURD'HUI</span><span id="scal">${e2(cal + avS)}</span></div>${avS ? `<div class="tl"><span style="white-space:normal;font-size:12px">dont ${e2(avS)} € reçus en avance</span><span></span></div>` : ''}</div>`;
   h += `<div class="note" style="display:block;margin-top:${cal != null ? 14 : 10}px;font-family:var(--mono);font-size:11px">ESPÈCES : <span class="espv">${e2(ps.base)} €</span> ${ps.depuis ? 'déclarés le ' + jjmm(ps.depuis) : 'déclarées'}${ps.ret ? ` · <span class="espv">+${e2(ps.ret)} €</span> retirés` : ''}${ps.dep ? ` · <span class="espv">−${e2(ps.dep)} €</span> payés en espèces` : ''}</div>`
     + (ps.neg ? `<div class="alert" style="margin-top:8px">⚠ ${AVERT_ESP[0].toUpperCase() + AVERT_ESP.slice(1)} (il te manquerait ${e2(-ps.brut)} €).</div>` : '');
   h += f.ret ? `<div class="grp" style="margin-top:14px">RETRAIT AU DISTRIBUTEUR</div>
@@ -3180,7 +3180,10 @@ const ymTxt = (y, m) => y + '-' + pad2(m);
 function moisSuivantYM() { const y = now.getFullYear(), m = now.getMonth() + 1; return m === 12 ? { y: y + 1, m: 1 } : { y, m: m + 1 }; }
 function avancesRecues(iso) { // reçues au plus tard ce jour-là, pour le mois prochain seulement (le mois venu, Prévu les compte)
   if (!SAL_AVANCE) return []; const ms = moisSuivantYM(), k = ymTxt(ms.y, ms.m), d = iso || auj(), deb = auj().slice(0, 8) + '01';
-  return prefEnvies().sa.filter(x => x.m === k && x.d <= d && x.d >= deb);
+  const y = now.getFullYear(), m = now.getMonth() + 1, cur = ymTxt(y, m), occ = occurrences(y, m);
+  // (comptable) ligne de Prévu pas au 1er (ex. le 20) : le mois venu, l'avance compte jusqu'à son jour (soldeCalcule ne la compte qu'à partir de là)
+  const pasEncore = x => { const o = occ.find(z => z.lib === x.l && z.type === 'Revenu'); return !!o && o.jour > now.getDate(); };
+  return prefEnvies().sa.filter(x => x.d <= d && ((x.m === k && x.d >= deb) || (x.m === cur && pasEncore(x))));
 }
 const avanceTotal = iso => Math.round(avancesRecues(iso).reduce((t, x) => t + (+x.v || 0), 0) * 100) / 100;
 function blocAvance(x) {

@@ -29,7 +29,7 @@ const ech = [{ ligne: 5, lib: 'Salaire INRAE', cat: 'Salaire', montant: 1757.6, 
   ok('C_surTesComptes', Math.abs(ap.big - av.big - 1757.6) < 0.01 && /dont 1.758.€ reçus en avance pour janvier/.test(ap.lbl), { av: av.big, ap: ap.big, lbl: ap.lbl });
   ok('D_restePareil', ap.restant === av.restant && ap.fin === av.fin && ap.sc === av.sc && ap.cb === av.cb && ap.cJan === av.cJan, { av, ap });
   const so = await p.evaluate(() => { ouvrirSolde ? ouvrirSolde() : null; return { deja: S.form.salDeja, sal: salaireDejaLa(), txt: document.querySelector('#sheetIn').innerText }; }).catch(e => ({ err: e.message }));
-  ok('E_controleSolde', so.deja === true && Math.abs(so.sal - 1757.6) < 0.01 && /est déjà sur le compte/.test(so.txt || ''), so);
+  ok('E_controleSolde', /dont 1.757,60 € reçus en avance/.test(so.txt || '') && so.deja === true && Math.abs(so.sal - 1757.6) < 0.01 && /est déjà sur le compte/.test(so.txt || ''), so);
   // F : annuler puis montant différent → écart noté en janvier, au 1er
   const t2 = await ouvrir(); await p.click('[data-act="sav-x"]'); await p.waitForTimeout(200);
   const apx = await p.evaluate(() => [prefEnvies().sa.length, avanceTotal()]);
@@ -42,6 +42,10 @@ const ech = [{ ligne: 5, lib: 'Salaire INRAE', cat: 'Salaire', montant: 1757.6, 
   const gv = await g.p.evaluate(() => avanceTotal()); errs.push(...g.errs); await g.ctx.close();
   const h = await B.page(b, '2027-01-03T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire INRAE', c: 'Salaire', d: '2026-12-20', v: 1757.6 }] } }, {}, ech);
   const hv = await h.p.evaluate(() => [avanceTotal(), salaireDejaLa() === avanceTotal()]); errs.push(...h.errs); await h.ctx.close();
+  const ech20 = [Object.assign({}, ech[0], { jour: 20 })], sa20 = { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire INRAE', c: 'Salaire', d: '2026-12-18', v: 1757.6 }] } };
+  const i1 = await B.page(b, '2027-01-05T10:00:00', J, sa20, {}, ech20); const iv1 = await i1.p.evaluate(() => avanceTotal()); errs.push(...i1.errs); await i1.ctx.close();
+  const i2 = await B.page(b, '2027-01-21T10:00:00', J, sa20, {}, ech20); const iv2 = await i2.p.evaluate(() => avanceTotal()); errs.push(...i2.errs); await i2.ctx.close();
+  ok('I_ligneLe20', Math.abs(iv1 - 1757.6) < 0.01 && iv2 === 0, [iv1, iv2]);
   ok('G_pasEncore', gv === 0, gv); ok('H_moisVenu', hv[0] === 0, hv);
   await b.close();
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK  ' : 'KO  ') + k + (OK[k] ? '' : ' → ' + JSON.stringify(R[k]).slice(0, 900))));
