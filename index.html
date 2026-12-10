@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.92';
+const VERSION = '9.93';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2323,7 +2323,7 @@ function sectionsModeEmploi() {
       ['🍂', 'SAISONS', FEAT_DETAIL.saison],
       ['🧺', 'LES DÉPENSES ESSENTIELLES', "Les catégories « Sans alerte » et celles cochées « Ne casse pas mes séries » (courses, cantine, santé, transports…) ne servent jamais de défi : on ne se prive pas de manger pour gagner des points."],
       ['🏅', 'SUCCÈS', "Ton niveau (jusqu'à 100), tes points d'expérience (XP) et leur journal, les succès débloqués. Chaque niveau rapporte une récompense."],
-      ['🛡️', 'MES ÉCUSSONS', "Les écussons des événements et des saisons : Stats › Progrès › Succès (ou Défis), bouton « 🛡️ MES ÉCUSSONS »."],
+      ['🛡️', 'MES ÉCUSSONS', "Les écussons des événements et des saisons : Stats › Progrès › Succès, bouton « 🛡️ MES ÉCUSSONS »."],
       ['🎨', 'STYLE ET COLLECTION', "Thèmes, jauges, tampons et autres cosmétiques gagnés avec les niveaux : choisis ceux que tu veux afficher."]]],
     ['saisir', '✍️', 'SAISIR', 'Le bouton + en bas, et c\'est parti.', [
       ['➕', 'LE BOUTON +', "Choisis Dépense, Revenu ou Épargne, une catégorie, tape le montant et ENREGISTRER. Le libellé est facultatif. « ? AIDE » en haut de la saisie rappelle tout ça."]].concat(TUTO.filter(t => !TUTO_SOLDE.includes(t[1])))],
@@ -3256,19 +3256,17 @@ function montantCat(cat, y, m) { const p = calc(y, m).par[cat]; return p ? p.j +
 function rendreFiche() {
   const f = S.form, c = catMap()[f.cat]; if (!c) return fermer();
   const pts = []; for (let k = 11; k >= 0; k--) { const t = S.y * 12 + S.m - 1 - k, y = Math.floor(t / 12), m = (t % 12) + 1; pts.push({ y, m, v: montantCat(f.cat, y, m), fut: y * 12 + m > nowYM() }); }
-  const reels = pts.filter(p => !p.fut), moy = reels.length ? reels.reduce((s, p) => s + p.v, 0) / reels.length : 0;
+  const mc = moyCat(f.cat, 12), moy = mc ? mc.v : 0; // (9.93) la même moyenne que le Journal filtré : 12 derniers mois terminés avec des saisies
   let anT = 0; for (let k = 1; k <= 12; k++) if (S.y * 12 + k <= nowYM()) anT += montantCat(f.cat, S.y, k);
   const mx = Math.max(1, ...pts.map(p => p.v)), W = 300, H = 110, bw = W / 12;
   const bars = pts.map((p, i) => { const h = p.v / mx * (H - 18); return `<rect x="${i * bw + 3}" y="${H - 14 - h}" width="${bw - 6}" height="${Math.max(h, p.v ? 1.5 : 0)}" rx="2" fill="var(--ink)" opacity="${p.fut ? 0.25 : p.y === S.y && p.m === S.m ? 1 : 0.55}"/><text x="${i * bw + bw / 2}" y="${H - 2}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="var(--ink3)">${MC[p.m - 1][0].toUpperCase()}</text>`; }).join('');
   const ym = H - 14 - moy / mx * (H - 18);
-  const top = S.journal.filter(e => !e.deleted && e.cat === f.cat && e.y === S.y && e.montant > 0).sort((a, b) => b.montant - a.montant).slice(0, 5);
   $('#sheetIn').innerHTML = enteteSheet(esc(c.nom.toUpperCase())) + `
     <div class="mono muted" style="font-size:11px;letter-spacing:1px;margin-top:4px">${esc(c.groupe.toUpperCase())}${c.budget > 0 ? ' · BUDGET ' + e0(c.budget) + '/MOIS · ' + esc((c.suivi || '').toUpperCase()) : ''}</div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:12px" role="img" aria-label="12 derniers mois">${bars}<line x1="0" x2="${W}" y1="${ym}" y2="${ym}" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1.2"/></svg>
-    <div class="ticket" style="margin-top:10px"><div class="tl"><span>MOYENNE / MOIS (12 MOIS)</span><span>${e2(moy)}</span></div><div class="tl"><span>TOTAL ${S.y} À CE JOUR</span><span>${e2(anT)}</span></div><div class="tl"><span>${esc(MC[S.m - 1].toUpperCase())} ${S.y}</span><span>${e2(montantCat(f.cat, S.y, S.m))}</span></div></div>
-    ${top.length ? `<div class="grp" style="margin-top:18px">PLUS GROSSES LIGNES ${S.y}</div>` + top.map(e => `<div class="up"><span>${MC[e.m - 1]}</span><span>${esc(e.lib)}</span><span>${e2(e.montant)}</span></div>`).join('') : ''}
-    <button class="go" data-act="fiche-journal" style="margin-top:16px">VOIR DANS LE JOURNAL</button>
-    <p class="muted" style="font-size:12px;text-align:center">Pointillés : ta moyenne</p>`;
+    <div class="ticket" style="margin-top:10px"><div class="tl"><span>MOYENNE / MOIS (${mc ? (mc.k > 1 ? mc.k + ' DERNIERS MOIS' : 'DERNIER MOIS') : 'PAS ENCORE'})</span><span>${e2(moy)}</span></div><div class="tl"><span>TOTAL ${S.y} À CE JOUR</span><span>${e2(anT)}</span></div><div class="tl"><span>${esc(MC[S.m - 1].toUpperCase())} ${S.y}</span><span>${e2(montantCat(f.cat, S.y, S.m))}</span></div></div>
+    <button class="go" data-act="fiche-journal" style="margin-top:16px">VOIR TOUTES LES LIGNES DE ${S.y}</button>
+    <p class="muted" style="font-size:12px;text-align:center">Pointillés : ta moyenne des derniers mois terminés</p>`;
 }
 
 /* ================= V3 · STATISTIQUES ================= */
@@ -3286,7 +3284,7 @@ function defiSuggere(cat) { const c = catMap()[cat]; return c && c.budget > 0 ? 
 const DEFI_JOUR_LIBRE = 5;
 const defiVerrouille = (y, m) => statut(y, m) !== 'cours' || now.getDate() > DEFI_JOUR_LIBRE;
 // (9.33) Un NOUVEAU défi ne se lance que du 1er au 5 du mois (sinon on le lancerait le 28, déjà gagné d'avance)
-const MSG_DEFI_FERME = 'Prochain défi à lancer du 1er au ' + DEFI_JOUR_LIBRE + ' du mois';
+const msgDefiFerme = m => 'Prochain défi : du 1er au ' + DEFI_JOUR_LIBRE + ' ' + MOIS[m % 12]; // m = mois en cours (1-12) → le mois suivant
 function ouvrirDefi() {
   const y = now.getFullYear(), m = now.getMonth() + 1, d = defiDe(y, m);
   S.form = { mode: 'defi', y, m, cat: d ? d.cat : null, montant: d ? String(d.montant).replace('.', ',') : '', touche: !!d, arm: false, existe: !!d };
@@ -3296,7 +3294,7 @@ function rendreDefi() {
   const f = S.form, c = f.cat ? catMap()[f.cat] : null, d0 = f.existe ? defiDe(f.y, f.m) : null, verrou = !!d0 && defiVerrouille(f.y, f.m);
   if (!d0 && defiVerrouille(f.y, f.m)) { $('#sheetIn').innerHTML = `<div class="grab"></div>
     <div class="shead"><span>DÉFI ${deMois(f.m)}</span><button class="ibtn" data-act="close" aria-label="Fermer">${ico.x}</button></div>
-    <div class="note" style="display:block;margin-top:8px"><b>${MSG_DEFI_FERME}.</b> Un défi se choisit en début de mois, pour tout le mois : rendez-vous le 1er ${MOIS[f.m % 12].toLowerCase()}.</div>
+    <div class="note" style="display:block;margin-top:8px"><b>${msgDefiFerme(f.m)}.</b> Un défi se choisit en début de mois, pour tout le mois : rendez-vous le 1er ${MOIS[f.m % 12].toLowerCase()}.</div>
     <button class="go" data-act="close">OK</button>`; return; }
   const moy = f.cat ? (() => { let t = 0, n = 0; for (let k = 1; k <= 6; k++) { const z = f.y * 12 + f.m - 1 - k, yy = Math.floor(z / 12), mm = (z % 12) + 1; if (moisActif(yy, mm)) { t += depenseMois(f.cat, yy, mm); n++; } } return n ? t / n : null; })() : null;
   $('#sheetIn').innerHTML = `<div class="grab"></div>
@@ -3316,7 +3314,7 @@ const DEFI_MAX = 0.9; // (Théo, 9.33) un défi = au moins 10 % sous le budget
 const plafondMaxDefi = b => Math.floor(b * DEFI_MAX * 100) / 100;
 function okDefi() {
   const f = S.form, v = numTxt(f.montant); // « 1 000 » = 1000 € (E3)
-  if (!defiDe(f.y, f.m) && defiVerrouille(f.y, f.m)) { const z = $('#ferr'); if (z) z.textContent = MSG_DEFI_FERME; return; } // nouveau défi : du 1er au 5 seulement
+  if (!defiDe(f.y, f.m) && defiVerrouille(f.y, f.m)) { const z = $('#ferr'); if (z) z.textContent = msgDefiFerme(f.m); return; } // nouveau défi : du 1er au 5 seulement
   if (!f.cat) { $('#ferr').textContent = 'Choisis un budget'; return; }
   if (!(v >= 0)) { $('#ferr').textContent = 'Tape un plafond'; return; }
   const k = cleMois(f.y, f.m), m = Math.round(v * 100) / 100, c = catMap()[f.cat], d0 = defiDe(f.y, f.m);
@@ -3351,7 +3349,6 @@ function vueProgres() {
     if (ouvert('saison')) evEnCours().forEach(x => evs.push(carteEvMini(x)));
     if (ouvert('saison')) saisonsEnCours().forEach(x => evs.push(carteSaisonMini(x)));
     if (evs.length) h += `<div class="sec"><span>ÉVÉNEMENTS</span><span>EN COURS</span></div><div class="dgrid">${evs.join('')}</div>`;
-    if (ej) h += boutonEcussons(ej);
     if (sa && (sa.avent || sa.wrapped)) h += blocSaison(); }
   { const cards = [];
     if (ouvert('semaine')) cards.push(carteSemaineMini());
@@ -3952,7 +3949,7 @@ function blocSucces(e) {
     liste.forEach(s => { h += ligneSucces(s); });
     if (L.length > 3) h += `<button class="chip" style="margin-top:8px" data-act="allsucces">${S.allSucces ? 'Moins ▴' : 'Voir les ' + L.length + ' succès ▾'}</button>`;
   }
-  h += `<details class="note" style="display:block;margin-top:10px"><summary>Toutes les façons de gagner de l'XP</summary>${e.rec.map(r => `${esc(r[0])} : +${r[2]} XP chaque fois`).join('<br>')}<br>Les retraits d'épargne, les revenus et les versements ne rapportent pas d'XP par eux-mêmes.<br>Chaque succès rapporte aussi son bonus. Tout est compté depuis le 1er novembre 2026.</details>`;
+  // (9.93) « Toutes les façons de gagner de l'XP » retiré : même contenu que le bouton « ⚡ Comment gagner de l'XP »
   return h;
 }
 function skinClassiqueMini(f) {
@@ -4661,7 +4658,7 @@ function carteSurpriseMini(e) {
     sous: (e.id === 'baisse' ? `${e0(e.dep)} / ${e0(e.ref)} · ${esc(e.cat)}` : `${e.cur}/${e.max} · ${esc(e.txt)}`) + (e.ok ? '' : e.rate ? ' · <b class="c-bad">ratée</b>' : e.attente ? ' · <b>en attente</b>' : '') });
 }
 function ligneDefiPerso(d, m) {
-  if (!d) return `<button class="drow" data-act="defi-go"><span class="dtag">TON DÉFI ${deMois(m)}</span><span class="muted">${defiVerrouille(now.getFullYear(), m) ? esc(MSG_DEFI_FERME) : '+ choisir un plafond ›'}</span></button>`;
+  if (!d) return `<button class="drow" data-act="defi-go"><span class="dtag">TON DÉFI ${deMois(m)}</span><span class="muted">${defiVerrouille(now.getFullYear(), m) ? esc(msgDefiFerme(m)) : '+ choisir un plafond ›'}</span></button>`;
   const w = d.montant > 0 ? Math.min(100, d.dep / d.montant * 100) : 100;
   return `<button class="drow ${d.ok ? '' : 'rate'}" data-act="defi-go"><span class="dtag">TON DÉFI ${deMois(m)} · +25</span><span><b>${esc(d.cat)} ≤ ${e0(d.montant)}</b> · ${e0(d.dep)}</span><i class="bar"><i style="width:${w}%;background:${d.ok ? 'var(--ok)' : 'var(--bad)'}"></i></i></button>`;
 }
@@ -4712,8 +4709,8 @@ function alertes() {
   const y = now.getFullYear(), m = now.getMonth() + 1, [py, pm] = reculer(y, m), cm = catMap(), out = [];
   const abo = (yy, mm) => { const p = calc(yy, mm).par; return Object.keys(p).filter(n => cm[n] && cm[n].groupe === 'Abonnements').reduce((t, n) => t + p[n].j + p[n].e, 0); };
   const a1 = abo(y, m), a0 = abo(py, pm); if (a1 - a0 >= 1) out.push({ id: 'abo' + y + m, ico: '📈', txt: `Tes abonnements passent de ${e0(a0)} à <b>${e0(a1)}</b> ce mois-ci (+${e0(a1 - a0)})` });
-  (S.data.echeancier || []).filter(e => !e.deleted && !e.pause && cm[e.cat] && cm[e.cat].groupe === 'Abonnements' && !echTermine(e)).map(e => { let an = 0; for (let k = 1; k <= 12; k++) an += echMontant(e, y, k, true); return { e, an }; })
-    .filter(x => x.an > 100).sort((a, b) => b.an - a.an).slice(0, 3).forEach(x => out.push({ id: 'cher' + x.e.lib, ico: '💸', txt: `${esc(x.e.lib)} te coûte <b>${e0(x.an)} par an</b>. Toujours utile ?` }));
+  (S.data.echeancier || []).filter(e => !e.deleted && !e.pause && cm[e.cat] && cm[e.cat].groupe === 'Abonnements' && !echTermine(e)).map(e => { let an = 0; for (let k = 1; k <= 12; k++) an += echMontant(e, y, k, true); const pt = partAbo(e); if (pt) an = an * pt / e.montant; return { e, an }; }) // (9.93) ta part si partagé
+    .filter(x => x.an > 100).sort((a, b) => b.an - a.an).slice(0, 3).forEach(x => out.push({ id: 'cher' + x.e.lib, ico: '💸', txt: `${esc(x.e.lib)} te coûte <b>${e0(x.an)} par an</b>${partAbo(x.e) ? ' (ta part)' : ''}. Toujours utile ?` }));
   const d = now.getDate(), fr = d / dim(y, m);
   budgetsSuivis().forEach(c => { let t = 0, n = 0; for (let k = 1; k <= 6; k++) { let yy = y, mm = m - k; while (mm < 1) { mm += 12; yy--; } if (moisActif(yy, mm)) { t += depenseMois(c.nom, yy, mm); n++; } } const moy = n ? t / n : 0, cur = depenseMois(c.nom, y, m);
     if (moy > 10 && cur > moy * 1.3 && cur > c.budget * fr) out.push({ id: 'drap' + c.nom + y + m, ico: '⚠️', txt: `${esc(c.nom)} : déjà <b>${e0(cur)}</b> ce mois-ci, ta moyenne est ${e0(moy)}` }); });
@@ -4942,7 +4939,7 @@ function ligneTirelire(t) {
 }
 function blocTirelires() {
   const T = tirelires(), A = T.filter(t => !t.f), F = T.filter(t => t.f);
-  let h = `<div class="sec"><span>MES TIRELIRES · DANS TON ÉPARGNE</span><button class="lnk" data-act="tir-new">+ NOUVELLE</button></div>`;
+  let h = `<div class="sec"><span>MES TIRELIRES</span><button class="lnk" data-act="tir-new">+ NOUVELLE</button></div>`;
   if (!T.length) return h + `<div class="note" style="display:block;margin-top:0">Une tirelire = un projet (ex. « Japon »). Quand tu mets de côté, choisis-la sous « POUR UN PROJET » : tu vois ce qu'elle contient et combien il te faut par mois. C'est une <b>partie</b> de ton épargne, pas de l'argent en plus.</div>`;
   h += A.map(ligneTirelire).join('') || '<div class="empty">Aucune tirelire en cours.</div>';
   if (F.length) h += S.tirFinies ? F.map(ligneTirelire).join('') + `<button class="lnk" data-act="tir-finies" style="margin-top:6px">MASQUER LES TERMINÉES</button>` : `<button class="lnk" data-act="tir-finies" style="margin-top:6px">VOIR LES TERMINÉES (${F.length})</button>`;
@@ -5507,7 +5504,7 @@ function vueStats() {
 function moisAnnee(y) {
   const cm = catMap();
   return Array.from({ length: 12 }, (_, i) => {
-    const m = i + 1, b = bilan(y, m), reel = b.st !== 'futur';
+    const m = i + 1, b = bilan(y, m), reel = b.st === 'passe'; // (9.93) le mois en cours n'est pas fini : pâle, avec sa fin prévue
     // (L1) Mois à venir : les achats prévus d'épargne et d'avances ne sont pas des dépenses, un retrait d'épargne prévu n'est pas un revenu
     const AV = reel ? [] : avenirMois(y, m).filter(a => cm[a.cat]), som = f => AV.filter(f).reduce((t, a) => t + a.montant, 0);
     const pfHors = som(a => !estCourante(a.cat) && cm[a.cat].type !== 'Revenu' && cm[a.cat].type !== 'Retrait' && (cm[a.cat].type === 'Épargne' || estAv(a.cat)));
@@ -5567,7 +5564,7 @@ function statsAnnee(y) {
     <div class="tl"><span>PART DES REVENUS NON DÉPENSÉE</span><span>${rev ? Math.round(nd / rev * 100) + ' %' : '—'}</span></div>
     ${r.length < 12 ? `<div class="tl"><span>PRÉVU FIN ${y}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`;
   h += `<div class="sec"><span>MOIS PAR MOIS</span><span>TOUCHE UN MOIS</span></div>` + graphMois(l);
-  h += `<div class="sec"><span>CE QUI RESTE CHAQUE MOIS</span></div>` + graphEpargne(l) + (() => { const B = bilanEpargne(y), det = B.retire > 0.5 ? ` (versé ${e0(B.verse)} · retiré ${e0(B.retire)})` : '';
+  h += `<div class="sec"><span>NON DÉPENSÉ CHAQUE MOIS</span></div>` + graphEpargne(l) + (() => { const B = bilanEpargne(y), det = B.retire > 0.5 ? ` (versé ${e0(B.verse)} · retiré ${e0(B.retire)})` : '';
     return `<div class="note" style="margin-top:4px">🐷 ${B.net < -0.5 ? `Épargne nette : <b>−${e0(-B.net)}</b> en ${y}${det} : tu as plus retiré que versé.` : `Dont <b>${e0(B.net)} d'épargne nette</b> en ${y}${det}.`}</div>`; })();
   h += `<div class="note" style="margin-top:4px">« Non dépensé » = revenus − dépenses : ce qui est resté sur ton compte ou parti sur un livret.</div>`;
   // catégories de l'année vs même période de l'année précédente
@@ -5577,6 +5574,7 @@ function statsAnnee(y) {
   if (cl.length) {
     const mx = tot[cl[0]];
     h += `<div class="sec"><span>OÙ PART L'ARGENT EN ${y}</span><span>VS ${y - 1}</span></div>`;
+    if (dern < 12) h += `<div class="note" style="display:block;margin:-2px 0 4px;font-size:12px">Mois terminés seulement : de janvier à fin ${MOIS[dern - 1]}, comparés à la même période de ${y - 1}.</div>`;
     cl.slice(0, S.allCat ? 99 : 8).forEach(n => h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))}</span></button>`);
     if (cl.length > 8) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + cl.length + ') ▾'}</button>`;
   }
@@ -5606,10 +5604,10 @@ function statsAnnee(y) {
     const st = ans.map(a => { const lm = moisAnnee(a).filter(x => x.reel && (x.rev || x.dep)); const n = lm.length || 1; return { a, n: lm.length, dep: lm.reduce((s, x) => s + x.dep, 0) / n, nd: lm.reduce((s, x) => s + x.nd, 0) / n }; }).filter(s => s.n);
     const mx = Math.max(...st.map(s => s.dep));
     h += `<div class="sec"><span>COMPARAISON DES ANNÉES</span><span>MOYENNE / MOIS</span></div>`;
-    h += `<div class="sbar" style="padding-top:0;padding-bottom:0"><span class="n" style="width:22%"></span><span class="b" style="background:none"></span><span class="v muted" style="width:96px;font-size:11px">dépensé</span><span class="d muted" style="width:70px;font-size:11px">il restait</span></div>`;
-    st.forEach(s => h += `<div class="sbar"><span class="n" style="width:22%">${s.a}</span><span class="b"><i style="width:${s.dep / mx * 100}%"></i></span><span class="v" style="width:96px">${e0(s.dep)}</span><span class="d ${s.nd < 0 ? 'c-bad' : 'c-ok'}" style="width:70px">${s.nd >= 0 ? '+' : ''}${e0(s.nd)}</span></div>`);
+    h += `<div class="sbar" style="padding-top:0;padding-bottom:0"><span class="n" style="width:22%"></span><span class="b" style="background:none"></span><span class="v muted" style="width:96px;font-size:11px">dépensé</span><span class="d muted" style="width:84px;font-size:11px;white-space:nowrap">non dépensé</span></div>`;
+    st.forEach(s => h += `<div class="sbar"><span class="n" style="width:22%">${s.a}</span><span class="b"><i style="width:${s.dep / mx * 100}%"></i></span><span class="v" style="width:96px">${e0(s.dep)}</span><span class="d ${s.nd < 0 ? 'c-bad' : 'c-ok'}" style="width:84px">${s.nd >= 0 ? '+' : ''}${e0(s.nd)}</span></div>`);
     const ex = st[st.length - 1]; // (9.91, Théo) explication avec ses propres chiffres
-    h += `<div class="note">Exemple ${ex.a} : tu as dépensé ${e0(ex.dep)} par mois en moyenne, et ${ex.nd >= 0 ? `il t'est resté ${e0(ex.nd)} par mois (revenus − dépenses, ce que tu as mis de côté compris)` : `tu as dépensé ${e0(-ex.nd)} de plus que tes revenus chaque mois`}. Barre plus courte = année où tu as moins dépensé.</div>`;
+    h += `<div class="note">Exemple ${ex.a} : tu as dépensé ${e0(ex.dep)} par mois en moyenne, et ${ex.nd >= 0 ? `tu n'as pas dépensé ${e0(ex.nd)} par mois (revenus − dépenses, ce que tu as mis de côté compris)` : `tu as dépensé ${e0(-ex.nd)} de plus que tes revenus chaque mois`}. Barre plus courte = année où tu as moins dépensé.</div>`;
   }
   return h;
 }
@@ -5619,16 +5617,26 @@ function statsMois(y, m) {
   const act = []; for (let i = 1; i <= 12; i++) { const z = y * 12 + m - 1 - i, yy = Math.floor(z / 12), mm = (z % 12) + 1, d = calc(yy, mm).dep; if (d > 0) act.push({ yy, mm, d }); }
   const nAct = act.length, moy12 = n => nAct ? act.reduce((t, o) => t + montantCat(n, o.yy, o.mm), 0) / nAct : 0;
   const l = Object.keys(c.par).filter(n => cm[n].type === 'Dépense' && !estAv(n)).map(n => ({ n, v: c.par[n].j + c.par[n].e, moy: moy12(n) })).filter(x => x.v > 0).sort((a, b) => b.v - a.v);
-  const tot = c.dep, pm = m === 1 ? calc(y - 1, 12) : calc(y, m - 1);
+  const tot = c.dep, pm = m === 1 ? calc(y - 1, 12) : calc(y, m - 1), [py, pmm] = m === 1 ? [y - 1, 12] : [y, m - 1];
+  // (9.93) mois en cours : comparé au mois d'avant À LA MÊME DATE (Journal + prélèvements de Prévu déjà passés)
+  const enCours = statut(y, m) === 'cours', jj = now.getDate(), jp = Math.min(jj, new Date(py, pmm, 0).getDate());
+  const depAu = (yy, mm, d) => S.journal.filter(e => !e.deleted && e.y === yy && e.m === mm && cm[e.cat] && cm[e.cat].type === 'Dépense' && !estAv(e.cat) && (e.date ? (dTri(e).slice(0, 7) === e.date.slice(0, 7) ? +e.date.slice(8, 10) : 1) : 1) <= d).reduce((t, e) => t + e.montant, 0)
+    + occurrences(yy, mm).filter(o => cm[o.cat] && cm[o.cat].type === 'Dépense' && !estAv(o.cat) && (o.jour || 1) <= d).reduce((t, o) => t + o.v, 0);
   const tm = nAct >= 3 ? act.reduce((t, o) => t + o.d, 0) / nAct : 0;
   let h = `<div class="ticket" style="margin-top:12px"><div class="tl tot"><span>DÉPENSES DU MOIS</span><span>${e2(tot)}</span></div>
-    <div class="tl"><span>VS MOIS PRÉCÉDENT</span><span>${delta(pct(tot, pm.dep)) || '—'}</span></div>
+    ${enCours ? `<div class="tl"><span>VS ${esc(MOIS[pmm - 1].toUpperCase())} AU ${jp}</span><span>${delta(pct(depAu(y, m, jj), depAu(py, pmm, jp))) || '—'}</span></div>` : `<div class="tl"><span>VS MOIS PRÉCÉDENT</span><span>${delta(pct(tot, pm.dep)) || '—'}</span></div>`}
     <div class="tl"><span>VS TA MOYENNE (${nAct >= 3 ? nAct + ' MOIS' : 'PAS ENCORE'})</span><span>${y * 12 + m < nowYM() ? delta(pct(tot, tm)) || '—' : 'mois pas fini'}</span></div></div>`;
   if (!l.length) return h + '<div class="empty">Aucune dépense ce mois-ci.</div>';
-  const mx = Math.max(l[0].v, ...l.map(x => x.moy));
   const fini = y * 12 + m < nowYM() && nAct >= 3; // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
   h += `<div class="sec"><span>PAR CATÉGORIE</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
-  l.forEach(x => h += `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? deltaMoy(pct(x.v, x.moy)) : ''}</span></button>`);
+  // (9.93) les charges fixes sur une ligne repliable : le loyer n'écrase plus les barres des dépenses courantes
+  const barre = (x, mx) => `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? deltaMoy(pct(x.v, x.moy)) : ''}</span></button>`;
+  const LC = l.filter(x => estCourante(x.n)), LF = l.filter(x => !estCourante(x.n)), echelle = L => Math.max(1, ...L.map(x => Math.max(x.v, x.moy)));
+  const mxC = echelle(LC); LC.forEach(x => h += barre(x, mxC));
+  if (LF.length) {
+    h += `<button class="sbar" data-act="mois-fix" style="width:100%;margin-top:6px"><span class="n" style="width:auto;flex:1">CHARGES ET ABONNEMENTS ${S.moisFix ? '▴' : '▾'}</span><span class="v">${e0(LF.reduce((t, x) => t + x.v, 0))}</span><span class="d"></span></button>`;
+    if (S.moisFix) { const mxF = echelle(LF); LF.forEach(x => h += barre(x, mxF)); }
+  }
   h += `<div class="note">Trait : ta moyenne des mois d'avant (12 au plus). ${fini ? '% : écart avec cette moyenne, en rouge à partir de +20 %.' : nAct < 3 ? 'Les % arrivent après 3 mois de dépenses notées.' : 'Les % arrivent quand le mois est terminé.'} Touche une catégorie pour voir son historique.</div>`;
   return h;
 }
@@ -6164,6 +6172,7 @@ document.addEventListener('click', ev => {
     case 'anom': S.anomOpen = !S.anomOpen; rendre(true); break;
     case 'qan': S.filtre.anSeul = el.dataset.v === '1'; majListe(); break;
     case 'budget': S.filtre.cat = el.dataset.cat; S.filtre.q = ''; S.filtre.grp = null; S.tab = 'journal'; rendre(); scrollTo(0, 0); break;
+    case 'mois-fix': S.moisFix = !S.moisFix; { const sy = scrollY; rendre(true); scrollTo(0, sy); } break;
     case 'abo-finis': S.aboFinis = !S.aboFinis; { const sy = scrollY; rendre(true); scrollTo(0, sy); } break;
     case 'clearcat': S.filtre.cat = null; S.filtre.grp = null; rendre(true); break;
     case 'edit': { const e = trouver(el.dataset.id); if (e) ouvrirSaisie(e); break; }

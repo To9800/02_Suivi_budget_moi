@@ -111,6 +111,24 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   ok('H_recapEtAbos', hh.j.tot && hh.j.nov && hh.j.dec && !hh.j.jan && hh.j.ordre && hh.j.lignes === hh.j.n
     && /TA PART/.test(hh.a1) && /YouTube Famille/.test(hh.a1) && /5,00 €\/mois/.test(hh.a1) && /sur 29,99/.test(hh.a1) && !/Vieux abo/.test(hh.a1) && /Terminés en 2026 : 1/.test(hh.a1)
     && /Vieux abo/.test(hh.a2) && hh.pctMois, hh);
+  // I (9.93) : revue de Stats
+  const ii = await p.evaluate(() => {
+    while (S.form) fermer();
+    const r = {};
+    r.alerte = alertes().filter(a => /YouTube Famille/.test(a.txt)).map(a => a.txt);
+    const ma = moisAnnee(2026); r.decPale = ma[11].reel === false && ma[10].reel === true;
+    S.y = 2026; S.m = 12; S.tab = 'stats'; S.statsVue = 'annee'; rendre(); const an = document.body.innerText;
+    r.motND = /NON DÉPENSÉ CHAQUE MOIS/.test(an) && !/CE QUI RESTE/.test(an); r.moisTermines = /Mois terminés seulement : de janvier à fin novembre/.test(an);
+    S.statsVue = 'mois'; rendre(); const mo = document.body.innerText; r.memeDate = /VS NOVEMBRE AU 9/.test(mo) && /mois pas fini/.test(mo);
+    r.fix = !!document.querySelector('[data-act="mois-fix"]'); document.querySelector('[data-act="mois-fix"]').click(); r.fixOuvert = /CHARGES ET ABONNEMENTS ▴/.test(document.body.innerText);
+    const cat = S.journal.find(e => e.y === 2026 && e.m === 11 && estCourante(e.cat)).cat;
+    document.querySelector(`[data-act="fiche"][data-cat="${cat}"]`).click();
+    const fi = document.querySelector('#sheetIn').innerText; r.fiche = !/PLUS GROSSES LIGNES/.test(fi) && /DERNIERS MOIS\)/.test(fi) && /VOIR TOUTES LES LIGNES DE 2026/.test(fi);
+    r.ficheMoy = (moyCat(cat, 12) || {}).v; r.ficheTxt = fi.slice(0, 300); fermer();
+    r.defi = msgDefiFerme(12);
+    return r;
+  });
+  ok('I_revueStats', !ii.alerte.length && ii.decPale && ii.motND && ii.moisTermines && ii.memeDate && ii.fix && ii.fixOuvert && ii.fiche && ii.defi === 'Prochain défi : du 1er au 5 janvier', ii);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
