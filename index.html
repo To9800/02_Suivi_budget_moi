@@ -2471,7 +2471,7 @@ function montantNum() { const n = parseFloat(String(S.form.montant).replace(',',
 // La ligne va dans le Journal du mois suivant avec sa vraie date (recopie Portefeuille, intérêts des livrets) : le mois en cours ne bouge pas.
 const moisSuivantOK = f => !!f && !!f.moisSuiv && f.mode === 'add' && f.type === 'Épargne' && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj());
 function blocMoisSuivant(f) {
-  if (!f || f.mode !== 'add' || f.type !== 'Épargne' || statut(f.y, f.m) !== 'cours' || (dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv && !avanceSal())) return ''; // (9.102) dès que le salaire du mois prochain est noté reçu
+  if (!f || f.mode !== 'add' || f.type !== 'Épargne' || statut(f.y, f.m) !== 'cours' || (dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv && !avancesRecues().some(x => x.m === ymTxt(moisSuivantYM().y, moisSuivantYM().m)))) return ''; // (9.102) dès que le salaire du mois prochain est noté reçu
   const ns = MOIS[f.m % 12].toLowerCase();
   return `<div class="chips" style="margin:0 0 8px"><button class="chip ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${f.moisSuiv ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns} (payé avec ton salaire de ${ns} déjà reçu), daté d'aujourd'hui : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.</div>` : ''}`;
 }
@@ -2942,7 +2942,7 @@ function signe(type) { return type === 'Revenu' || type === 'Retrait' ? 1 : -1; 
 function soldeDepart(y, k) { const s = S.data && S.data.soldes ? S.data.soldes[String(y)] : null; if (typeof s === 'number' && Math.abs(s) > 1) return s; return (k || 0) < 2 ? soldeFin(y - 1, 12, (k || 0) + 1) : null; }
 function ouvrirSolde() {
   const es = etatEspeces();
-  S.form = { mode: 'solde', y: now.getFullYear(), m: now.getMonth() + 1, banque: '', especes: es.esp ? txtNum(es.esp) : '', dep: '', neg: false, salDeja: !!avanceTotal(), ret: false, rm: '', rd: auj() };
+  S.form = { mode: 'solde', y: now.getFullYear(), m: now.getMonth() + 1, banque: '', especes: es.esp ? txtNum(es.esp) : '', dep: '', neg: false, salDeja: !!avanceSal(), ret: false, rm: '', rd: auj() };
   rendreForm();
 }
 /* ---- espèces : ce qui est sur le compte / ce qui est en poche ----
@@ -3012,13 +3012,13 @@ function retraitMin() { const d = etatEspeces().depuis, l = addJ(auj(), -60); re
 const jjmm = iso => iso ? (+iso.slice(8)) + '/' + iso.slice(5, 7) : '';
 // Salaire de l'Échéancier daté du 1er du mois prochain (souvent versé quelques jours avant)
 function salaireDejaLa() {
-  const av = avanceTotal(); if (av) return av; // (9.100) montant vraiment reçu en avance
+  const av = avanceSal(); if (av) return av; // (9.100) montant vraiment reçu en avance (l'épargne anticipée est retirée à part, toujours)
   const y = now.getFullYear(), m = now.getMonth() + 1, ny = m === 12 ? y + 1 : y, nm = m === 12 ? 1 : m + 1;
   return occurrences(ny, nm).filter(o => o.type === 'Revenu' && o.jour === 1 && !estRetraitEp(o.cat)).reduce((t, o) => t + o.v, 0);
 }
 function totalSaisi() {
   const f = S.form, b = numTxt(f.banque); if (isNaN(b)) return null;
-  return (f.neg ? -b : b) + (numTxt(f.especes) || 0) - (f.salDeja ? salaireDejaLa() : 0);
+  return (f.neg ? -b : b) + (numTxt(f.especes) || 0) - (f.salDeja ? salaireDejaLa() : 0) - mvtsAnticipes(); // (9.102) lignes déjà passées, comptées le mois prochain
 }
 function ecartSolde() {
   const t = totalSaisi(); if (t == null) return null;
@@ -3074,7 +3074,7 @@ function rendreSolde() {
     <div style="display:flex;gap:8px"><button class="chip ${f.neg ? 'on' : ''}" data-act="s-neg" style="height:42px;margin-top:10px" aria-label="Solde négatif">±</button>
       <input class="libin" data-f="banque" inputmode="decimal" placeholder="Solde de ton compte en €" value="${esc(f.banque)}"></div>
     <div class="grp">ESPÈCES EN POCHE AUJOURD'HUI</div><input class="libin" data-f="especes" inputmode="decimal" placeholder="Liquide que tu as sur toi, en €" value="${esc(f.especes)}" style="margin-top:0">
-    ${avanceTotal() ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Déjà passé sur le compte, compté pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()} : ${txtAvance().replace(/ pour \S+$/, '')}</button>` : d >= 20 && sal > 0 ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Mon salaire du mois prochain (${e0(sal)}) est déjà sur le compte</button>` : ''}
+    ${(avanceSal() || d >= 20) && sal > 0 ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Mon salaire ${avanceSal() ? 'reçu en avance' : 'du mois prochain'} (${e0(sal)}) est déjà sur le compte</button>` : ''}${mvtsAnticipes() ? `<div class="note" style="display:block;margin:4px 0">Déjà passé sur le compte et compté pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()} : ${txtEp(mvtsAnticipes())}. L'appli en tient compte toute seule.</div>` : ''}
     <div class="hint" id="secart" style="margin-top:6px"></div><div class="err" id="ferr"></div>
     <button class="go" data-act="s-ok">C'EST MON SOLDE</button>
     <div class="note" style="display:block">Ce montant devient la référence : la jauge « solde », le point bas et les prévisions partent de là. L'écart n'est qu'une info, tu n'as rien à recaler toi-même. Le fichier est mis à jour tout seul.</div>`;
@@ -3196,10 +3196,12 @@ function mvtsAnticipes(iso) {
     .reduce((t, e) => t + signe(cm[e.cat].type) * e.montant, 0) * 100) / 100;
 }
 const avanceTotal = iso => Math.round((avanceSal(iso) + mvtsAnticipes(iso)) * 100) / 100;
-function txtAvance() { // « 1 800 € reçus en avance · −200 € d'épargne » (pour <mois>)
-  const a = avanceSal(), m = mvtsAnticipes(), L = [];
-  if (a) L.push(e0(a) + ' reçus en avance'); if (m) L.push((m > 0 ? '+' : '−') + e0(Math.abs(m)) + ' d\'épargne');
-  return L.join(' · ') + ' pour ' + MOIS[moisSuivantYM().m - 1].toLowerCase();
+const txtEp = m => m < 0 ? e0(-m) + ' mis de côté' : e0(m) + ' retirés de ton épargne';
+function txtAvance() { // « 1 800 € reçus en avance · 200 € mis de côté pour janvier »
+  const A = avancesRecues(), a = avanceSal(), m = mvtsAnticipes(), ms = moisSuivantYM(), nom = k => MOIS[+String(k).slice(5, 7) - 1].toLowerCase();
+  const mA = A.length ? nom(A[0].m) : nom(ymTxt(ms.y, ms.m)), mE = nom(ymTxt(ms.y, ms.m));
+  if (a && m) return mA === mE ? `${e0(a)} reçus en avance · ${txtEp(m)} pour ${mE}` : `${e0(a)} reçus en avance pour ${mA} · ${txtEp(m)} pour ${mE}`;
+  return a ? `${e0(a)} reçus en avance pour ${mA}` : `${txtEp(m)} pour ${mE}`;
 }
 function blocAvance(x) {
   if (!SAL_AVANCE || !x || (catMap()[x.cat] || {}).type !== 'Revenu') return '';

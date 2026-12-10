@@ -37,9 +37,9 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
     S.journal.push({ id: 'tL', row: null, mois: 'Janvier 2027', lib: 'Livret A', cat: 'Livret A', montant: 200, date: '2026-12-15', y: 2027, m: 1, srv: 1 }); memo = new Map();
     S.tab = 'home'; S.y = 2026; S.m = 12; S.jmode = 'solde'; rendre(true); const r = { chip, big: +document.querySelector('#big').dataset.v, lbl: document.querySelector('.gauge .lbl').innerText, tot: avanceTotal(), restant: bilan(2026, 12).restant };
     S.journal = S.journal.filter(e => e.id !== 'tL'); memo = new Map(); rendre(true); return r; });
-  ok('L_epargneAnticipee', L.chip && Math.abs(L.big - (ap.big - 200)) < 0.01 && /dont 1.800.€ reçus en avance · −200.€ d'épargne pour janvier/.test(L.lbl) && Math.abs(L.tot - 1600) < 0.01 && L.restant === ap.restant, { L, ap: ap.big });
+  ok('L_epargneAnticipee', L.chip && Math.abs(L.big - (ap.big - 200)) < 0.01 && /dont 1.800.€ reçus en avance · 200.€ mis de côté pour janvier/.test(L.lbl) && Math.abs(L.tot - 1600) < 0.01 && L.restant === ap.restant, { L, ap: ap.big });
   const so = await p.evaluate(() => { ouvrirSolde ? ouvrirSolde() : null; return { deja: S.form.salDeja, sal: salaireDejaLa(), txt: document.querySelector('#sheetIn').innerText }; }).catch(e => ({ err: e.message }));
-  ok('E_controleSolde', /dont 1.800.€ reçus en avance pour janvier/.test(so.txt || '') && so.deja === true && Math.abs(so.sal - 1800) < 0.01 && /Déjà passé sur le compte, compté pour janvier : 1.800.€ reçus en avance/.test(so.txt || ''), so);
+  ok('E_controleSolde', /dont 1.800.€ reçus en avance pour janvier/.test(so.txt || '') && so.deja === true && Math.abs(so.sal - 1800) < 0.01 && /Mon salaire reçu en avance \(1.800.€\) est déjà sur le compte/.test(so.txt || ''), so);
   // F : annuler puis montant différent → écart noté en janvier, au 1er
   const t2 = await ouvrir(); await p.click('[data-act="sav-x"]'); await p.waitForTimeout(200); await p.click('[data-act="sav-open"]');
   const apx = await p.evaluate(() => [prefEnvies().sa.length, avanceTotal()]);
@@ -48,6 +48,12 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
   ok('F_montantDifferent', /REÇU EN AVANCE ✓/.test(t2) && /✓ Reçu le/.test(t2) && apx[0] === 0 && apx[1] === 0 && f.e.length === 1 && Math.abs(f.e[0][0] + 57.6) < 0.001 && f.e[0][1] === '2027-01-01' && /Janvier 2027/.test(f.e[0][2]) && Math.abs(f.tot - 1742.4) < 0.01 && Math.abs(av.cJan - f.cJan - 57.6) < 0.01, { t2: t2.slice(0, 300), apx, f, cJan: av.cJan });
   const j = await p.evaluate(() => { const x = S.data.echeancier.find(z => z.lib === 'Salaire Boulot'); ouvrirEch(x, true); S.form.savOpen = true; rendreForm(); annulerAvance(); return { e: S.journal.filter(z => !z.deleted && /^Écart Salaire Boulot/.test(z.lib)).length, cJan: calc(2027, 1).restant }; });
   ok('J_annulerRetireEcart', j.e === 0 && Math.abs(j.cJan - av.cJan) < 0.01, { j, cJan: av.cJan });
+  const M = await p.evaluate(() => { const p0 = prefEnvies(); const p = prefEnvies(); p.sa = []; S.data.prefs.envies = p;
+    S.journal.push({ id: 'tM', row: null, mois: 'Janvier 2027', lib: 'Livret A', cat: 'Livret A', montant: 200, date: '2026-12-15', y: 2027, m: 1, srv: 1 }); memo = new Map();
+    ouvrirSolde(); const cal = soldeCalcule(2026, 12), banque = cal - 200 + 1800; S.form.banque = String(banque).replace('.', ','); S.form.especes = '0'; S.form.salDeja = true;
+    const r = { tot: totalSaisi(), cal, txt: document.querySelector('#sheetIn').innerText };
+    S.journal = S.journal.filter(e => e.id !== 'tM'); S.data.prefs.envies = p0; memo = new Map(); fermer(); return r; });
+  ok('M_epargneSansSalaire', Math.abs(M.tot - M.cal) < 0.01 && /200.€ mis de côté/.test(M.txt), { tot: M.tot, cal: M.cal, txt: M.txt.slice(0, 900) });
   await p.context().close();
   // G : jour de réception pas encore arrivé → rien ; H : le mois venu, plus rien en plus (Prévu compte le salaire, pas de double)
   const g = await B.page(b, '2026-12-15T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire Boulot', c: 'Salaire', d: '2026-12-20', v: 1800 }] } }, {}, ech);
