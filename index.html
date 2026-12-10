@@ -1403,8 +1403,8 @@ function exclusDefaut() { return cats().filter(c => estCourante(c.nom) && RE_COU
 // (lot L2) Historique des listes : [[date d'effet, liste], …] dans la préférence « jeu » (clé exH). '' = depuis toujours.
 // Un changement ne vaut qu'à partir du jour où il est fait : le passé n'est jamais recalculé.
 // Compatible avec l'ancienne valeur (jeu.exclus seule = liste valable depuis toujours), que l'on garde à jour pour les anciennes versions.
-function exclusHist() {
-  const p = getPref('jeu', null), H = [];
+function exclusHist(pj) { // (9.99) pj : une préférence « jeu » donnée (écran Récupérer mes réglages) ; sinon celle en cours
+  const p = pj !== undefined ? pj : getPref('jeu', null), H = [];
   if (p && Array.isArray(p.exH)) p.exH.forEach(x => { if (Array.isArray(x) && typeof x[0] === 'string' && Array.isArray(x[1])) H.push([x[0], x[1].filter(n => typeof n === 'string')].concat(x[2] === 1 ? [1] : [])); });
   if (!H.length) H.push(['', p && Array.isArray(p.exclus) ? p.exclus : exclusDefaut()]);
   H.sort((a, b) => a[0].localeCompare(b[0]));
@@ -2066,10 +2066,10 @@ function statutOp(o) {
 // valeur qu'IL a enregistrée) : on montre les différences et la personne choisit, réglage par réglage. Le fichier ne garde aucun historique.
 const RECUP_NOMS = { jeu: '🔗 Ne cassent pas mes séries', tirelires: '🐷 Tirelires', envies: '🛍 Achats plaisir et « Ma part »', objectifs: '🎯 Objectifs', semaines: '📅 Semaines', especes: '💶 Espèces', voyages: '✈ Voyages', escalier: '🪜 Escalier' };
 const seriesDe = p => { p = p && typeof p === 'object' ? p : {}; return { exclus: Array.isArray(p.exclus) ? p.exclus : null, exH: Array.isArray(p.exH) ? p.exH : null, al: p.al && typeof p.al === 'object' ? p.al : null }; };
-function seriesInfo(p) { // liste en cours et date de la dernière liste enregistrée
-  const s = seriesDe(p), H = (s.exH || []).filter(x => Array.isArray(x) && typeof x[0] === 'string' && Array.isArray(x[1])).slice().sort((a, b) => a[0].localeCompare(b[0]));
-  const der = H.length ? H[H.length - 1] : null;
-  return { liste: s.exclus || (der ? der[1] : []), date: der ? der[0] : '' };
+function seriesInfo(p) { // même règle que le jeu : liste en vigueur aujourd'hui (exclusHist + exclusSerie), date de cette liste
+  const H = exclusHist(p && typeof p === 'object' ? p : null), A = auj(); let x = H[0];
+  H.forEach(e => { if (e[0] <= A) x = e; });
+  return { liste: x[1], date: x[0] };
 }
 const recupIci = k => ((LS.get('prefSecours', null) || {}).p || {})[k];
 function recupDiffs() {
@@ -2077,7 +2077,8 @@ function recupDiffs() {
   if (!sec || !sec.p || !prefsServeur() || S.mode === 'tel' || auj() > RECUP_JUSQU) return [];
   const D = Object.keys(sec.p).filter(k => {
     if (!(k in S.data.prefs)) return false; const ici = sec.p[k];
-    if (k === 'jeu') return JSON.stringify(seriesDe(ici)) !== JSON.stringify(seriesDe(S.data.prefs.jeu));
+    if (k === 'jeu') { const sd = seriesDe(ici); if (!sd.exclus && !sd.exH) return false; // aucune liste sur l'appareil : rien à reprendre
+      return JSON.stringify(seriesDe(ici)) !== JSON.stringify(seriesDe(S.data.prefs.jeu)); }
     return JSON.stringify(ici) !== JSON.stringify(S.data.prefs[k]);
   });
   // 1re comparaison avec des données fraîches du fichier : on ne garde que les réglages différents (un réglage changé plus tard
@@ -2086,12 +2087,12 @@ function recupDiffs() {
   return D;
 }
 function recupOublier(k) { const sec = LS.get('prefSecours', null); if (sec && sec.p) { delete sec.p[k]; LS.set('prefSecours', sec); } }
-const dCourte = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : 'toujours';
+const dCourte = iso => iso ? 'du ' + iso.slice(8, 10) + '/' + iso.slice(5, 7) : 'de départ';
 function recupResume(k, v, autre) {
   const noms = L => L.map(esc).join(', ');
   if (k === 'jeu') {
     const a = seriesInfo(v), b = seriesInfo(autre), plus = a.liste.filter(n => !b.liste.includes(n)), moins = b.liste.filter(n => !a.liste.includes(n));
-    return `${a.liste.length} catégorie${a.liste.length > 1 ? 's' : ''} · liste du ${dCourte(a.date)}${plus.length ? `<br>en plus : <b>${noms(plus)}</b>` : ''}${moins.length ? `<br>en moins : ${noms(moins)}` : ''}`;
+    return `${a.liste.length} catégorie${a.liste.length > 1 ? 's' : ''} · liste ${dCourte(a.date)}${plus.length ? `<br>en plus : <b>${noms(plus)}</b>` : ''}${moins.length ? `<br>en moins : ${noms(moins)}` : ''}`;
   }
   if (k === 'tirelires') {
     const vis = x => (Array.isArray(x) ? x : []).filter(t => t && t.n && !t.x).map(t => t.n), a = vis(v), b = vis(autre), plus = a.filter(n => !b.includes(n));

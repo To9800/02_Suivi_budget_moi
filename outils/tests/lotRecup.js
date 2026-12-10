@@ -20,7 +20,7 @@ const tirF = [{ n: 'Japon', o: 1000, c: '2026-11' }], tirT = [{ n: 'Japon', o: 1
   ok('A_entree', /Récupérer mes réglages/.test(reg) && /2 réglages différents/.test(reg), reg.slice(reg.indexOf('MON FICHIER'), reg.indexOf('MON FICHIER') + 200));
   await p.click('[data-act="go:recup"]'); const t = await txt();
   if (SHOTS) await p.screenshot({ path: SHOTS + '/recup.png', fullPage: true });
-  ok('B_ecran', /séries/.test(t) && /en plus : Transport/.test(t) && /liste du 05\/12/.test(t) && /en plus : Vélo/.test(t) && !/Achats plaisir/.test(t) && !/La liste de cet appareil est plus ancienne/.test(t), t);
+  ok('B_ecran', /séries/.test(t) && /en plus : Loyer, Transport/.test(t) && /liste du 05\/12/.test(t) && /en plus : Vélo/.test(t) && !/Achats plaisir/.test(t) && !/La liste de cet appareil est plus ancienne/.test(t), t);
   const av = await p.evaluate(() => exclusSerie('2026-12-06'));
   await p.click('[data-act="recup-prendre"][data-k="jeu"]'); await p.waitForTimeout(400);
   const ap = await p.evaluate(() => ({ ex: exclusSerie('2026-12-06'), ex1: exclusSerie('2026-11-25'), al: getPref('jeu').al, vit: getPref('jeu').vitrine, tir: getPref('jeu').tirages.length }));
@@ -35,7 +35,7 @@ const tirF = [{ n: 'Japon', o: 1000, c: '2026-11' }], tirT = [{ n: 'Japon', o: 1
   // E : appareil avec une liste plus ancienne que le fichier → prévenu
   const e = await B.page(b, '2026-12-10T13:30:00', J, { jeu: Object.assign({}, recent, { tirages: T }) }, { pref_jeu: vieux }, []);
   await e.p.evaluate(() => { S.form = { mode: 'recup' }; rendreForm(); ouvrirSheet(); }); const te = await e.p.evaluate(() => document.querySelector('#sheetIn').innerText);
-  ok('E_plusAncienne', /La liste de cet appareil est plus ancienne/.test(te) && /en moins : Transport/.test(te), te);
+  ok('E_plusAncienne', /La liste de cet appareil est plus ancienne/.test(te) && /en moins : Loyer, Transport/.test(te), te);
   errs.push(...e.errs); await e.ctx.close();
   // F : après le 31/01/2027, plus d'entrée
   const f = await B.page(b, '2027-02-02T13:30:00', J, { jeu: vieux }, { pref_jeu: recent }, []);
