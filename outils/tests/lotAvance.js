@@ -49,11 +49,12 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
   const j = await p.evaluate(() => { const x = S.data.echeancier.find(z => z.lib === 'Salaire Boulot'); ouvrirEch(x, true); S.form.savOpen = true; rendreForm(); annulerAvance(); return { e: S.journal.filter(z => !z.deleted && /^Écart Salaire Boulot/.test(z.lib)).length, cJan: calc(2027, 1).restant }; });
   ok('J_annulerRetireEcart', j.e === 0 && Math.abs(j.cJan - av.cJan) < 0.01, { j, cJan: av.cJan });
   const M = await p.evaluate(() => { const p0 = prefEnvies(); const p = prefEnvies(); p.sa = []; S.data.prefs.envies = p;
+    ouvrirSaisie(null); S.form.type = 'Épargne'; rendreForm(); const chipM = !!document.querySelector('[data-act="mois-suiv"]'); fermer();
     S.journal.push({ id: 'tM', row: null, mois: 'Janvier 2027', lib: 'Livret A', cat: 'Livret A', montant: 200, date: '2026-12-15', y: 2027, m: 1, srv: 1 }); memo = new Map();
     ouvrirSolde(); const cal = soldeCalcule(2026, 12), banque = cal - 200 + 1800; S.form.banque = String(banque).replace('.', ','); S.form.especes = '0'; S.form.salDeja = true;
-    const r = { tot: totalSaisi(), cal, txt: document.querySelector('#sheetIn').innerText };
+    const r = { chipM, tot: totalSaisi(), cal, txt: document.querySelector('#sheetIn').innerText };
     S.journal = S.journal.filter(e => e.id !== 'tM'); S.data.prefs.envies = p0; memo = new Map(); fermer(); return r; });
-  ok('M_epargneSansSalaire', Math.abs(M.tot - M.cal) < 0.01 && /200.€ mis de côté/.test(M.txt), { tot: M.tot, cal: M.cal, txt: M.txt.slice(0, 900) });
+  ok('M_epargneSansSalaire', M.chipM && Math.abs(M.tot - M.cal) < 0.01 && /200.€ mis de côté/.test(M.txt), { tot: M.tot, cal: M.cal, txt: M.txt.slice(0, 900) });
   await p.context().close();
   // G : jour de réception pas encore arrivé → rien ; H : le mois venu, plus rien en plus (Prévu compte le salaire, pas de double)
   const g = await B.page(b, '2026-12-15T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire Boulot', c: 'Salaire', d: '2026-12-20', v: 1800 }] } }, {}, ech);

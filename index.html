@@ -2471,9 +2471,9 @@ function montantNum() { const n = parseFloat(String(S.form.montant).replace(',',
 // La ligne va dans le Journal du mois suivant avec sa vraie date (recopie Portefeuille, intérêts des livrets) : le mois en cours ne bouge pas.
 const moisSuivantOK = f => !!f && !!f.moisSuiv && f.mode === 'add' && f.type === 'Épargne' && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj());
 function blocMoisSuivant(f) {
-  if (!f || f.mode !== 'add' || f.type !== 'Épargne' || statut(f.y, f.m) !== 'cours' || (dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv && !avancesRecues().some(x => x.m === ymTxt(moisSuivantYM().y, moisSuivantYM().m)))) return ''; // (9.102) dès que le salaire du mois prochain est noté reçu
+  if (!f || f.mode !== 'add' || f.type !== 'Épargne' || statut(f.y, f.m) !== 'cours' || (!SAL_AVANCE && dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv)) return ''; // (9.102, Théo) chez Théo : tout le mois, sans lien avec le salaire reçu en avance (deux commandes séparées)
   const ns = MOIS[f.m % 12].toLowerCase();
-  return `<div class="chips" style="margin:0 0 8px"><button class="chip ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${f.moisSuiv ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns} (payé avec ton salaire de ${ns} déjà reçu), daté d'aujourd'hui : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.</div>` : ''}`;
+  return `<div class="chips" style="margin:0 0 8px"><button class="chip ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${f.moisSuiv ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns}, daté d'aujourd'hui : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.${SAL_AVANCE ? ' « Sur tes comptes » en tient compte dès aujourd\'hui.' : ''}</div>` : ''}`;
 }
 // (9.57) Saisie REVENU / DÉPENSE : si la catégorie a une ligne dans l'Échéancier ce mois-là, on peut noter le montant réel
 // (salaire différent, abonnement qui change…) : l'appli crée l'écart toute seule (même calcul que Prévu › MONTANT RÉEL).
