@@ -146,6 +146,28 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     ok(sansP0 ? 'K2_vieilleCopieSansP0' : 'K1_vieilleCopie', bon, k);
     errs.push(...e5); await ctx.close();
   }
+  // K3 (relecture code-donnees) : sur l'appareil, une dépense oubliée datée d'HIER + le montant d'une ancienne ligne corrigé
+  // → les deux repartent au fichier (ce sont de vraies saisies de l'appareil), rien de côté, l'ancienne version « à vérifier ».
+  // K4 : passage d'avant la 9.98 (ni j0 ni p0) → règle de secours par la date : la ligne d'hier est gardée de côté, jamais perdue.
+  for (const ancien of [false, true]) {
+    const jk = B.journal('2026-10-01', '2026-11-20', k => k.endsWith('3'));
+    const { p: pk, errs: e6, ctx } = await B.page(b, '2026-11-20T18:30:00', jk, {}, {}, []);
+    await B.fauxGoogle(pk); let ajouts = [];
+    await pk.route('https://script.google.com/**', r => { const d = JSON.parse(r.request().postData() || '{}'); if (d.action === 'add') ajouts.push(JSON.stringify(d)); return r.fallback(); });
+    await pk.evaluate(async () => { S.form = { mode: 'donnees' }; rendreForm(); ouvrirSheet(); await passerTelephone(); });
+    await pk.evaluate(async () => { fermer(); ouvrirSaisie(null); S.form.montant = '6'; S.form.cat = 'Courses'; S.form.lib = 'Oubli hier'; S.form.date = '2026-11-19'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 1500));
+      const v = S.journal.find(x => x.lib === 'Pain' && x.mois === 'Novembre 2026'); ouvrirSaisie(v); S.form.montant = '1,50'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 1500)); });
+    if (ancien) await pk.evaluate(() => { const d = LS.get('telDepuis', null); delete d.j0; delete d.p0; LS.set('telDepuis', d); });
+    ajouts = [];
+    const k = await pk.evaluate(async () => { S.form = { mode: 'donnees' }; rendreForm(); ouvrirSheet(); document.querySelector('[data-act="donnees-fichier"]').click(); await new Promise(x => setTimeout(x, 100)); document.querySelector('[data-act="donnees-fichier"]').click(); await new Promise(x => setTimeout(x, 3000));
+      return { mode: S.mode, rj: LS.get('rejets', []).map(r => r.lib + ' ' + r.montant), toast: document.querySelector('#toastT').textContent }; });
+    k.ajouts = ajouts.map(x => { const d = JSON.parse(x); return d.ligne ? d.ligne.lib + ' ' + d.ligne.montant : x.slice(0, 60); });
+    const bon = ancien
+      ? k.mode === 'fichier' && k.rj.some(x => /^Oubli hier/.test(x)) && k.rj.some(x => /^Pain 1\.5/.test(x)) && ajouts.length === 0
+      : k.mode === 'fichier' && k.rj.length === 0 && ajouts.length === 2 && k.ajouts.some(x => /^Oubli hier/.test(x)) && k.ajouts.some(x => /^Pain 1\.5/.test(x)) && /À vérifier/.test(k.toast) && /Pain 1,00/.test(k.toast);
+    ok(ancien ? 'K4_passageAncien' : 'K3_saisiesAppareil', bon, k);
+    errs.push(...e6); await ctx.close();
+  }
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
