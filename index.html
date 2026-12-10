@@ -2793,7 +2793,7 @@ function enregistrerEch(stop) {
   else { x = Object.assign({ id: uid(), ligne: null, srv: null, pending: true }, e); S.data.echeancier.push(x); }
   if (pa > 0 || (libAvant && prefEnvies().ab[libAvant])) enregistrerPartAbo(libAvant, String(e.lib).trim(), (catMap()[e.cat] || {}).groupe === 'Abonnements' ? pa : 0);
   let rec = false;
-  if (SAL_AVANCE && libAvant) { const pe = prefEnvies(), nl = String(e.lib).trim(); if (nl !== libAvant && pe.sa.some(a => a.l === libAvant)) { pe.sa.forEach(a => { if (a.l === libAvant) a.l = nl; }); sauverEnvies(pe); } rec = recalerAvances(nl); } // (9.103) avance reçue : libellé suivi, écart recalculé
+  if (SAL_AVANCE && libAvant) { const pe = prefEnvies(), nl = String(e.lib).trim(); if (nl !== libAvant && pe.sa.some(a => a.l === libAvant)) { pe.sa.forEach(a => { if (a.l !== libAvant) return; a.l = nl; const le = a.e ? S.journal.find(z => z.id === a.e && !z.deleted) : null; if (le) { le.lib = 'Écart ' + nl + ' ' + MC[+String(a.m).slice(5, 7) - 1]; le.pending = true; enfiler({ op: 'update', id: le.id }); } }); sauverEnvies(pe); } rec = recalerAvances(nl); } // (comptable) l'écart lié suit le nouveau nom ; // (9.103) avance reçue : libellé suivi, écart recalculé
   fermer(); rendre(true); toast(stop ? 'Arrêté après ' + MOIS[now.getMonth()] : 'Échéancier mis à jour' + (rec ? ' · écart du revenu reçu en avance recalculé' : ''));
   enfiler({ op: 'ech-save', id: x.id });
 }
@@ -3165,12 +3165,12 @@ function rendreEch() {
 // (9.57) Écarts déjà notés ce mois-là pour cette catégorie (lignes « Écart … ») : noter deux fois le même montant réel ne double rien.
 // (9.63) Écarts déjà notés ce mois-là pour CETTE ligne de l'Échéancier. Une seule ligne dans la catégorie ce mois-là : tous les « Écart … » de la catégorie
 // (même écrits à la main). Plusieurs lignes (ex. deux remboursements dans la même catégorie) : seulement « Écart <libellé de la ligne> … ».
-function dejaEcart(x, y, m) {
+function dejaEcart(x, y, m, sauf) { // sauf : une ligne d'écart à ne pas compter (9.103)
   const norm = v => String(v || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const L = ((S.data && S.data.echeancier) || []).filter(o => o.cat === x.cat && echMontant(o, y, m)), plusieurs = L.length > 1;
   // ligne à qui revient un écart : celle dont « Écart <libellé> » est le plus long début du libellé (« Netflix bis » avant « Netflix »)
   const aQui = e => { const t = norm(e.lib) + ' '; let best = null, n = -1; L.forEach(o => { const d = norm('Écart ' + o.lib) + ' '; if (t.startsWith(d) && d.length > n) { best = o; n = d.length; } }); return best; };
-  return Math.round(S.journal.filter(e => !e.deleted && e.y === y && e.m === m && e.cat === x.cat && /^[ée]carts?\b/i.test(String(e.lib || '').trim()) && (!plusieurs || aQui(e) === x)).reduce((t, e) => t + (+e.montant || 0), 0) * 100) / 100; }
+  return Math.round(S.journal.filter(e => !e.deleted && e !== sauf && e.y === y && e.m === m && e.cat === x.cat && /^[ée]carts?\b/i.test(String(e.lib || '').trim()) && (!plusieurs || aQui(e) === x)).reduce((t, e) => t + (+e.montant || 0), 0) * 100) / 100; }
 const txtDeja = v => Math.abs(v) < 0.005 ? '' : ` (déjà noté ce mois-ci : ${v > 0 ? '+' : '−'}${e2(Math.abs(v))} €)`;
 function majReel() {
   const z = $('#reelh'), f = S.form; if (!z) return;
@@ -3240,11 +3240,12 @@ function ecartAvance(x, y, m, ec) { // ligne « Écart … » du mois où compte
 function recalerAvances(lib) {
   if (!SAL_AVANCE || !S.data) return false; const p = prefEnvies(); let chg = false;
   p.sa.forEach(a => {
-    if (a.l !== lib) return; const y = +String(a.m).slice(0, 4), m = +String(a.m).slice(5, 7);
-    const L = S.data.echeancier.filter(o => o.lib === lib && echMontant(o, y, m)); if (!L.length) return;
-    const x = L[L.length - 1], prevu = L.reduce((t, o) => t + echMontant(o, y, m), 0);
+    if (a.l !== lib || String(a.m) < ymTxt(now.getFullYear(), now.getMonth() + 1)) return; const y = +String(a.m).slice(0, 4), m = +String(a.m).slice(5, 7); // (comptable) mois terminé : on n'y touche plus
     const le = a.e ? S.journal.find(e => e.id === a.e && !e.deleted) : null;
-    const ec = Math.round((a.v - prevu - (dejaEcart(x, y, m) - (le ? +le.montant || 0 : 0))) * 100) / 100;
+    const L = S.data.echeancier.filter(o => o.lib === lib && echMontant(o, y, m));
+    if (!L.length) { if (le) { supprimer(le); delete a.e; chg = true; } return; } // (comptable) ligne arrêtée : plus d'écart orphelin
+    const x = L[L.length - 1], prevu = L.reduce((t, o) => t + echMontant(o, y, m), 0);
+    const ec = Math.round((a.v - prevu - L.reduce((t, o) => t + dejaEcart(o, y, m, le), 0)) * 100) / 100; // (comptable) autres écarts sans celui-ci
     if (le) {
       if (Math.abs(ec) < 0.005) { supprimer(le); delete a.e; chg = true; }
       else if (Math.abs(ec - (+le.montant || 0)) >= 0.005) { le.montant = ec; le.pending = true; enfiler({ op: 'update', id: le.id }); chg = true; }
