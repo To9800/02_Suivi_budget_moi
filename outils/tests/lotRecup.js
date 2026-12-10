@@ -41,6 +41,26 @@ const tirF = [{ n: 'Japon', o: 1000, c: '2026-11' }], tirT = [{ n: 'Japon', o: 1
   const f = await B.page(b, '2027-02-02T13:30:00', J, { jeu: vieux }, { pref_jeu: recent }, []);
   await f.p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); }); const tf = await f.p.evaluate(() => document.querySelector('#sheetIn').innerText);
   ok('F_finie', !/Récupérer mes réglages/.test(tf), ''); errs.push(...f.errs); await f.ctx.close();
+  // G : mémoire pleine au 1er lancement (écriture de la copie refusée) → l'appli démarre quand même
+  const g = await B.page(b, '2026-12-10T13:30:00', J, { jeu: vieux }, { pref_jeu: recent }, []);
+  await g.p.evaluate(() => localStorage.removeItem('jauge.prefSecours'));
+  await g.p.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k === 'jauge.prefSecours') throw new Error('QuotaExceededError'); return o.call(this, k, v); }; });
+  await g.p.reload(); await g.p.waitForTimeout(2000);
+  const gg = await g.p.evaluate(() => ({ data: !!(S.data && S.data.prefs), sec: localStorage.getItem('jauge.prefSecours') }));
+  ok('G_memoirePleine', gg.data && gg.sec === null && !g.errs.length, { gg, errs: g.errs }); await g.ctx.close();
+  // H : appareil plus ancien (le fichier a une tirelire de plus) → prévenu, REPRENDRE demande deux touchers, version remplacée gardée
+  const h = await B.page(b, '2026-12-10T13:30:00', J, { tirelires: tirT }, { pref_tirelires: tirF }, []);
+  await h.p.evaluate(() => { S.form = { mode: 'recup' }; rendreForm(); ouvrirSheet(); });
+  const th = await h.p.evaluate(() => document.querySelector('#sheetIn').innerText);
+  await h.p.click('[data-act="recup-prendre"][data-k="tirelires"]'); await h.p.waitForTimeout(200);
+  const h1 = await h.p.evaluate(() => [getPref('tirelires').length, document.querySelector('#sheetIn').innerText.includes('TOUCHE ENCORE')]);
+  await h.p.click('[data-act="recup-prendre"][data-k="tirelires"]'); await h.p.waitForTimeout(200);
+  const h2 = await h.p.evaluate(() => [getPref('tirelires').length, (LS.get('prefAvant', {}).tirelires || []).length]);
+  ok('H_appareilAncien', /plus ancienne que celle du fichier \(le fichier en a plus\)/.test(th) && h1[0] === 2 && h1[1] && h2[0] === 1 && h2[1] === 2, { th, h1, h2 });
+  errs.push(...h.errs);
+  // I : se déconnecter efface la copie (pas de réglages d'un compte envoyés dans le fichier d'un autre)
+  const ii = await h.p.evaluate(() => { oublierCompte(); return [LS.get('prefSecours', null), LS.get('prefAvant', null)]; });
+  ok('I_deconnexion', ii[0] === null && ii[1] === null, ii); await h.ctx.close();
   await b.close();
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK  ' : 'KO  ') + k + (OK[k] ? '' : ' → ' + JSON.stringify(R[k]).slice(0, 900))));
   console.log('VERDICT: ' + (Object.values(OK).every(x => x) ? 'OK' : 'KO')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));
