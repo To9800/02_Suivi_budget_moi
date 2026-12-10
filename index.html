@@ -2200,7 +2200,7 @@ function htmlListe() {
     tete = `<div class="chips" style="margin-top:10px"><button class="chip ${S.filtre.anSeul ? '' : 'on'}" data-act="qan" data-v="0">Toutes les années</button><button class="chip ${S.filtre.anSeul ? 'on' : ''}" data-act="qan" data-v="1">${S.y} seulement</button></div>`
       + (!S.filtre.anSeul && ans.length > 1 ? `<div class="note" style="display:block;margin-top:6px">${ans.map(a => `${a} : <b>−${e0(parAn[a])}</b>`).join(' · ')}</div>` : '');
   }
-  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL ${S.y}</span><span>${dep ? '−' + e2(dep) : ''}${rev ? (dep ? ' · ' : '') + '+' + e2(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + rows;
+  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL SAISI ${S.y}</span><span>${dep ? '−' + e2(dep) : ''}${rev ? (dep ? ' · ' : '') + '+' + e2(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + rows;
   return tete + `<div class="sec" style="margin-top:14px"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''}${S.filtre.q ? (S.filtre.anSeul ? ' EN ' + S.y : ' · TOUTES ANNÉES') : ''}</span><span>−${e0(dep)}${rev ? ' · +' + e0(rev) : ''}</span></div>` + rows;
 }
 function majListe() { const z = $('#liste'); if (z) z.innerHTML = htmlListe(); }

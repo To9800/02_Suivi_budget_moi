@@ -97,7 +97,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.y = 2026; S.m = 12; S.filtre = { cat, q: '', grp: null }; S.tab = 'journal'; rendre();
     window.scrollTo(0, document.querySelector('#liste').offsetTop - 80);
     const t = document.querySelector('#liste').innerText, n = S.journal.filter(e => !e.deleted && e.y === 2026 && e.cat === cat).length;
-    const j = { tot: /TOTAL 2026/.test(t), nov: /NOVEMBRE/.test(t), dec: /DÉCEMBRE/.test(t), jan: /JANVIER/.test(t), lignes: document.querySelectorAll('#liste .jl').length, n, ordre: t.indexOf('DÉCEMBRE') < t.indexOf('NOVEMBRE') };
+    const j = { tot: /TOTAL SAISI 2026/.test(t), nov: /NOVEMBRE/.test(t), dec: /DÉCEMBRE/.test(t), jan: /JANVIER/.test(t), lignes: document.querySelectorAll('#liste .jl').length, n, ordre: t.indexOf('DÉCEMBRE') < t.indexOf('NOVEMBRE') };
     S.data.echeancier.push({ id: 'ab-f', ligne: 30, srv: null, lib: 'Vieux abo', cat: 'Streaming', montant: 9.99, freq: 'Mensuel', jour: 3, f: 1, g: 6, h: 2026, i: 2026, pause: false },
       { id: 'ab-c', ligne: 31, srv: null, lib: 'YouTube Famille', cat: 'Streaming', montant: 29.99, freq: 'Mensuel', jour: 3, f: 1, g: 12, h: 2026, i: null, pause: false });
     enregistrerPartAbo('', 'YouTube Famille', 5);
