@@ -1,0 +1,49 @@
+// (9.100) Revenu du mois prochain reçu en avance : « sur tes comptes » monte dès le jour reçu, le budget le compte toujours le mois suivant
+// Usage : node outils/tests/lotAvance.js <dossier de l'appli> [captures]
+const path = require('path'); const DIR = path.resolve(process.argv[2] || '.'); const SHOTS = process.argv[3];
+process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
+const { chromium } = require('playwright');
+const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
+const ech = [{ ligne: 5, lib: 'Salaire INRAE', cat: 'Salaire', montant: 1757.6, freq: 'Mensuel', jour: 1, f: 1, g: 12, h: null, i: null, pause: false },
+  { ligne: 6, lib: 'Netflix', cat: 'Streaming', montant: 13.49, freq: 'Mensuel', jour: 14, f: 1, g: 12, h: null, i: null, pause: false }];
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const J = B.journal('2026-11-01', '2026-12-15', () => false);
+  const { p, errs: e1, PRF } = await B.page(b, '2026-12-15T10:00:00', J, {}, {}, ech); errs.push(...e1);
+  const etat = () => p.evaluate(() => { fermer(); S.tab = 'home'; S.y = 2026; S.m = 12; S.jmode = 'solde'; memo = new Map(); rendre(true); const bl = bilan(2026, 12);
+    return { big: +document.querySelector('#big').dataset.v, lbl: document.querySelector('.gauge .lbl').innerText, restant: bl.restant, fin: bl.fin, sc: soldeCalcule(2026, 12), cb: (courbeSolde() || {}).pts ? courbeSolde().pts[0].s : null, cJan: calc(2027, 1).restant }; });
+  const av = await etat();
+  const ouvrir = () => p.evaluate(() => { ouvrirEch(S.data.echeancier.find(x => x.lib === 'Salaire INRAE'), true); ouvrirSheet(); return document.querySelector('#sheetIn').innerText; });
+  const t = await ouvrir();
+  ok('A_bloc', /SALAIRE DE JANVIER REÇU EN AVANCE/.test(t) && /15 décembre/.test(t) && /C'EST REÇU LE 15 DÉCEMBRE/.test(t), t.slice(0, 900));
+  const tn = await p.evaluate(() => { ouvrirEch(S.data.echeancier.find(x => x.lib === 'Netflix'), true); rendreForm(); return document.querySelector('#sheetIn').innerText; });
+  ok('A2_pasPourUnPrelevement', !/REÇU EN AVANCE/.test(tn), '');
+  await ouvrir();
+  await p.click('[data-act="sav-j"][data-d="-1"]');
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/avance-fiche.png' });
+  await p.click('[data-act="sav-ok"]'); await p.waitForTimeout(400);
+  const ap = await etat();
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/avance-accueil.png' });
+  const sa = (PRF.envies || {}).sa || [];
+  ok('B_enregistre', sa.length === 1 && sa[0].m === '2027-01' && sa[0].d === '2026-12-14' && sa[0].v === 1757.6, sa);
+  ok('C_surTesComptes', Math.abs(ap.big - av.big - 1757.6) < 0.01 && /dont 1.758.€ reçus en avance pour janvier/.test(ap.lbl), { av: av.big, ap: ap.big, lbl: ap.lbl });
+  ok('D_restePareil', ap.restant === av.restant && ap.fin === av.fin && ap.sc === av.sc && ap.cb === av.cb && ap.cJan === av.cJan, { av, ap });
+  const so = await p.evaluate(() => { ouvrirSolde ? ouvrirSolde() : null; return { deja: S.form.salDeja, sal: salaireDejaLa(), txt: document.querySelector('#sheetIn').innerText }; }).catch(e => ({ err: e.message }));
+  ok('E_controleSolde', so.deja === true && Math.abs(so.sal - 1757.6) < 0.01 && /est déjà sur le compte/.test(so.txt || ''), so);
+  // F : annuler puis montant différent → écart noté en janvier, au 1er
+  const t2 = await ouvrir(); await p.click('[data-act="sav-x"]'); await p.waitForTimeout(200);
+  const apx = await p.evaluate(() => [prefEnvies().sa.length, avanceTotal()]);
+  await p.fill('[data-f="savV"]', '1700');
+  const f = await p.evaluate(() => { okAvance(); const e = S.journal.filter(x => /^Écart Salaire INRAE/.test(x.lib)); return { e: e.map(x => [x.montant, x.date, x.mois]), tot: avanceTotal(), cJan: calc(2027, 1).restant }; });
+  ok('F_montantDifferent', /✓ Reçu le/.test(t2) && apx[0] === 0 && apx[1] === 0 && f.e.length === 1 && Math.abs(f.e[0][0] + 57.6) < 0.001 && f.e[0][1] === '2027-01-01' && /Janvier 2027/.test(f.e[0][2]) && Math.abs(f.tot - 1700) < 0.01 && Math.abs(av.cJan - f.cJan - 57.6) < 0.01, { t2: t2.slice(0, 300), apx, f, cJan: av.cJan });
+  await p.context().close();
+  // G : jour de réception pas encore arrivé → rien ; H : le mois venu, plus rien en plus (Prévu compte le salaire, pas de double)
+  const g = await B.page(b, '2026-12-15T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire INRAE', c: 'Salaire', d: '2026-12-20', v: 1757.6 }] } }, {}, ech);
+  const gv = await g.p.evaluate(() => avanceTotal()); errs.push(...g.errs); await g.ctx.close();
+  const h = await B.page(b, '2027-01-03T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire INRAE', c: 'Salaire', d: '2026-12-20', v: 1757.6 }] } }, {}, ech);
+  const hv = await h.p.evaluate(() => [avanceTotal(), salaireDejaLa() === avanceTotal()]); errs.push(...h.errs); await h.ctx.close();
+  ok('G_pasEncore', gv === 0, gv); ok('H_moisVenu', hv[0] === 0, hv);
+  await b.close();
+  Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK  ' : 'KO  ') + k + (OK[k] ? '' : ' → ' + JSON.stringify(R[k]).slice(0, 900))));
+  console.log('VERDICT: ' + (Object.values(OK).every(x => x) ? 'OK' : 'KO')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));
+})();
