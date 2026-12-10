@@ -74,6 +74,23 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   await p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; rendre(); });
   if (SHOTS) await p.screenshot({ path: SHOTS + '/stats-annee.png', fullPage: true });
   ok('F_echelle', touche && ab.axe1 >= 3 && ab.axe2 >= 2 && ab.part === 100 && ab.inc === undefined && ab.pasA === 500 && ab.k === '500|1,5k|−500|2k', { touche, ab });
+  // G (9.91) : « ma part » par le vrai chemin de la fiche Prévu
+  const g = await p.evaluate(() => {
+    const st = prefEnvies(); st.pn = ['Max']; setPref('envies', st);
+    const x = { id: 'abo1', ligne: 9, srv: null, lib: 'Canal+', cat: 'Streaming', montant: 15.99, freq: 'Mensuel', jour: 5, f: 1, g: 12, h: null, i: null, pause: false };
+    S.data.echeancier.push(x);
+    const save = part => { ouvrirEch(x); S.form.part = part; enregistrerEch(false); const err = (document.querySelector('#ferr') || {}).textContent || ''; const ab = JSON.stringify(prefEnvies().ab); fermer(); return { err, ab }; };
+    const r = {};
+    r.a = save('8,5'); ouvrirEch(x); r.relu = S.form.part; fermer();
+    r.b = save('15,99'); r.c = save('abc');
+    ouvrirEch(x); S.form.lib = 'Canal Plus'; S.form.part = '8,5'; enregistrerEch(false); fermer(); r.d = JSON.stringify(prefEnvies().ab);
+    memoNom('Léa'); r.e = JSON.stringify(prefEnvies().ab); r.pn = prefEnvies().pn.join(',');
+    r.f = save('');
+    save('6'); ouvrirEch(x); S.form.arm = true; document.querySelector('#sheetIn [data-act="ech-del"]').click(); r.g = JSON.stringify(prefEnvies().ab);
+    return r;
+  });
+  ok('G_partFiche', g.a.ab === '{"Loyer":100,"Canal+":8.5}' && g.relu === '8,5' && /plus petite/.test(g.b.err) && g.b.ab === g.a.ab && /tape un montant/.test(g.c.err) && g.c.ab === g.a.ab
+    && g.d === '{"Loyer":100,"Canal Plus":8.5}' && g.e === g.d && /Max/.test(g.pn) && g.f.ab === '{"Loyer":100}' && g.g === '{"Loyer":100}', g);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');

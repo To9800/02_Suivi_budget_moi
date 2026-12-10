@@ -2665,6 +2665,7 @@ function enregistrerEch(stop) {
   if (e.h && e.i && (e.i * 12 + e.g) < (e.h * 12 + e.f)) return ($('#ferr').textContent = 'La fin est avant le début');
   let x = f.id ? trouverEch(f.id) : null;
   const pa = (catMap()[e.cat] || {}).groupe === 'Abonnements' ? numTxt(f.part || '') : 0; // (9.91) ta part d'un abonnement partagé
+  if ((catMap()[e.cat] || {}).groupe === 'Abonnements' && String(f.part || '').trim() && !(pa > 0)) return ($('#ferr').textContent = 'Ta part : tape un montant (ex. 8,50) ou laisse vide');
   if (pa > 0 && pa >= e.montant) return ($('#ferr').textContent = 'Ta part doit être plus petite que le montant (sinon laisse vide)');
   const libAvant = x ? String(x.lib || '').trim() : null;
   if (x) Object.assign(x, e, { pending: true });
@@ -5839,7 +5840,7 @@ function enregistrerPartAbo(ancien, lib, v) {
   const p = prefEnvies(), ab = Object.assign({}, p.ab), libs = new Set(((S.data && S.data.echeancier) || []).filter(e => !e.deleted).map(e => String(e.lib || '').trim()).concat([lib]));
   if (ancien && ancien !== lib) delete ab[ancien]; if (v > 0) ab[lib] = r2(v); else delete ab[lib];
   Object.keys(ab).forEach(k => { if (!libs.has(k)) delete ab[k]; });
-  if (JSON.stringify(ab) === JSON.stringify(p.ab)) return; p.ab = ab; setPref('envies', p);
+  if (JSON.stringify(ab) === JSON.stringify(p.ab)) return; p.ab = ab; sauverEnvies(p);
 }
 // Trop long : les envies décidées les plus anciennes passent dans les compteurs (rien n'est perdu pour « économisé »)
 function compacterEnvies(p) {
@@ -6348,7 +6349,7 @@ document.addEventListener('click', ev => {
     case 'stp': stepEch(el.dataset.s, el.dataset.d === 'x' ? 'x' : +el.dataset.d); break;
     case 'ech-save': enregistrerEch(false); break;
     case 'ech-stop': enregistrerEch(true); break;
-    case 'ech-del': if (!S.form.arm) { S.form.arm = true; rendreEch(); } else { const x = trouverEch(S.form.id); fermer(); if (x) { x.deleted = true; x.pending = true; rendre(true); toast('Ligne supprimée'); enfiler({ op: 'ech-del', id: x.id }); } } break;
+    case 'ech-del': if (!S.form.arm) { S.form.arm = true; rendreEch(); } else { const x = trouverEch(S.form.id); fermer(); if (x) { x.deleted = true; x.pending = true; { const lb = String(x.lib || '').trim(); if (prefEnvies().ab[lb] && !S.data.echeancier.some(e => !e.deleted && String(e.lib || '').trim() === lb)) enregistrerPartAbo(lb, '', 0); } rendre(true); toast('Ligne supprimée'); enfiler({ op: 'ech-del', id: x.id }); } } break;
     case 'cat-new': ouvrirCat(null); break;
     case 'cat-open': S.catScroll = $('#sheet').scrollTop; ouvrirCat(el.dataset.cat); break;
     case 'cat-mv': deplacerCat(el.dataset.cat, +el.dataset.d); break;
