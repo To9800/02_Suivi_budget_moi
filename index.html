@@ -2793,7 +2793,7 @@ function enregistrerEch(stop) {
   else { x = Object.assign({ id: uid(), ligne: null, srv: null, pending: true }, e); S.data.echeancier.push(x); }
   if (pa > 0 || (libAvant && prefEnvies().ab[libAvant])) enregistrerPartAbo(libAvant, String(e.lib).trim(), (catMap()[e.cat] || {}).groupe === 'Abonnements' ? pa : 0);
   let rec = false;
-  if (SAL_AVANCE && libAvant) { const pe = prefEnvies(), nl = String(e.lib).trim(); if (nl !== libAvant && pe.sa.some(a => a.l === libAvant)) { pe.sa.forEach(a => { if (a.l !== libAvant) return; a.l = nl; const le = a.e ? S.journal.find(z => z.id === a.e && !z.deleted) : null; if (le) { le.lib = 'Écart ' + nl + ' ' + MC[+String(a.m).slice(5, 7) - 1]; le.pending = true; enfiler({ op: 'update', id: le.id }); } }); sauverEnvies(pe); } rec = recalerAvances(nl); } // (comptable) l'écart lié suit le nouveau nom ; // (9.103) avance reçue : libellé suivi, écart recalculé
+  if (SAL_AVANCE && libAvant) { const pe = prefEnvies(), nl = String(e.lib).trim(); if (nl !== libAvant && pe.sa.some(a => a.l === libAvant)) { pe.sa.forEach(a => { if (a.l !== libAvant) return; const le = ecartLie(a); a.l = nl; if (le) { le.lib = 'Écart ' + nl + ' ' + MC[+String(a.m).slice(5, 7) - 1]; le.pending = true; enfiler({ op: 'update', id: le.id }); } }); sauverEnvies(pe); } rec = recalerAvances(nl); } // (comptable) l'écart lié suit le nouveau nom ; // (9.103) avance reçue : libellé suivi, écart recalculé
   fermer(); rendre(true); toast(stop ? 'Arrêté après ' + MOIS[now.getMonth()] : 'Échéancier mis à jour' + (rec ? ' · écart du revenu reçu en avance recalculé' : ''));
   enfiler({ op: 'ech-save', id: x.id });
 }
@@ -3232,6 +3232,12 @@ function okAvance() {
   sauverEnvies(p);
   memo = new Map(); fermer(); rendre(true); toast(msg);
 }
+function ecartLie(a) { // (code-donnees) ligne d'écart d'une avance : par son id, sinon par son libellé (fichier relu : id « r<ligne> » ; ou écart créé par un recalcul)
+  if (!S.journal || !a) return null; const y = +String(a.m).slice(0, 4), m = +String(a.m).slice(5, 7);
+  let le = a.e ? S.journal.find(e => e.id === a.e && !e.deleted) : null;
+  if (!le) { const t = 'Écart ' + a.l + ' ' + MC[m - 1], L = S.journal.filter(e => !e.deleted && e.y === y && e.m === m && String(e.lib || '').trim() === t); le = L.length ? L[L.length - 1] : null; if (le) a.e = le.id; }
+  return le;
+}
 function ecartAvance(x, y, m, ec) { // ligne « Écart … » du mois où compte le revenu reçu en avance ; rend son id
   const e = { id: uid(), row: null, mois: moisLabel(y, m), lib: 'Écart ' + x.lib + ' ' + MC[m - 1], cat: x.cat, montant: ec, date: y + '-' + pad2(m) + '-' + pad2(Math.min(x.jour || 1, dim(y, m))), y, m, srv: null, pending: true, nw: true };
   S.journal.push(e); enfiler({ op: 'add', id: e.id }); return e.id;
@@ -3241,7 +3247,7 @@ function recalerAvances(lib) {
   if (!SAL_AVANCE || !S.data) return false; const p = prefEnvies(); let chg = false;
   p.sa.forEach(a => {
     if (a.l !== lib || String(a.m) < ymTxt(now.getFullYear(), now.getMonth() + 1)) return; const y = +String(a.m).slice(0, 4), m = +String(a.m).slice(5, 7); // (comptable) mois terminé : on n'y touche plus
-    const le = a.e ? S.journal.find(e => e.id === a.e && !e.deleted) : null;
+    const le = ecartLie(a);
     const L = S.data.echeancier.filter(o => o.lib === lib && echMontant(o, y, m));
     if (!L.length) { if (le) { supprimer(le); delete a.e; chg = true; } return; } // (comptable) ligne arrêtée : plus d'écart orphelin
     const x = L[L.length - 1], prevu = L.reduce((t, o) => t + echMontant(o, y, m), 0);
@@ -3256,7 +3262,7 @@ function recalerAvances(lib) {
 }
 function annulerAvance() {
   const f = S.form, x = trouverEch(f.id); if (!x) return; const ms = moisSuivantYM(), k = ymTxt(ms.y, ms.m), p = prefEnvies();
-  const ent = p.sa.find(a => a.m === k && a.l === x.lib), le = ent && ent.e ? S.journal.find(e => e.id === ent.e && !e.deleted) : null;
+  const ent = p.sa.find(a => a.m === k && a.l === x.lib), le = ecartLie(ent);
   if (le) supprimer(le); // l'écart noté avec cette avance part avec elle
   p.sa = p.sa.filter(a => !(a.m === k && a.l === x.lib)); sauverEnvies(p); memo = new Map(); rendreEch(); rendre(true);
   const dj = dejaEcart(x, ms.y, ms.m); toast('« Reçu en avance » annulé' + (Math.abs(dj) >= 0.005 ? ` (l'écart de ${dj > 0 ? '+' : '−'}${e2(Math.abs(dj))} € reste dans le Journal de ${MOIS[ms.m - 1].toLowerCase()})` : ''));

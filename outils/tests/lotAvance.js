@@ -61,6 +61,17 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
     ouvrirEch(x, true); S.form.lib = 'Salaire Société'; enregistrerEch(); ouvrirEch(x, true); enregistrerEch(); const ren = [ecs(), prefEnvies().sa.map(a => a.l)];
     ouvrirEch(x, true); enregistrerEch(true); const stop = ecs(); [S.data.echeancier, S.journal, S.data.prefs.envies, S.queue] = JSON.parse(sv); memo = new Map(); return { ren, stop }; });
   ok('O_renommerPuisArreter', O.ren[0].length === 1 && O.ren[0][0][0] === 'Écart Salaire Société janv.' && Math.abs(O.ren[0][0][1] + 57.6) < 0.001 && O.ren[1][0] === 'Salaire Société' && O.stop.length === 0, O);
+  // P (code-donnees) : après relecture du fichier, l'écart a un nouvel id (« r<ligne> ») : il est retrouvé par son libellé
+  const P = await p.evaluate(() => { const sv = JSON.stringify([S.data.echeancier, S.journal, S.data.prefs.envies, S.queue]); const ecs = () => S.journal.filter(z => !z.deleted && z.y === 2027 && z.m === 1 && /^Écart Salaire/.test(z.lib)).map(z => z.montant);
+    const relu = () => { S.journal = S.journal.filter(z => !z.deleted); const le = S.journal.find(z => /^Écart Salaire/.test(z.lib) && z.y === 2027); if (le) { le.id = 'r900'; le.row = 900; le.srv = pick(le); le.pending = false; } S.queue = []; memo = new Map(); };
+    const x = S.data.echeancier.find(z => z.lib === 'Salaire Boulot'), cJ0 = calc(2027, 1).restant;
+    ouvrirEch(x, true); S.form.savOpen = true; S.form.savJ = S.form.savJ || 14; S.form.savV = '1742,4'; okAvance(); relu();
+    ouvrirEch(x, true); S.form.montant = '1750'; rendreForm(); enregistrerEch(); const a1 = ecs(), q1 = S.queue.map(o => o.op + ':' + o.id); memo = new Map();
+    ouvrirEch(x, true); S.form.montant = '1742,4'; rendreForm(); enregistrerEch(); const a2 = ecs(); memo = new Map();
+    ouvrirEch(x, true); S.form.montant = '1800'; rendreForm(); enregistrerEch(); S.queue = []; memo = new Map();
+    ouvrirEch(x, true); S.form.savOpen = true; S.form.savV = '1742,4'; okAvance(); relu(); ouvrirEch(x, true); enregistrerEch(true); memo = new Map();
+    const r = { a1, q1, a2, a3: ecs(), d: Math.round((cJ0 - calc(2027, 1).restant) * 100) / 100 }; [S.data.echeancier, S.journal, S.data.prefs.envies, S.queue] = JSON.parse(sv); memo = new Map(); return r; });
+  ok('P_apresRelecture', P.a1.length === 1 && Math.abs(P.a1[0] + 7.6) < 0.001 && P.q1.includes('update:r900') && !P.q1.some(q => q.startsWith('add:')) && P.a2.length === 0 && P.a3.length === 0 && Math.abs(P.d - 1800) < 0.01, P);
   ok('N_montantChangePourDeBon', N.e0.length === 1 && Math.abs(N.e0[0] + 57.6) < 0.001 && N.e1.length === 1 && Math.abs(N.e1[0] + 7.6) < 0.001 && N.nb === 2 && Math.abs(N.c1 - (av.cJan - 57.6)) < 0.01
     && N.e2b.length === 0 && Math.abs(N.c2 - (av.cJan - 57.6)) < 0.01 && Math.abs(N.tot - 1742.4) < 0.01, { N, cJan: av.cJan });
   const M = await p.evaluate(() => { const p0 = prefEnvies(); const p = prefEnvies(); p.sa = []; S.data.prefs.envies = p;
