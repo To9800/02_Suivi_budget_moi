@@ -48,11 +48,19 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // nouvelle ligne : pas d'avertissement
   const neu = await p.evaluate(() => { fermer(); ouvrirEch(null); return /mois passés/.test(document.querySelector('#sheetIn').innerText); });
   ok('D_fichePrevu', !fp.habituel && fp.passe && fp.lien && fp.cible && vis && !neu, { fp, vis, neu });
-  // E : saisie DÉPENSE : étiquette OPTIONS au-dessus de « Payé en espèces » et « Payé pour d'autres » (pointillés)
+  // E (9.90) : saisie DÉPENSE : une seule ligne « Payé pour d'autres » | « Espèces » (pointillés) ; retrait seulement avec Espèces ; retrait noté → retour à la dépense
   await p.evaluate(() => { fermer(); ouvrirSaisie(null); S.form.type = 'Dépense'; rendreForm(); });
-  const op = await p.evaluate(() => { const e = document.querySelector('#sheetIn [data-act="esp"]'), o = document.querySelector('#sheetIn .optl'); return { o: o && o.innerText, dash: e && getComputedStyle(e).borderStyle, ordre: o && e && (o.compareDocumentPosition(e) & 4) > 0 }; });
+  const op = await p.evaluate(() => { const a = document.querySelector('#sheetIn [data-act="partage"]'), e = document.querySelector('#sheetIn [data-act="esp"]'), ra = a.getBoundingClientRect(), re = e.getBoundingClientRect();
+    return { memeLigne: Math.abs(ra.top - re.top) < 2, ordre: ra.left < re.left, dash: getComputedStyle(e).borderStyle, retrait: !!document.querySelector('#sheetIn [data-act="ret-go"]'), optl: !!document.querySelector('#sheetIn .optl') }; });
   if (SHOTS) await p.screenshot({ path: SHOTS + '/saisie.png' });
-  ok('E_options', /^OPTIONS/.test(op.o) && /dashed/.test(op.dash) && op.ordre, op);
+  await p.evaluate(() => { S.form.montant = '15'; S.form.cat = cats().find(c => VAR.includes(c.groupe) && c.type === 'Dépense').nom; document.querySelector('#sheetIn [data-act="esp"]').click(); });
+  const avec = await p.evaluate(() => ({ lien: !!document.querySelector('#esphint [data-act="ret-go"]'), txt: document.querySelector('#esphint').innerText }));
+  if (SHOTS) await p.screenshot({ path: SHOTS + '/saisie-especes.png' });
+  await p.evaluate(() => document.querySelector('#esphint [data-act="ret-go"]').click());
+  const sol = await p.evaluate(() => S.form.mode);
+  await p.evaluate(() => { const i = document.getElementById('rm'); i.value = '50'; i.dispatchEvent(new Event('input', { bubbles: true })); S.form.rm = '50'; document.querySelector('#sheetIn [data-act="ret-ok"]').click(); });
+  const ret = await p.evaluate(() => ({ mode: S.form && S.form.mode, montant: S.form && S.form.montant, esp: S.form && S.form.especes, poche: etatEspeces().esp }));
+  ok('E_options', op.memeLigne && op.ordre && /dashed/.test(op.dash) && !op.retrait && !op.optl && avec.lien && sol === 'solde' && ret.mode === 'add' && ret.montant === '15' && ret.esp === true && ret.poche >= 50, { op, avec, sol, ret });
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');

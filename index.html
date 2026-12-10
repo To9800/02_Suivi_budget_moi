@@ -226,7 +226,7 @@ body.discret .big,body.discret .phrase,body.discret .ticket .tl span:last-child,
 .ptr.on{top:0}
 .pbas{display:block;width:100%;text-align:left;margin-top:8px;border:1.5px solid var(--rule);border-radius:8px;padding:8px 10px 6px;font-family:var(--mono)}
 .pbas:active{background:var(--soft)}.pbh{display:flex;justify-content:space-between;align-items:baseline;font-size:10px;letter-spacing:1px;color:var(--ink3)}
-.chip.opt:not(.on){border-style:dashed}.optl{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ink3);text-align:center;margin:-2px 0 4px}
+.chip.opt:not(.on){border-style:dashed}.optrow{display:grid;gap:8px;margin:0 0 6px}.optrow .chip{margin:0;justify-content:center;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.optl{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--ink3);text-align:center;margin:-2px 0 4px}
 .pbh b{font-size:16px;font-weight:600;letter-spacing:0}.pbs{font-size:12px;color:var(--ink3);margin-top:1px}
 body.discret .pbh b{filter:blur(7px)}
 .sbar{display:flex;align-items:center;gap:10px;font-family:var(--mono);font-size:12px;padding:5px 0}
@@ -780,7 +780,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.89';
+const VERSION = '9.90';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2337,7 +2337,8 @@ function rendreModeEmploi() {
     ${o ? `<div style="margin-top:2px">${L.map(ligneTuto).join('')}</div>` : ''}`; }).join('')}
     <button class="go" data-act="${f.retour ? 'go:' + f.retour : 'close'}" style="margin-top:20px">COMPRIS</button>`;
 }
-function fermer() { const rt = S.retourTir; S.retourTir = null; if (rt && tirelires().some(t => t.n === rt)) { S.form = { mode: 'tirdetail', n: rt }; rendreForm(); return; } // (9.54) saisie ouverte depuis une tirelire → on y revient (la pièce tombe)
+function fermer() { const rs = S.retourSaisie; S.retourSaisie = null; if (rs && S.form && S.form.mode === 'solde') { S.form = rs; rendreForm(); majEspHint(); return; } // (9.90) retrait noté depuis la saisie : on y revient sans rien perdre
+  const rt = S.retourTir; S.retourTir = null; if (rt && tirelires().some(t => t.n === rt)) { S.form = { mode: 'tirdetail', n: rt }; rendreForm(); return; } // (9.54) saisie ouverte depuis une tirelire → on y revient (la pièce tombe)
   const ro = S.retourObj; S.retourObj = null; if (ro) { S.form = { mode: 'objdetail', y: ro }; rendreForm(); setTimeout(() => { if (S.form && S.form.mode === 'objdetail') rendreForm(); }, 0); return; } // 9.36 : fiche ouverte depuis le détail de l'objectif → on y revient
   $('#veil').classList.remove('on'); $('#sheet').classList.remove('on'); S.form = null; if (S.majEnAttente) { S.majEnAttente = false; setTimeout(() => rafraichir(true), 0); } }
 // (L4) Montant affiché avec espace des milliers (« 1 250,5 € ») : la valeur saisie (f.montant) ne change pas
@@ -2400,8 +2401,9 @@ function rendreForm() {
     ${/^Écart/.test(f.lib || '') ? `<div class="mrow" style="margin-top:2px"><button class="chip" data-act="sgn">± CHANGER LE SIGNE</button></div>` : ''}
     ${moisFutur && f.mode === 'add' ? `<div class="mrow" style="margin-top:2px"><button class="mbtn" data-act="fj:-1" aria-label="Jour précédent">‹</button><span>${f.jour ? 'LE ' + f.jour : 'JOUR NON PRÉCISÉ'}</span><button class="mbtn" data-act="fj:1" aria-label="Jour suivant">›</button></div>` : ''}
     <div class="hint" id="hint"></div>
-    ${f.type === 'Dépense' && !futur && !f.tirDep ? `<div class="optl">OPTIONS (SI BESOIN)</div><div class="mrow" style="margin:0 0 6px;flex-wrap:wrap"><button class="chip opt ${f.especes ? 'on' : ''}" data-act="esp" aria-pressed="${f.especes ? 'true' : 'false'}">💶 ${f.especes ? '✓ ' : ''}PAYÉ EN ESPÈCES</button>${f.mode === 'add' ? '<button class="lnk" data-act="ret-go">🏧 un retrait ?</button>' : ''}</div><div class="note" id="esphint" style="display:${f.especes ? 'block' : 'none'};text-align:center;margin:-2px 0 8px"></div>` : ''}
-    ${f.type === 'Dépense' && f.mode === 'add' && !futur && on('avances') && !f.tirDep ? `<div class="mrow" style="margin:-4px 0 6px"><button class="chip opt ${f.partage ? 'on' : ''}" data-act="partage">👥 PAYÉ POUR D'AUTRES</button></div>${f.partage ? `<div class="part">
+    ${f.type === 'Dépense' && !futur && !f.tirDep ? (() => { const pt = f.mode === 'add' && on('avances'); // (9.90, Théo) une seule ligne : Payé pour d'autres à gauche, Espèces à droite ; le retrait n'apparaît qu'avec Espèces
+      return `<div class="optrow" style="grid-template-columns:${pt ? '1fr 1fr' : '1fr'}">${pt ? `<button class="chip opt ${f.partage ? 'on' : ''}" data-act="partage" aria-pressed="${f.partage ? 'true' : 'false'}">👥 ${f.partage ? '✓ ' : ''}Payé pour d'autres</button>` : ''}<button class="chip opt ${f.especes ? 'on' : ''}" data-act="esp" aria-pressed="${f.especes ? 'true' : 'false'}">💶 ${f.especes ? '✓ ' : ''}Espèces</button></div><div class="note" id="esphint" style="display:${f.especes ? 'block' : 'none'};text-align:center;margin:-2px 0 8px"></div>`; })() : ''}
+    ${f.type === 'Dépense' && f.mode === 'add' && !futur && on('avances') && !f.tirDep ? `${f.partage ? `<div class="part">
       ${(() => { const N = [...new Set([...(f.noms || []), ...nomsConnus()])], MAXN = 6, vis = f.tousNoms || f.gererNoms ? N : N.slice(0, MAXN);
         return `<div class="chips" style="margin:0">${vis.map(n => f.gererNoms ? `<button class="chip" data-act="pnom-x" data-n="${esc(n)}">✕ ${esc(n)}</button>` : `<button class="chip ${(f.noms || []).includes(n) ? 'on' : ''}" data-act="pnom" data-n="${esc(n)}">${esc(n)}</button>`).join('')}${!f.gererNoms && N.length > MAXN ? `<button class="chip" data-act="pnom-tous">${f.tousNoms ? 'Moins ▴' : '+' + (N.length - MAXN) + ' ▾'}</button>` : ''}${N.length ? `<button class="lnk" data-act="pnom-gerer" style="margin-left:4px">${f.gererNoms ? 'TERMINÉ' : 'GÉRER'}</button>` : ''}</div>${f.gererNoms ? '<div class="note" style="display:block;margin-top:4px">Touche ✕ pour retirer un prénom de ta liste (tes lignes déjà saisies ne changent pas).</div>' : ''}`; })()}
       <div style="display:flex;gap:6px"><input class="libin" id="pnouv" placeholder="Ajouter un prénom" autocomplete="off" maxlength="30" style="margin:8px 0"><button class="chip" data-act="pajout" style="margin:8px 0;white-space:nowrap">AJOUTER</button></div>
@@ -2853,7 +2855,8 @@ function majEspHint() {
   const es = etatEspeces(); let n = montantNum();
   if (f.mode === 'edit') { const e = trouver(f.id); if (e && e.especes && (!es.depuis || (e.date && e.date >= es.depuis))) n -= e.montant; }
   const apres = Math.round((es.brut - n) * 100) / 100;
-  z.innerHTML = `Espèces en poche : ${e2(es.esp)} € → <b>${e2(Math.max(0, apres))} €</b>` + (apres < -0.005 ? `<br><span class="c-warn">Plus que ce que tu avais déclaré : refais un contrôle dans ⚙ › Mon solde</span>` : '');
+  const lien = f.mode === 'add' ? ` <button class="lnk" data-act="ret-go">🏧 ${es.esp > 0.005 ? 'Noté ton retrait ?' : 'Tu as fait un retrait ?'} ›</button>` : ''; // (9.90) le retrait n'apparaît qu'ici
+  z.innerHTML = `Espèces en poche : ${e2(es.esp)} € → <b>${e2(Math.max(0, apres))} €</b>` + (apres < -0.005 ? `<br><span class="c-warn">${es.esp > 0.005 ? '⚠ Plus que tes espèces notées' : '⚠ Plus d\'espèces notées'}</span> ·${lien || ' refais un contrôle dans ⚙ › Mon solde'}` : lien ? '<br>' + lien.trim() : '');
 }
 // Retrait au distributeur : banque −X, espèces +X, total inchangé (ce n'est pas une dépense)
 function okRetrait() {
@@ -2867,6 +2870,7 @@ function okRetrait() {
   f.ret = false; f.rm = ''; f.rd = auj(); f.especes = txtNum(etatEspeces().esp); // le champ du contrôle suit les espèces à jour
   rendreSolde(); rendre(true);
   toast(`Retrait noté : espèces +${e2(v)} €, banque −${e2(v)} €`);
+  if (S.retourSaisie) fermer(); // (9.90) retour à la dépense en cours
 }
 function supprRetrait(i) {
   const p = prefEsp(); if (!p || !Array.isArray(p.r) || !p.r[i]) return;
@@ -6332,7 +6336,7 @@ document.addEventListener('click', ev => {
     case 'envies': case 'go:envies': ouvrirEnvies(); break;
     case 'petits': ouvrirPetits(); break;
     case 'env-depuis': case 'env-add': case 'env-ren': case 'env-ach': case 'env-cat': case 'env-delai': case 'ach-delai': case 'ach-ok': case 'taux-auto': clicAchats(a, el); break;
-    case 'ret-go': ouvrirSolde(); S.form.ret = true; rendreForm(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
+    case 'ret-go': if (S.form && S.form.mode === 'add') S.retourSaisie = S.form; ouvrirSolde(); S.form.ret = true; rendreForm(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
     case 'ret-open': S.form.ret = true; rendreSolde(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
     case 'ret-x': S.form.ret = false; S.form.rm = ''; rendreSolde(); break;
     case 'ret-ok': okRetrait(); break;
