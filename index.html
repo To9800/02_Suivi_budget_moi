@@ -5622,7 +5622,7 @@ function statsMois(y, m) {
   const fini = y * 12 + m < nowYM(); // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
   h += `<div class="sec"><span>PAR CATÉGORIE</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
   l.forEach(x => h += `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? delta(pct(x.v, x.moy)) : ''}</span></button>`);
-  h += `<div class="note">${fini ? '%' : 'Les % arrivent quand le mois est terminé.'} et trait blanc : comparé à ta moyenne des 12 mois d'avant. En rouge : 20 % au-dessus. Touche une catégorie pour voir son historique.</div>`;
+  h += `<div class="note">${fini ? '%' : 'Les % arrivent quand le mois est terminé.'} et trait : comparé à ta moyenne des 12 mois d'avant. En rouge : 20 % au-dessus. Touche une catégorie pour voir son historique.</div>`;
   return h;
 }
 
