@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.91';
+const VERSION = '9.92';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2161,10 +2161,12 @@ function okFiltre(cat) {
   return true;
 }
 function dTri(e) { if (!e.date) return ''; const d1 = e.y && e.m ? e.y + '-' + String(e.m).padStart(2, '0') + '-01' : ''; return d1 && e.date < d1 ? d1 : e.date; } // (9.88)
+// (9.92, Théo) Journal filtré sur une catégorie ou un groupe (budget touché, fiche de Stats) : toutes les lignes de l'année, rangées par mois
+const recapAn = () => !S.filtre.q && !!(S.filtre.cat || S.filtre.grp);
 function lignesMois() {
   const cm = catMap(), q = norm(S.filtre.q || '');
   // (9.27) Une recherche porte sur TOUTES les années (sauf si on choisit « cette année »)
-  return S.journal.filter(e => !e.deleted && (q ? (S.filtre.anSeul ? e.y === S.y : true) : e.y === S.y && e.m === S.m))
+  return S.journal.filter(e => !e.deleted && (q ? (S.filtre.anSeul ? e.y === S.y : true) : recapAn() ? e.y === S.y : e.y === S.y && e.m === S.m))
     .filter(e => okFiltre(e.cat))
     .filter(e => !q || norm(e.lib + ' ' + e.cat).includes(q))
     .sort((a, b) => ((b.y || 0) - (a.y || 0)) || (b.m - a.m) || dTri(b).localeCompare(dTri(a)) || ((b.row == null ? 1e9 : b.row) - (a.row == null ? 1e9 : a.row))) // (9.87) dans un mois : par date (la plus récente en haut ; sans date en bas), puis ordre de saisie ; (9.88) ligne datée du mois d'avant (« compter pour le mois prochain ») rangée au 1er
@@ -2177,12 +2179,18 @@ function montantLigne(t, v) {
 function htmlListe() {
   const l = lignesMois();
   if (!l.length && S.filtre.q) return `<div class="chips" style="margin-top:10px"><button class="chip ${S.filtre.anSeul ? '' : 'on'}" data-act="qan" data-v="0">Toutes les années</button><button class="chip ${S.filtre.anSeul ? 'on' : ''}" data-act="qan" data-v="1">${S.y} seulement</button></div><div class="empty">Aucune ligne ne correspond.</div>`;
+  if (!l.length && recapAn()) return `<div class="empty">Aucune ligne saisie en ${S.y}.</div>`;
   if (!l.length) return `<div class="empty">${S.filtre.q || S.filtre.cat || S.filtre.grp ? 'Aucune ligne saisie ne correspond.' : 'Rien de saisi ce mois-ci. Le + en bas, c\'est par là.'}</div>`;
   let dep = 0, rev = 0;
+  const ra = recapAn(), parM = {};
+  if (ra) l.forEach(({ e, c }) => { const t = c ? c.type : '', o = parM[e.m] = parM[e.m] || { d: 0, r: 0, n: 0 }; o.n++; if (t === 'Revenu' || t === 'Retrait') o.r += e.montant; else o.d += e.montant; });
+  let mPrec = null;
   const rows = l.map(({ e, c }) => {
     const t = c ? c.type : '';
     if (t === 'Revenu' || t === 'Retrait') rev += e.montant; else dep += e.montant;
-    return `<button class="jl ${e.pending ? 'pend' : ''} ${e.nw ? 'nw' : ''}" data-act="edit" data-id="${e.id}"><div class="l"><div>${esc(e.lib || e.cat)}</div><div class="c">${S.filtre.q ? esc(MC[e.m - 1]) + (S.filtre.anSeul ? '' : ' ' + e.y) + ' · ' : ''}${esc(e.cat)}${e.date ? ' · le\u00a0' + (+e.date.slice(8)) + '/' + esc(e.date.slice(5, 7)) : ''}${e.especes ? ' · <span class="espm">💶 espèces</span>' : ''}${c ? '' : ' · catégorie inconnue'}${e.pending ? ' · envoi…' : ''}</div></div>
+    let st = '';
+    if (ra && e.m !== mPrec) { mPrec = e.m; const o = parM[e.m]; st = `<div class="sec jmois" style="margin-top:14px"><span>${esc(MOIS[e.m - 1].toUpperCase())}</span><span>${o.d ? '−' + e2(o.d) : ''}${o.r ? (o.d ? ' · ' : '') + '+' + e2(o.r) : ''}</span></div>`; }
+    return st + `<button class="jl ${e.pending ? 'pend' : ''} ${e.nw ? 'nw' : ''}" data-act="edit" data-id="${e.id}"><div class="l"><div>${esc(e.lib || e.cat)}</div><div class="c">${S.filtre.q ? esc(MC[e.m - 1]) + (S.filtre.anSeul ? '' : ' ' + e.y) + ' · ' : ''}${esc(e.cat)}${e.date ? ' · le\u00a0' + (+e.date.slice(8)) + '/' + esc(e.date.slice(5, 7)) : ''}${e.especes ? ' · <span class="espm">💶 espèces</span>' : ''}${c ? '' : ' · catégorie inconnue'}${e.pending ? ' · envoi…' : ''}</div></div>
       ${montantLigne(t, e.montant)}</button>`;
   }).join('');
   let tete = '';
@@ -2192,6 +2200,7 @@ function htmlListe() {
     tete = `<div class="chips" style="margin-top:10px"><button class="chip ${S.filtre.anSeul ? '' : 'on'}" data-act="qan" data-v="0">Toutes les années</button><button class="chip ${S.filtre.anSeul ? 'on' : ''}" data-act="qan" data-v="1">${S.y} seulement</button></div>`
       + (!S.filtre.anSeul && ans.length > 1 ? `<div class="note" style="display:block;margin-top:6px">${ans.map(a => `${a} : <b>−${e0(parAn[a])}</b>`).join(' · ')}</div>` : '');
   }
+  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL ${S.y}</span><span>${dep ? '−' + e2(dep) : ''}${rev ? (dep ? ' · ' : '') + '+' + e2(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + rows;
   return tete + `<div class="sec" style="margin-top:14px"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''}${S.filtre.q ? (S.filtre.anSeul ? ' EN ' + S.y : ' · TOUTES ANNÉES') : ''}</span><span>−${e0(dep)}${rev ? ' · +' + e0(rev) : ''}</span></div>` + rows;
 }
 function majListe() { const z = $('#liste'); if (z) z.innerHTML = htmlListe(); }
@@ -5570,12 +5579,20 @@ function statsAnnee(y) {
   const abos = S.data.echeancier.filter(e => !e.deleted && !e.pause && cm[e.cat] && cm[e.cat].groupe === 'Abonnements')
     .map(e => { let an = 0; for (let k = 1; k <= 12; k++) an += echMontant(e, y, k, true); return { e, an }; }).filter(a => a.an > 0).sort((a, b) => b.an - a.an);
   if (abos.length) {
-    const ta = abos.reduce((s, a) => s + a.an, 0);
-    abos.forEach(a => { const pt = partAbo(a.e); a.pt = pt; a.anP = pt ? a.an * pt / a.e.montant : a.an; }); // (9.91) ta part réelle si l'abonnement est partagé
-    const tp = abos.reduce((s, a) => s + a.anP, 0), part = tp < ta - 0.5;
-    h += `<div class="sec"><span>MES ABONNEMENTS ${y}</span><span>${part ? `TA PART ${e0(tp / 12)}/MOIS` : `${e0(ta)}/AN · ${e0(ta / 12)}/MOIS`}</span></div>`;
-    if (part) h += `<div class="note" style="display:block;margin:-2px 0 4px;font-size:12px">Ta part ${e0(tp / 12)}/mois sur ${e0(ta / 12)}/mois en tout (${e0(tp)} sur ${e0(ta)} par an)</div>`;
-    abos.forEach(a => h += `<button class="up" data-act="ech" data-id="${a.e.id}"><span>${esc(a.e.freq.toUpperCase())}</span><span>${esc(a.e.lib)}</span><span style="white-space:nowrap">${a.pt ? (a.e.freq === 'Mensuel' ? `<b>${e2(a.pt)} €/mois</b> <small class="muted">sur ${e2(a.e.montant)}</small>` : `<b>${e0(a.anP)}/an</b> <small class="muted">sur ${e0(a.an)}</small>`) : a.e.freq === 'Mensuel' ? e2(a.e.montant) + ' €/mois <small class="muted">(' + e0(a.an) + '/an)</small>' : e0(a.an) + '/an'}</span></button>`);
+    // (9.92, Théo) Seulement les abonnements en cours, ta part sur la même ligne ; les terminés sur une ligne repliée
+    const cy = now.getFullYear(), mref = y < cy ? 12 : y > cy ? 1 : now.getMonth() + 1;
+    const parMois = { Mensuel: 1, Trimestriel: 3, Semestriel: 6, Annuel: 12 };
+    abos.forEach(a => { const pt = partAbo(a.e); a.pt = pt; a.anP = pt ? a.an * pt / a.e.montant : a.an; a.cours = echEnCours(a.e, y, mref); a.mois = (pt || a.e.montant) / (parMois[a.e.freq] || 12); a.moisT = a.e.montant / (parMois[a.e.freq] || 12); });
+    const cours = abos.filter(a => a.cours).sort((a, b) => b.mois - a.mois), finis = abos.filter(a => !a.cours);
+    const tp = cours.reduce((t, a) => t + a.mois, 0), tt = cours.reduce((t, a) => t + a.moisT, 0), part = tp < tt - 0.5, tan = abos.reduce((t, a) => t + a.anP, 0);
+    h += `<div class="sec"><span>MES ABONNEMENTS</span><span>${part ? 'TA PART ' : ''}${e0(tp)}/MOIS</span></div>`;
+    h += `<div class="note" style="display:block;margin:-2px 0 4px;font-size:12px">${cours.length} en cours${part ? ` · ${e0(tt)}/mois en tout avec ce que paient les autres` : ''} · ${e0(tan)} payés en ${y}${part ? ' (ta part)' : ''}</div>`;
+    const ligne = a => `<button class="up" data-act="ech" data-id="${a.e.id}"><span>${esc(a.e.freq.toUpperCase())}</span><span>${esc(a.e.lib)}</span><span style="white-space:nowrap">${a.e.freq === 'Mensuel' ? (a.pt ? `<b>${e2(a.pt)} €/mois</b> <small class="muted">(sur ${e2(a.e.montant)})</small>` : e2(a.e.montant) + ' €/mois') : (a.pt ? `<b>${e2(a.pt)} €/${a.e.freq === 'Annuel' ? 'an' : a.e.freq === 'Trimestriel' ? 'trim.' : 'sem.'}</b> <small class="muted">(sur ${e2(a.e.montant)})</small>` : e2(a.e.montant) + ' €/' + (a.e.freq === 'Annuel' ? 'an' : a.e.freq === 'Trimestriel' ? 'trim.' : 'sem.'))}</span></button>`;
+    cours.forEach(a => h += ligne(a));
+    if (finis.length) {
+      h += `<button class="chip" data-act="abo-finis" style="margin-top:8px">Terminés en ${y} : ${finis.length} · ${e0(finis.reduce((t, a) => t + a.anP, 0))} ${S.aboFinis ? '▴' : '▾'}</button>`;
+      if (S.aboFinis) finis.sort((a, b) => b.anP - a.anP).forEach(a => h += ligne(a).replace('class="up"', 'class="up" style="opacity:.6"'));
+    }
     h += `<div class="note">À passer en revue tous les 3 mois : touche un abonnement pour l'arrêter, le modifier ou noter ta part s'il est partagé.</div>`;
   }
   // comparaison des années
@@ -5602,9 +5619,10 @@ function statsMois(y, m) {
     <div class="tl"><span>VS TA MOYENNE (12 MOIS)</span><span>${delta(pct(tot, tm)) || '—'}</span></div></div>`;
   if (!l.length) return h + '<div class="empty">Aucune dépense ce mois-ci.</div>';
   const mx = Math.max(l[0].v, ...l.map(x => x.moy));
-  h += `<div class="sec"><span>PAR CATÉGORIE</span><span>| = TA MOYENNE</span></div>`;
-  l.forEach(x => h += `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span></button>`);
-  h += `<div class="note">En terracotta : 20 % au-dessus de ta moyenne. Touche une catégorie pour voir son historique.</div>`;
+  const fini = y * 12 + m < nowYM(); // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
+  h += `<div class="sec"><span>PAR CATÉGORIE</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
+  l.forEach(x => h += `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? delta(pct(x.v, x.moy)) : ''}</span></button>`);
+  h += `<div class="note">${fini ? '%' : 'Les % arrivent quand le mois est terminé.'} et trait blanc : comparé à ta moyenne des 12 mois d'avant. En rouge : 20 % au-dessus. Touche une catégorie pour voir son historique.</div>`;
   return h;
 }
 
@@ -6139,6 +6157,7 @@ document.addEventListener('click', ev => {
     case 'anom': S.anomOpen = !S.anomOpen; rendre(true); break;
     case 'qan': S.filtre.anSeul = el.dataset.v === '1'; majListe(); break;
     case 'budget': S.filtre.cat = el.dataset.cat; S.filtre.q = ''; S.filtre.grp = null; S.tab = 'journal'; rendre(); scrollTo(0, 0); break;
+    case 'abo-finis': S.aboFinis = !S.aboFinis; { const sy = scrollY; rendre(true); scrollTo(0, sy); } break;
     case 'clearcat': S.filtre.cat = null; S.filtre.grp = null; rendre(true); break;
     case 'edit': { const e = trouver(el.dataset.id); if (e) ouvrirSaisie(e); break; }
     case 'obj-ligne': { const e = trouver(el.dataset.id), y = S.form && S.form.y; if (e) { ouvrirSaisie(e); S.retourObj = y; } break; } // 9.36 : retour au détail après la fiche

@@ -91,6 +91,26 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   });
   ok('G_partFiche', g.a.ab === '{"Loyer":100,"Canal+":8.5}' && g.relu === '8,5' && /plus petite/.test(g.b.err) && g.b.ab === g.a.ab && /tape un montant/.test(g.c.err) && g.c.ab === g.a.ab
     && g.d === '{"Loyer":100,"Canal Plus":8.5}' && g.e === g.d && /Max/.test(g.pn) && g.f.ab === '{"Loyer":100}' && g.g === '{"Loyer":100}', g);
+  // H (9.92) : Journal filtré = récap de l'année par mois ; abonnements en cours / terminés ; % vs moyenne dans le mois
+  const hh = await p.evaluate(() => {
+    const cat = S.journal.find(e => !e.deleted && e.y === 2026 && e.m === 11 && (catMap()[e.cat] || {}).type === 'Dépense').cat;
+    S.y = 2026; S.m = 12; S.filtre = { cat, q: '', grp: null }; S.tab = 'journal'; rendre();
+    window.scrollTo(0, document.querySelector('#liste').offsetTop - 80);
+    const t = document.querySelector('#liste').innerText, n = S.journal.filter(e => !e.deleted && e.y === 2026 && e.cat === cat).length;
+    const j = { tot: /TOTAL 2026/.test(t), nov: /NOVEMBRE/.test(t), dec: /DÉCEMBRE/.test(t), jan: /JANVIER/.test(t), lignes: document.querySelectorAll('#liste .jl').length, n, ordre: t.indexOf('DÉCEMBRE') < t.indexOf('NOVEMBRE') };
+    S.data.echeancier.push({ id: 'ab-f', ligne: 30, srv: null, lib: 'Vieux abo', cat: 'Streaming', montant: 9.99, freq: 'Mensuel', jour: 3, f: 1, g: 6, h: 2026, i: 2026, pause: false },
+      { id: 'ab-c', ligne: 31, srv: null, lib: 'YouTube Famille', cat: 'Streaming', montant: 29.99, freq: 'Mensuel', jour: 3, f: 1, g: 12, h: 2026, i: null, pause: false });
+    enregistrerPartAbo('', 'YouTube Famille', 5);
+    S.filtre = { cat: null, q: '', grp: null }; S.tab = 'stats'; S.statsVue = 'annee'; rendre();
+    const sec = () => { const x = document.body.innerText, i = x.indexOf('MES ABONNEMENTS'); return x.slice(i, i + 700); };
+    const a1 = sec(); document.querySelector('[data-act="abo-finis"]').click(); const a2 = sec();
+    S.statsVue = 'mois'; S.m = 11; rendre(); const mo = document.body.innerText;
+    return { j, a1, a2, pctMois: /VS TA MOYENNE/.test(mo) && /[+−-]\d+ %/.test(mo.slice(mo.indexOf('PAR CATÉGORIE'))) };
+  });
+  if (SHOTS) { await p.evaluate(() => { S.statsVue = 'mois'; S.m = 11; rendre(); }); await p.screenshot({ path: SHOTS + '/mois.png', fullPage: true }); await p.evaluate(() => { S.filtre = { cat: S.journal.find(e => e.y === 2026 && e.m === 11 && (catMap()[e.cat] || {}).type === 'Dépense').cat, q: '', grp: null }; S.tab = 'journal'; rendre(); }); await p.screenshot({ path: SHOTS + '/recap.png', fullPage: true }); await p.evaluate(() => { S.filtre = { cat: null, q: '', grp: null }; S.tab = 'stats'; S.statsVue = 'annee'; rendre(); }); await p.screenshot({ path: SHOTS + '/abos.png', fullPage: true }); }
+  ok('H_recapEtAbos', hh.j.tot && hh.j.nov && hh.j.dec && !hh.j.jan && hh.j.ordre && hh.j.lignes === hh.j.n
+    && /TA PART/.test(hh.a1) && /YouTube Famille/.test(hh.a1) && /5,00 €\/mois/.test(hh.a1) && /sur 29,99/.test(hh.a1) && !/Vieux abo/.test(hh.a1) && /Terminés en 2026 : 1/.test(hh.a1)
+    && /Vieux abo/.test(hh.a2) && hh.pctMois, hh);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
