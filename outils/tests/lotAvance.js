@@ -15,10 +15,12 @@ const ech = [{ ligne: 5, lib: 'Salaire INRAE', cat: 'Salaire', montant: 1757.6, 
   const av = await etat();
   const ouvrir = () => p.evaluate(() => { ouvrirEch(S.data.echeancier.find(x => x.lib === 'Salaire INRAE'), true); ouvrirSheet(); return document.querySelector('#sheetIn').innerText; });
   const t = await ouvrir();
-  ok('A_bloc', /SALAIRE DE JANVIER REÇU EN AVANCE/.test(t) && /15 décembre/.test(t) && /C'EST REÇU LE 15 DÉCEMBRE/.test(t), t.slice(0, 900));
+  ok('A0_replie', /Salaire de janvier déjà reçu \? ›/.test(t) && !/C'EST REÇU/.test(t), t.slice(0, 600));
+  await p.click('[data-act="sav-open"]'); const ta = await p.evaluate(() => document.querySelector('#sheetIn').innerText);
+  ok('A_bloc', /SALAIRE DE JANVIER REÇU EN AVANCE \?/.test(ta) && /15 décembre/.test(ta) && /C'EST REÇU LE 15 DÉCEMBRE/.test(ta), ta.slice(0, 900));
   const tn = await p.evaluate(() => { ouvrirEch(S.data.echeancier.find(x => x.lib === 'Netflix'), true); rendreForm(); return document.querySelector('#sheetIn').innerText; });
   ok('A2_pasPourUnPrelevement', !/REÇU EN AVANCE/.test(tn), '');
-  await ouvrir();
+  await ouvrir(); await p.click('[data-act="sav-open"]');
   await p.click('[data-act="sav-j"][data-d="-1"]');
   if (SHOTS) await p.screenshot({ path: SHOTS + '/avance-fiche.png' });
   await p.click('[data-act="sav-ok"]'); await p.waitForTimeout(400);
@@ -26,16 +28,18 @@ const ech = [{ ligne: 5, lib: 'Salaire INRAE', cat: 'Salaire', montant: 1757.6, 
   if (SHOTS) await p.screenshot({ path: SHOTS + '/avance-accueil.png' });
   const sa = (PRF.envies || {}).sa || [];
   ok('B_enregistre', sa.length === 1 && sa[0].m === '2027-01' && sa[0].d === '2026-12-14' && sa[0].v === 1757.6, sa);
+  const cbTxt = await p.evaluate(() => document.querySelector('.pbas') ? document.querySelector('.pbas').innerText : '');
+  ok('C2_courbe', /sans les 1.758.€ reçus en avance pour janvier/.test(cbTxt), cbTxt);
   ok('C_surTesComptes', Math.abs(ap.big - av.big - 1757.6) < 0.01 && /dont 1.758.€ reçus en avance pour janvier/.test(ap.lbl), { av: av.big, ap: ap.big, lbl: ap.lbl });
   ok('D_restePareil', ap.restant === av.restant && ap.fin === av.fin && ap.sc === av.sc && ap.cb === av.cb && ap.cJan === av.cJan, { av, ap });
   const so = await p.evaluate(() => { ouvrirSolde ? ouvrirSolde() : null; return { deja: S.form.salDeja, sal: salaireDejaLa(), txt: document.querySelector('#sheetIn').innerText }; }).catch(e => ({ err: e.message }));
   ok('E_controleSolde', /dont 1.757,60 € reçus en avance/.test(so.txt || '') && so.deja === true && Math.abs(so.sal - 1757.6) < 0.01 && /est déjà sur le compte/.test(so.txt || ''), so);
   // F : annuler puis montant différent → écart noté en janvier, au 1er
-  const t2 = await ouvrir(); await p.click('[data-act="sav-x"]'); await p.waitForTimeout(200);
+  const t2 = await ouvrir(); await p.click('[data-act="sav-x"]'); await p.waitForTimeout(200); await p.click('[data-act="sav-open"]');
   const apx = await p.evaluate(() => [prefEnvies().sa.length, avanceTotal()]);
   await p.fill('[data-f="savV"]', '1700');
   const f = await p.evaluate(() => { okAvance(); const e = S.journal.filter(x => /^Écart Salaire INRAE/.test(x.lib)); return { e: e.map(x => [x.montant, x.date, x.mois]), tot: avanceTotal(), cJan: calc(2027, 1).restant }; });
-  ok('F_montantDifferent', /✓ Reçu le/.test(t2) && apx[0] === 0 && apx[1] === 0 && f.e.length === 1 && Math.abs(f.e[0][0] + 57.6) < 0.001 && f.e[0][1] === '2027-01-01' && /Janvier 2027/.test(f.e[0][2]) && Math.abs(f.tot - 1700) < 0.01 && Math.abs(av.cJan - f.cJan - 57.6) < 0.01, { t2: t2.slice(0, 300), apx, f, cJan: av.cJan });
+  ok('F_montantDifferent', /REÇU EN AVANCE ✓/.test(t2) && /✓ Reçu le/.test(t2) && apx[0] === 0 && apx[1] === 0 && f.e.length === 1 && Math.abs(f.e[0][0] + 57.6) < 0.001 && f.e[0][1] === '2027-01-01' && /Janvier 2027/.test(f.e[0][2]) && Math.abs(f.tot - 1700) < 0.01 && Math.abs(av.cJan - f.cJan - 57.6) < 0.01, { t2: t2.slice(0, 300), apx, f, cJan: av.cJan });
   await p.context().close();
   // G : jour de réception pas encore arrivé → rien ; H : le mois venu, plus rien en plus (Prévu compte le salaire, pas de double)
   const g = await B.page(b, '2026-12-15T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire INRAE', c: 'Salaire', d: '2026-12-20', v: 1757.6 }] } }, {}, ech);

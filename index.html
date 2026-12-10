@@ -717,7 +717,7 @@ textarea.libin{height:auto;min-height:90px;font-family:var(--mono);font-size:12p
 .dsrow{margin-top:2px}.dsrow span{font-family:var(--mono);font-size:11px;letter-spacing:1px;color:var(--ink3)}.dsrow b{color:var(--ink);font-weight:600}
 .aconf{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--rule)}.aconf>button:first-child{flex:1;min-width:0;text-align:left}.aconf b{display:block;font-size:14px}.aconf small{font-size:11.5px;color:var(--ink3)}.aconf .chip{flex:none;margin:0}
 .qi{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:50%;border:1px solid currentColor;font-size:9px;font-weight:700;opacity:.65;margin-left:3px;vertical-align:1px;cursor:pointer;letter-spacing:0}
-.lblsub{display:block;font-size:9.5px;letter-spacing:.6px;opacity:.75;margin-top:2px;text-transform:none}
+.lblsub{display:block;font-size:9.5px;letter-spacing:.6px;opacity:.75;margin-top:2px;text-transform:none}.lblsub.avd{font-size:12px;opacity:1}
 .espm{text-transform:none;letter-spacing:.3px;color:var(--ink2)}
 .espw{display:block;font-size:10px;letter-spacing:.3px;margin-top:3px;text-transform:none;color:var(--warnInk)}
 body.discret .espv{filter:blur(6px)}
@@ -1995,7 +1995,7 @@ function cartePointBas(yC, mC) {
   return `<button class="pbas ${grand.s < 0 ? 'decouvert' : ''}" data-act="tab:prevu">
     ${al ? `<div class="decban">⚠ DÉCOUVERT POSSIBLE LE ${al.j} ${MC[al.m - 1].toUpperCase()} · ${e0(al.s)}</div>` : ''}
     <div class="pbh"><span>${passe ? 'TON COMPTE FIN ' + nomM.toUpperCase() : 'TON COMPTE D\'ICI FIN ' + nomM.toUpperCase()} ${qi('courbe')}</span><b class="${clsG}">${e0(grand.s)}</b></div>
-    <div class="pbs">${passe ? (bas === fin ? 'au plus bas en fin de mois' : `au plus bas : <b class="${cls}">${e0(bas.s)}</b> le ${bas.j} ${MC[bas.m - 1]}${bas.s < 0 ? ' · à découvert' : ''}`) : (bas === fin ? `au plus bas le ${bas.j} · si budgets tenus` : `au plus bas le ${bas.j} · fin <b>${e0(fin.s)}</b> si budgets tenus`)}</div>
+    <div class="pbs">${passe ? (bas === fin ? 'au plus bas en fin de mois' : `au plus bas : <b class="${cls}">${e0(bas.s)}</b> le ${bas.j} ${MC[bas.m - 1]}${bas.s < 0 ? ' · à découvert' : ''}`) : (bas === fin ? `au plus bas le ${bas.j} · si budgets tenus` : `au plus bas le ${bas.j} · fin <b>${e0(fin.s)}</b> si budgets tenus`)}</div>${!passe && avanceTotal() ? `<div class="pbs">sans les ${e0(avanceTotal())} reçus en avance pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()}</div>` : ''}
     <div style="display:flex;gap:6px;margin-top:14px">
       <div style="position:relative;width:40px;height:${H}px;flex-shrink:0;font-size:9px;color:var(--ink3);text-align:right">${gr.map(t => `<span style="position:absolute;right:0;top:${(Y(t) / H * 100).toFixed(1)}%;transform:translateY(-50%);white-space:nowrap" class="${t < 0 ? 'c-bad' : ''}">${kEu(t)} €</span>`).join('')}</div>
       <div class="pbg" style="flex:1;min-width:0;height:${H}px">
@@ -2046,7 +2046,7 @@ const INFOS = {
   objectif: ["OBJECTIF D'ÉPARGNE", "Ton <b>épargne nette</b> de l'année : ce que tu as mis de côté <b>moins</b> ce que tu as retiré. Exemple : 300 € versés, 2 661 € retirés → <b>−2 361 €</b>. Un transfert livret → PEA (retrait + versement) ne change rien ; un prêt à un proche ne compte pas. Touche la jauge pour voir le détail."],
   prelever: ["À PRÉLEVER", "Les charges de l'Échéancier pas encore passées ce mois-ci, plus tes achats prévus : de l'argent déjà « réservé »."],
   nd: ["NON DÉPENSÉ", "Depuis janvier : revenus − dépenses. C'est l'argent resté sur ton compte ou mis en épargne."],
-  courbe: ["TON COMPTE JOUR PAR JOUR", "<b>Ce qu'il y a vraiment sur ton compte</b> (banque + espèces) : ce que tu avais à la fin du mois d'avant, <b>plus</b> ce que ce mois-ci rapporte ou coûte. C'est donc le cumul de tous tes mois, pas le bilan du mois seul. Exemple : 58 € fin novembre + bilan de décembre +23 € → environ <b>81 €</b> fin décembre. En cours de mois, le gros chiffre est ton <b>point le plus bas</b> ; pointillés : la suite si tu tiens tes budgets ; sous 0 € : découvert."] };
+  courbe: ["TON COMPTE JOUR PAR JOUR", "<b>Ce qu'il y a vraiment sur ton compte</b> (banque + espèces) : ce que tu avais à la fin du mois d'avant, <b>plus</b> ce que ce mois-ci rapporte ou coûte. C'est donc le cumul de tous tes mois, pas le bilan du mois seul. Exemple : 58 € fin novembre + bilan de décembre +23 € → environ <b>81 €</b> fin décembre. En cours de mois, le gros chiffre est ton <b>point le plus bas</b> ; pointillés : la suite si tu tiens tes budgets ; sous 0 € : découvert." + (SAL_AVANCE ? " Un salaire reçu en avance (Prévu › fiche du salaire) n'y compte qu'au mois où il compte ; le grand chiffre de l'accueil, lui, l'inclut dès le jour reçu." : "")] };
 const qi = k => LS.get('aidesOff', false) ? '' : `<span class="qi" data-act="info" data-k="${k}" role="button" aria-label="Explication">?</span>`;
 // Détail des écritures pas encore envoyées au fichier, avec la dernière erreur
 function descOp(o) {
@@ -2205,7 +2205,7 @@ function vueAccueil() {
   if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
-    <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › Contrôle du solde' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) + (avA ? `<small class="lblsub">dont ${e0(avA)} reçus en avance pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()}</small>` : '') : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
+    <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › Contrôle du solde' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) + (avA ? `<small class="lblsub avd">dont ${e0(avA)} reçus en avance pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()}</small>` : '') : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
     ${b.st === 'cours' && !solde && on('pj') ? lignePJ() : ''}
     <p class="phrase">${phraseRythme(b)}</p>`;
   const pills = [];
@@ -2413,6 +2413,7 @@ function sectionsModeEmploi() {
       ['🧾', 'LE JOURNAL', "Chaque dépense, revenu ou épargne saisi, du plus récent au plus ancien. Change de mois avec ‹ ›, cherche un libellé ou filtre par catégorie. Filtre une catégorie (ou touche un budget) : tu vois <b>toute l'année</b>, mois par mois, avec le total. <b>Touche une ligne</b> pour la corriger ou la supprimer."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
       ['🔁', "L'ÉCHÉANCIER", "Loyer, abonnements, salaire, virement d'épargne automatique : saisis-les <b>une fois</b>, ils comptent chaque mois tout seuls (ou chaque trimestre, chaque année…). Touche une ligne pour la modifier, la mettre en pause, noter le montant réel du mois ou un nouveau montant à partir d'un mois. Abonnement partagé : dans sa fiche, tape ta part sous MA PART ; Stats › Mes abonnements montre alors ce que toi tu paies."],
+      ...(SAL_AVANCE ? [['💶', 'SALAIRE REÇU AVANT LE 1er', "Ton salaire de janvier arrive le 20 décembre ? Prévu › touche la ligne du salaire › « Salaire de janvier déjà reçu ? » : choisis le jour (et le montant s'il est différent). Exemple : reçu le 20 décembre, 1 757,60 € → « sur tes comptes » le compte dès le 20, ton budget le compte toujours pour janvier."]] : []),
       ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Au quotidien › Montant réel) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes). <b>Rappel</b> : dans la même fiche, touche « 🔔 Me le rappeler chaque mois » : le lendemain du jour prévu, l'accueil te demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
       ['🛒', 'ACHATS ET REVENUS À VENIR', "Un achat prévu pour plus tard compte déjà dans ta fin de mois. Le jour venu, l'accueil te demande « C'est fait ? » : PAYÉ ✓ l'ajoute au Journal."]]],
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
@@ -3190,13 +3191,15 @@ function blocAvance(x) {
   if (!SAL_AVANCE || !x || (catMap()[x.cat] || {}).type !== 'Revenu') return '';
   const ms = moisSuivantYM(); if (!echMontant(x, ms.y, ms.m)) return '';
   const f = S.form, k = ymTxt(ms.y, ms.m), deja = prefEnvies().sa.find(a => a.m === k && a.l === x.lib), nomS = MOIS[ms.m - 1], nomC = MOIS[now.getMonth()];
+  const quoi = /salaire|paie|paye/.test(norm(x.cat + ' ' + x.lib)) ? 'salaire' : 'revenu';
   if (f.savJ == null) f.savJ = now.getDate();
-  const t = `<div class="grp" style="margin-top:20px">💶 ${esc(String(x.cat || 'REVENU').toUpperCase())} DE ${nomS.toUpperCase()} REÇU EN AVANCE ?</div>`;
-  if (deja) return t + `<div class="note" style="display:block;margin:6px 0">✓ Reçu le <b>${jjmm(deja.d)}</b> · ${e2(deja.v)} €. Il est sur tes comptes dès ce jour-là, et compte toujours pour <b>${nomS.toLowerCase()}</b> dans ton budget.</div><button class="ghost" data-act="sav-x">ANNULER « REÇU EN AVANCE »</button>`;
-  return t + `<div class="note" style="display:block;margin:6px 0">Ton compte en banque le montre déjà ? Note le jour : l'argent apparaît « sur tes comptes » dès ce jour-là, mais compte pour <b>${nomS.toLowerCase()}</b> dans ton budget.</div>
+  const titre = fin => `<div class="grp" style="margin-top:20px">💶 ${quoi.toUpperCase()} DE ${nomS.toUpperCase()} REÇU EN AVANCE${fin}</div>`;
+  if (deja) return titre(' ✓') + `<div class="note" style="display:block;margin:6px 0">✓ Reçu le <b>${jjmm(deja.d)}</b> · ${e2(deja.v)} €. Il est sur tes comptes dès ce jour-là, et compte toujours pour <b>${nomS.toLowerCase()}</b> dans ton budget.</div><button class="ghost" data-act="sav-x">ANNULER « REÇU EN AVANCE »</button>`;
+  if (!f.savOpen) return `<button class="chip" data-act="sav-open" style="margin:16px 0 0">💶 ${quoi === 'salaire' ? 'Salaire' : 'Revenu'} de ${nomS.toLowerCase()} déjà reçu ? ›</button>`;
+  return titre(' ?') + `<div class="note" style="display:block;margin:6px 0">Ton compte en banque le montre déjà ? Note le jour : l'argent apparaît « sur tes comptes » dès ce jour-là, mais compte pour <b>${nomS.toLowerCase()}</b> dans ton budget.</div>
     <div class="stp"><span>REÇU LE</span><span class="v"><button data-act="sav-j" data-d="-1" aria-label="Jour précédent">‹</button><span>${f.savJ} ${nomC.toLowerCase()}</span><button data-act="sav-j" data-d="1" aria-label="Jour suivant">›</button></span></div>
     <input class="libin" data-f="savV" inputmode="decimal" placeholder="Montant reçu : ${e2(echMontant(x, ms.y, ms.m))} €" value="${esc(f.savV || '')}" style="margin:6px 0">
-    <button class="go" data-act="sav-ok" style="margin-top:4px">C'EST REÇU LE ${f.savJ} ${nomC.toUpperCase()}</button>`;
+    <button class="ghost" data-act="sav-ok" style="margin-top:4px">C'EST REÇU LE ${f.savJ} ${nomC.toUpperCase()}</button>`;
 }
 function okAvance() {
   const f = S.form, x = trouverEch(f.id); if (!x) return; const ms = moisSuivantYM(), prevu = echMontant(x, ms.y, ms.m);
@@ -3216,6 +3219,7 @@ function okAvance() {
 function annulerAvance() {
   const f = S.form, x = trouverEch(f.id); if (!x) return; const ms = moisSuivantYM(), k = ymTxt(ms.y, ms.m), p = prefEnvies();
   p.sa = p.sa.filter(a => !(a.m === k && a.l === x.lib)); sauverEnvies(p); memo = new Map(); rendreEch(); rendre(true);
+  const dj = dejaEcart(x, ms.y, ms.m); toast('« Reçu en avance » annulé' + (Math.abs(dj) >= 0.005 ? ` (l'écart de ${dj > 0 ? '+' : '−'}${e2(Math.abs(dj))} € reste dans le Journal de ${MOIS[ms.m - 1].toLowerCase()})` : ''));
 }
 function ecartReel() {
   const f = S.form, x = trouverEch(f.id), r = numTxt(f.reel);
@@ -6508,6 +6512,7 @@ document.addEventListener('click', ev => {
     case 'ech-reel': ecartReel(); break;
     case 'sav-j': { const n = dim(now.getFullYear(), now.getMonth() + 1); S.form.savJ = Math.max(1, Math.min(n, (S.form.savJ || now.getDate()) + +el.dataset.d)); const sc = $('#sheet').scrollTop; rendreEch(); $('#sheet').scrollTop = sc; break; }
     case 'sav-ok': okAvance(); break;
+    case 'sav-open': { S.form.savOpen = true; const sc = $('#sheet').scrollTop; rendreEch(); $('#sheet').scrollTop = sc; break; }
     case 'sav-x': annulerAvance(); break;
     case 'ech-nouv': nouveauMontant(); break;
     case 'av': { const a = trouverAv(el.dataset.id); if (a) ouvrirAv(a); break; }
