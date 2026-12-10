@@ -29,11 +29,17 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
   const sa = (PRF.envies || {}).sa || [];
   ok('B_enregistre', sa.length === 1 && sa[0].m === '2027-01' && sa[0].d === '2026-12-14' && sa[0].v === 1800, sa);
   const cbTxt = await p.evaluate(() => document.querySelector('.pbas') ? document.querySelector('.pbas').innerText : '');
-  ok('C2_courbe', /sans les 1.800.€ reçus en avance pour janvier/.test(cbTxt), cbTxt);
+  ok('C2_courbe', /sans 1.800.€ reçus en avance pour janvier/.test(cbTxt), cbTxt);
   ok('C_surTesComptes', Math.abs(ap.big - av.big - 1800) < 0.01 && /dont 1.800.€ reçus en avance pour janvier/.test(ap.lbl), { av: av.big, ap: ap.big, lbl: ap.lbl });
   ok('D_restePareil', ap.restant === av.restant && ap.fin === av.fin && ap.sc === av.sc && ap.cb === av.cb && ap.cJan === av.cJan, { av, ap });
+  // L : épargne comptée pour janvier : bouton dispo dès le salaire noté (le 15), « sur tes comptes » la retire tout de suite
+  const L = await p.evaluate(() => { ouvrirSaisie(null); S.form.type = 'Épargne'; rendreForm(); const chip = !!document.querySelector('[data-act="mois-suiv"]'); fermer();
+    S.journal.push({ id: 'tL', row: null, mois: 'Janvier 2027', lib: 'Livret A', cat: 'Livret A', montant: 200, date: '2026-12-15', y: 2027, m: 1, srv: 1 }); memo = new Map();
+    S.tab = 'home'; S.y = 2026; S.m = 12; S.jmode = 'solde'; rendre(true); const r = { chip, big: +document.querySelector('#big').dataset.v, lbl: document.querySelector('.gauge .lbl').innerText, tot: avanceTotal(), restant: bilan(2026, 12).restant };
+    S.journal = S.journal.filter(e => e.id !== 'tL'); memo = new Map(); rendre(true); return r; });
+  ok('L_epargneAnticipee', L.chip && Math.abs(L.big - (ap.big - 200)) < 0.01 && /dont 1.800.€ reçus en avance · −200.€ d'épargne pour janvier/.test(L.lbl) && Math.abs(L.tot - 1600) < 0.01 && L.restant === ap.restant, { L, ap: ap.big });
   const so = await p.evaluate(() => { ouvrirSolde ? ouvrirSolde() : null; return { deja: S.form.salDeja, sal: salaireDejaLa(), txt: document.querySelector('#sheetIn').innerText }; }).catch(e => ({ err: e.message }));
-  ok('E_controleSolde', /dont 1.800,00 € reçus en avance/.test(so.txt || '') && so.deja === true && Math.abs(so.sal - 1800) < 0.01 && /est déjà sur le compte/.test(so.txt || ''), so);
+  ok('E_controleSolde', /dont 1.800.€ reçus en avance pour janvier/.test(so.txt || '') && so.deja === true && Math.abs(so.sal - 1800) < 0.01 && /Déjà passé sur le compte, compté pour janvier : 1.800.€ reçus en avance/.test(so.txt || ''), so);
   // F : annuler puis montant différent → écart noté en janvier, au 1er
   const t2 = await ouvrir(); await p.click('[data-act="sav-x"]'); await p.waitForTimeout(200); await p.click('[data-act="sav-open"]');
   const apx = await p.evaluate(() => [prefEnvies().sa.length, avanceTotal()]);

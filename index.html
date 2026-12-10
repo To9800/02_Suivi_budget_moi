@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.101';
+const VERSION = '9.102';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1995,7 +1995,7 @@ function cartePointBas(yC, mC) {
   return `<button class="pbas ${grand.s < 0 ? 'decouvert' : ''}" data-act="tab:prevu">
     ${al ? `<div class="decban">⚠ DÉCOUVERT POSSIBLE LE ${al.j} ${MC[al.m - 1].toUpperCase()} · ${e0(al.s)}</div>` : ''}
     <div class="pbh"><span>${passe ? 'TON COMPTE FIN ' + nomM.toUpperCase() : 'TON COMPTE D\'ICI FIN ' + nomM.toUpperCase()} ${qi('courbe')}</span><b class="${clsG}">${e0(grand.s)}</b></div>
-    <div class="pbs">${passe ? (bas === fin ? 'au plus bas en fin de mois' : `au plus bas : <b class="${cls}">${e0(bas.s)}</b> le ${bas.j} ${MC[bas.m - 1]}${bas.s < 0 ? ' · à découvert' : ''}`) : (bas === fin ? `au plus bas le ${bas.j} · si budgets tenus` : `au plus bas le ${bas.j} · fin <b>${e0(fin.s)}</b> si budgets tenus`)}</div>${!passe && avanceTotal() ? `<div class="pbs">sans les ${e0(avanceTotal())} reçus en avance pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()}</div>` : ''}
+    <div class="pbs">${passe ? (bas === fin ? 'au plus bas en fin de mois' : `au plus bas : <b class="${cls}">${e0(bas.s)}</b> le ${bas.j} ${MC[bas.m - 1]}${bas.s < 0 ? ' · à découvert' : ''}`) : (bas === fin ? `au plus bas le ${bas.j} · si budgets tenus` : `au plus bas le ${bas.j} · fin <b>${e0(fin.s)}</b> si budgets tenus`)}</div>${!passe && avanceTotal() ? `<div class="pbs">sans ${txtAvance()}</div>` : ''}
     <div style="display:flex;gap:6px;margin-top:14px">
       <div style="position:relative;width:40px;height:${H}px;flex-shrink:0;font-size:9px;color:var(--ink3);text-align:right">${gr.map(t => `<span style="position:absolute;right:0;top:${(Y(t) / H * 100).toFixed(1)}%;transform:translateY(-50%);white-space:nowrap" class="${t < 0 ? 'c-bad' : ''}">${kEu(t)} €</span>`).join('')}</div>
       <div class="pbg" style="flex:1;min-width:0;height:${H}px">
@@ -2207,7 +2207,7 @@ function vueAccueil() {
   if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
-    <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › Contrôle du solde' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) + (avA ? `<small class="lblsub avd">dont ${e0(avA)} reçus en avance pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()}</small>` : '') : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
+    <div class="lbl">${solde ? (sc == null ? 'SOLDE PAS ENCORE NOTÉ · ⚙ › Contrôle du solde' : (ps ? "SUR TES COMPTES AUJOURD'HUI" + sousTitreBanque(ps) + (avA ? `<small class="lblsub avd">dont ${txtAvance()}</small>` : '') : 'ARGENT DISPONIBLE ESTIMÉ<small class="lblsub">banque + espèces</small>')) : 'ARGENT RESTANT'} <span style="opacity:.6">⇄</span>${solde ? '' : ' ' + qi('restant')}${solde ? '' : '<small class="lblsub">après les charges et dépenses du mois</small>'}</div></button>
     ${b.st === 'cours' && !solde && on('pj') ? lignePJ() : ''}
     <p class="phrase">${phraseRythme(b)}</p>`;
   const pills = [];
@@ -2471,7 +2471,7 @@ function montantNum() { const n = parseFloat(String(S.form.montant).replace(',',
 // La ligne va dans le Journal du mois suivant avec sa vraie date (recopie Portefeuille, intérêts des livrets) : le mois en cours ne bouge pas.
 const moisSuivantOK = f => !!f && !!f.moisSuiv && f.mode === 'add' && f.type === 'Épargne' && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj());
 function blocMoisSuivant(f) {
-  if (!f || f.mode !== 'add' || f.type !== 'Épargne' || statut(f.y, f.m) !== 'cours' || (dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv)) return '';
+  if (!f || f.mode !== 'add' || f.type !== 'Épargne' || statut(f.y, f.m) !== 'cours' || (dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv && !avanceSal())) return ''; // (9.102) dès que le salaire du mois prochain est noté reçu
   const ns = MOIS[f.m % 12].toLowerCase();
   return `<div class="chips" style="margin:0 0 8px"><button class="chip ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${f.moisSuiv ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns} (payé avec ton salaire de ${ns} déjà reçu), daté d'aujourd'hui : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.</div>` : ''}`;
 }
@@ -2942,7 +2942,7 @@ function signe(type) { return type === 'Revenu' || type === 'Retrait' ? 1 : -1; 
 function soldeDepart(y, k) { const s = S.data && S.data.soldes ? S.data.soldes[String(y)] : null; if (typeof s === 'number' && Math.abs(s) > 1) return s; return (k || 0) < 2 ? soldeFin(y - 1, 12, (k || 0) + 1) : null; }
 function ouvrirSolde() {
   const es = etatEspeces();
-  S.form = { mode: 'solde', y: now.getFullYear(), m: now.getMonth() + 1, banque: '', especes: es.esp ? txtNum(es.esp) : '', dep: '', neg: false, salDeja: avanceTotal() > 0, ret: false, rm: '', rd: auj() };
+  S.form = { mode: 'solde', y: now.getFullYear(), m: now.getMonth() + 1, banque: '', especes: es.esp ? txtNum(es.esp) : '', dep: '', neg: false, salDeja: !!avanceTotal(), ret: false, rm: '', rd: auj() };
   rendreForm();
 }
 /* ---- espèces : ce qui est sur le compte / ce qui est en poche ----
@@ -3057,7 +3057,7 @@ function rendreSolde() {
   const f = S.form, y = now.getFullYear(), m = now.getMonth() + 1, cal = soldeCalcule(y, m), d = now.getDate(), sal = salaireDejaLa();
   const avS = cal != null ? avanceTotal() : 0, ps = partageSolde((cal || 0) + avS), rd = f.rd || auj(), rmin = retraitMin(); // (9.100) avec l'argent reçu en avance, comme l'accueil
   let h = enteteSheet('MON SOLDE', S.retourSaisie ? null : 'reglages'); // (9.90) ouvert depuis une dépense : ✕ y revient
-  if (cal != null) h += `<div class="ticket" style="margin-top:10px"><div class="tl"><span>🏦 SUR LE COMPTE</span><span id="sbq">${e2(ps.banque)}</span></div><div class="tl"><span>💶 ESPÈCES EN POCHE</span><span id="sesp">${e2(ps.esp)}</span></div><div class="tl tot"><span>TOTAL ESTIMÉ AUJOURD'HUI</span><span id="scal">${e2(cal + avS)}</span></div>${avS ? `<div class="tl"><span style="white-space:normal;font-size:12px">dont ${e2(avS)} € reçus en avance</span><span></span></div>` : ''}</div>`;
+  if (cal != null) h += `<div class="ticket" style="margin-top:10px"><div class="tl"><span>🏦 SUR LE COMPTE</span><span id="sbq">${e2(ps.banque)}</span></div><div class="tl"><span>💶 ESPÈCES EN POCHE</span><span id="sesp">${e2(ps.esp)}</span></div><div class="tl tot"><span>TOTAL ESTIMÉ AUJOURD'HUI</span><span id="scal">${e2(cal + avS)}</span></div>${avS ? `<div class="tl"><span style="white-space:normal;font-size:12px">dont ${txtAvance()}</span><span></span></div>` : ''}</div>`;
   h += `<div class="note" style="display:block;margin-top:${cal != null ? 14 : 10}px;font-family:var(--mono);font-size:11px">ESPÈCES : <span class="espv">${e2(ps.base)} €</span> ${ps.depuis ? 'déclarés le ' + jjmm(ps.depuis) : 'déclarées'}${ps.ret ? ` · <span class="espv">+${e2(ps.ret)} €</span> retirés` : ''}${ps.dep ? ` · <span class="espv">−${e2(ps.dep)} €</span> payés en espèces` : ''}</div>`
     + (ps.neg ? `<div class="alert" style="margin-top:8px">⚠ ${AVERT_ESP[0].toUpperCase() + AVERT_ESP.slice(1)} (il te manquerait ${e2(-ps.brut)} €).</div>` : '');
   h += f.ret ? `<div class="grp" style="margin-top:14px">RETRAIT AU DISTRIBUTEUR</div>
@@ -3074,7 +3074,7 @@ function rendreSolde() {
     <div style="display:flex;gap:8px"><button class="chip ${f.neg ? 'on' : ''}" data-act="s-neg" style="height:42px;margin-top:10px" aria-label="Solde négatif">±</button>
       <input class="libin" data-f="banque" inputmode="decimal" placeholder="Solde de ton compte en €" value="${esc(f.banque)}"></div>
     <div class="grp">ESPÈCES EN POCHE AUJOURD'HUI</div><input class="libin" data-f="especes" inputmode="decimal" placeholder="Liquide que tu as sur toi, en €" value="${esc(f.especes)}" style="margin-top:0">
-    ${(d >= 20 || avanceTotal()) && sal > 0 ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Mon salaire du mois prochain (${e0(sal)}) est déjà sur le compte</button>` : ''}
+    ${avanceTotal() ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Déjà passé sur le compte, compté pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()} : ${txtAvance().replace(/ pour \S+$/, '')}</button>` : d >= 20 && sal > 0 ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Mon salaire du mois prochain (${e0(sal)}) est déjà sur le compte</button>` : ''}
     <div class="hint" id="secart" style="margin-top:6px"></div><div class="err" id="ferr"></div>
     <button class="go" data-act="s-ok">C'EST MON SOLDE</button>
     <div class="note" style="display:block">Ce montant devient la référence : la jauge « solde », le point bas et les prévisions partent de là. L'écart n'est qu'une info, tu n'as rien à recaler toi-même. Le fichier est mis à jour tout seul.</div>`;
@@ -3188,7 +3188,19 @@ function avancesRecues(iso) { // reçues au plus tard ce jour-là, pour le mois 
   const pasEncore = x => { const o = occ.find(z => z.lib === x.l && z.type === 'Revenu'); return !!o && o.jour > now.getDate(); };
   return prefEnvies().sa.filter(x => x.d <= d && ((x.m === k && x.d >= deb) || (x.m === cur && pasEncore(x))));
 }
-const avanceTotal = iso => Math.round(avancesRecues(iso).reduce((t, x) => t + (+x.v || 0), 0) * 100) / 100;
+const avanceSal = iso => Math.round(avancesRecues(iso).reduce((t, x) => t + (+x.v || 0), 0) * 100) / 100;
+// (9.102) lignes du Journal comptées pour le mois prochain (« 📅 Compter pour janvier ») mais datées de ce mois-ci : déjà passées sur le compte
+function mvtsAnticipes(iso) {
+  if (!SAL_AVANCE || !S.journal) return 0; const ms = moisSuivantYM(), d = iso || auj(), deb = auj().slice(0, 8) + '01', cm = catMap();
+  return Math.round(S.journal.filter(e => !e.deleted && e.y === ms.y && e.m === ms.m && e.date && String(e.date).slice(0, 10) >= deb && String(e.date).slice(0, 10) <= d && cm[e.cat] && e.montant)
+    .reduce((t, e) => t + signe(cm[e.cat].type) * e.montant, 0) * 100) / 100;
+}
+const avanceTotal = iso => Math.round((avanceSal(iso) + mvtsAnticipes(iso)) * 100) / 100;
+function txtAvance() { // « 1 800 € reçus en avance · −200 € d'épargne » (pour <mois>)
+  const a = avanceSal(), m = mvtsAnticipes(), L = [];
+  if (a) L.push(e0(a) + ' reçus en avance'); if (m) L.push((m > 0 ? '+' : '−') + e0(Math.abs(m)) + ' d\'épargne');
+  return L.join(' · ') + ' pour ' + MOIS[moisSuivantYM().m - 1].toLowerCase();
+}
 function blocAvance(x) {
   if (!SAL_AVANCE || !x || (catMap()[x.cat] || {}).type !== 'Revenu') return '';
   const ms = moisSuivantYM(); if (!echMontant(x, ms.y, ms.m)) return '';
