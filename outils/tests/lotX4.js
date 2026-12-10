@@ -115,7 +115,7 @@ const VU = { nivVu: 1, xpVu: 0, echelle100: true, regles933: true }; // joueur d
     R.df = await p.evaluate(() => { const ligne = ligneDefiPerso(null, 1).replace(/<[^>]+>/g, ' '); ouvrirDefi(); const t = document.querySelector('#sheetIn').innerText, bouton = !!document.querySelector('#sheetIn [data-act=defi-ok]');
       fermer(); S.form = { mode: 'defi', y: 2027, m: 1, cat: 'Loisirs', montant: '50', existe: false }; rendreForm(); ouvrirSheet(); okDefi(); return { ligne, t, bouton, d: JSON.stringify((S.data.defis || {})['2027-1'] || null) }; });
     await p.evaluate(() => { fermer(); ouvrirDefi(); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, 'x4-defi-ferme.png') }); await ctx.close();
-    ok(/Prochain défi à lancer du 1er au 5 du mois/.test(R.df.ligne) && /Prochain défi à lancer du 1er au 5 du mois/.test(R.df.t) && !R.df.bouton && R.df.d === 'null', `le 19 sans défi : pas de lancement (${R.df.ligne.replace(/\s+/g, ' ').trim()})`);
+    ok(/Prochain : du 1er au 5 février/.test(R.df.ligne) && /Prochain défi : du 1er au 5 février/.test(R.df.t) && !R.df.bouton && R.df.d === 'null', `le 19 sans défi : pas de lancement (${R.df.ligne.replace(/\s+/g, ' ').trim()})`);
     const q = await page('2027-01-05T10:00:00+01:00', SAL, null, VU);
     R.df5 = await q.p.evaluate(() => { ouvrirDefi(); S.form.cat = 'Loisirs'; S.form.montant = '60'; okDefi(); return JSON.stringify((S.data.defis || {})['2027-1'] || null); }); await q.ctx.close();
     ok(/"montant":60/.test(R.df5), `le 5 : lancement possible (${R.df5})`);
