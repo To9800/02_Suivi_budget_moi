@@ -48,6 +48,16 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
   ok('F_montantDifferent', /REÇU EN AVANCE ✓/.test(t2) && /✓ Reçu le/.test(t2) && apx[0] === 0 && apx[1] === 0 && f.e.length === 1 && Math.abs(f.e[0][0] + 57.6) < 0.001 && f.e[0][1] === '2027-01-01' && /Janvier 2027/.test(f.e[0][2]) && Math.abs(f.tot - 1742.4) < 0.01 && Math.abs(av.cJan - f.cJan - 57.6) < 0.01, { t2: t2.slice(0, 300), apx, f, cJan: av.cJan });
   const j = await p.evaluate(() => { const x = S.data.echeancier.find(z => z.lib === 'Salaire Boulot'); ouvrirEch(x, true); S.form.savOpen = true; rendreForm(); annulerAvance(); return { e: S.journal.filter(z => !z.deleted && /^Écart Salaire Boulot/.test(z.lib)).length, cJan: calc(2027, 1).restant }; });
   ok('J_annulerRetireEcart', j.e === 0 && Math.abs(j.cJan - av.cJan) < 0.01, { j, cJan: av.cJan });
+  // N (9.103) : reçu en avance 1 742,40 puis « le montant change pour de bon » dès janvier → l'écart suit, rien compté deux fois
+  const N = await p.evaluate(() => { const sv = JSON.stringify([S.data.echeancier, S.journal, S.data.prefs.envies, S.queue]); const ecs = () => S.journal.filter(z => !z.deleted && z.y === 2027 && z.m === 1 && /^Écart Salaire Boulot/.test(z.lib)).map(z => z.montant);
+    let x = S.data.echeancier.find(z => z.lib === 'Salaire Boulot'); ouvrirEch(x, true); S.form.savOpen = true; S.form.savJ = S.form.savJ || 14; S.form.savV = '1742,4'; okAvance();
+    const e0 = ecs(); ouvrirEch(x, true); S.form.nouv = '1750'; S.form.ny = 2027; S.form.nm = 1; nouveauMontant(); memo = new Map();
+    const e1 = ecs(), c1 = calc(2027, 1).restant, nb = S.data.echeancier.filter(z => z.lib === 'Salaire Boulot').length;
+    const y = S.data.echeancier.find(z => z.lib === 'Salaire Boulot' && z.h === 2027); ouvrirEch(y, true); S.form.montant = '1742,4'; rendreForm(); enregistrerEch(); memo = new Map();
+    const e2b = ecs(), c2 = calc(2027, 1).restant, cDec = calc(2026, 12).restant, sa = prefEnvies().sa.map(a => [a.l, a.v, !!a.e]);
+    const r = { e0, e1, c1, nb, e2b, c2, cDec, sa, tot: avanceTotal() }; [S.data.echeancier, S.journal, S.data.prefs.envies, S.queue] = JSON.parse(sv); memo = new Map(); return r; });
+  ok('N_montantChangePourDeBon', N.e0.length === 1 && Math.abs(N.e0[0] + 57.6) < 0.001 && N.e1.length === 1 && Math.abs(N.e1[0] + 7.6) < 0.001 && N.nb === 2 && Math.abs(N.c1 - (av.cJan - 57.6)) < 0.01
+    && N.e2b.length === 0 && Math.abs(N.c2 - (av.cJan - 57.6)) < 0.01 && Math.abs(N.tot - 1742.4) < 0.01, { N, cJan: av.cJan });
   const M = await p.evaluate(() => { const p0 = prefEnvies(); const p = prefEnvies(); p.sa = []; S.data.prefs.envies = p;
     ouvrirSaisie(null); S.form.type = 'Épargne'; rendreForm(); const chipM = !!document.querySelector('[data-act="mois-suiv"]'); fermer();
     S.journal.push({ id: 'tM', row: null, mois: 'Janvier 2027', lib: 'Livret A', cat: 'Livret A', montant: 200, date: '2026-12-15', y: 2027, m: 1, srv: 1 }); memo = new Map();

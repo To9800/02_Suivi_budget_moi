@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.102';
+const VERSION = '9.103';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2792,7 +2792,9 @@ function enregistrerEch(stop) {
   if (x) Object.assign(x, e, { pending: true });
   else { x = Object.assign({ id: uid(), ligne: null, srv: null, pending: true }, e); S.data.echeancier.push(x); }
   if (pa > 0 || (libAvant && prefEnvies().ab[libAvant])) enregistrerPartAbo(libAvant, String(e.lib).trim(), (catMap()[e.cat] || {}).groupe === 'Abonnements' ? pa : 0);
-  fermer(); rendre(true); toast(stop ? 'Arrêté après ' + MOIS[now.getMonth()] : 'Échéancier mis à jour');
+  let rec = false;
+  if (SAL_AVANCE && libAvant) { const pe = prefEnvies(), nl = String(e.lib).trim(); if (nl !== libAvant && pe.sa.some(a => a.l === libAvant)) { pe.sa.forEach(a => { if (a.l === libAvant) a.l = nl; }); sauverEnvies(pe); } rec = recalerAvances(nl); } // (9.103) avance reçue : libellé suivi, écart recalculé
+  fermer(); rendre(true); toast(stop ? 'Arrêté après ' + MOIS[now.getMonth()] : 'Échéancier mis à jour' + (rec ? ' · écart du revenu reçu en avance recalculé' : ''));
   enfiler({ op: 'ech-save', id: x.id });
 }
 
@@ -3226,12 +3228,30 @@ function okAvance() {
   p.sa = p.sa.filter(a => a.m >= ymTxt(now.getFullYear(), now.getMonth() + 1) && !(a.m === k && a.l === x.lib)).concat([ent]);
   let msg = `${x.lib} : ${e2(v)} € reçus le ${jjmm(d)}, comptés pour ${MOIS[ms.m - 1].toLowerCase()}`;
   const dj = dejaEcart(x, ms.y, ms.m), ec = Math.round((v - prevu - dj) * 100) / 100; // montant différent : même écart que MONTANT RÉEL, dans le mois où il compte
-  if (Math.abs(ec) >= 0.005) {
-    const e = { id: uid(), row: null, mois: moisLabel(ms.y, ms.m), lib: 'Écart ' + x.lib + ' ' + MC[ms.m - 1], cat: x.cat, montant: ec, date: ms.y + '-' + pad2(ms.m) + '-' + pad2(Math.min(x.jour || 1, dim(ms.y, ms.m))), y: ms.y, m: ms.m, srv: null, pending: true, nw: true };
-    S.journal.push(e); enfiler({ op: 'add', id: e.id }); msg += ` (écart ${ec > 0 ? '+' : '−'}${e2(Math.abs(ec))} € noté)`; ent.e = e.id; // (code-donnees) annuler le retire aussi
-  }
+  if (Math.abs(ec) >= 0.005) { ent.e = ecartAvance(x, ms.y, ms.m, ec); msg += ` (écart ${ec > 0 ? '+' : '−'}${e2(Math.abs(ec))} € noté)`; } // (code-donnees) annuler le retire aussi
   sauverEnvies(p);
   memo = new Map(); fermer(); rendre(true); toast(msg);
+}
+function ecartAvance(x, y, m, ec) { // ligne « Écart … » du mois où compte le revenu reçu en avance ; rend son id
+  const e = { id: uid(), row: null, mois: moisLabel(y, m), lib: 'Écart ' + x.lib + ' ' + MC[m - 1], cat: x.cat, montant: ec, date: y + '-' + pad2(m) + '-' + pad2(Math.min(x.jour || 1, dim(y, m))), y, m, srv: null, pending: true, nw: true };
+  S.journal.push(e); enfiler({ op: 'add', id: e.id }); return e.id;
+}
+// (9.103, Théo) « le montant change pour de bon » après un « reçu en avance » : l'écart suit le nouveau prévu (sinon compté deux fois)
+function recalerAvances(lib) {
+  if (!SAL_AVANCE || !S.data) return false; const p = prefEnvies(); let chg = false;
+  p.sa.forEach(a => {
+    if (a.l !== lib) return; const y = +String(a.m).slice(0, 4), m = +String(a.m).slice(5, 7);
+    const L = S.data.echeancier.filter(o => o.lib === lib && echMontant(o, y, m)); if (!L.length) return;
+    const x = L[L.length - 1], prevu = L.reduce((t, o) => t + echMontant(o, y, m), 0);
+    const le = a.e ? S.journal.find(e => e.id === a.e && !e.deleted) : null;
+    const ec = Math.round((a.v - prevu - (dejaEcart(x, y, m) - (le ? +le.montant || 0 : 0))) * 100) / 100;
+    if (le) {
+      if (Math.abs(ec) < 0.005) { supprimer(le); delete a.e; chg = true; }
+      else if (Math.abs(ec - (+le.montant || 0)) >= 0.005) { le.montant = ec; le.pending = true; enfiler({ op: 'update', id: le.id }); chg = true; }
+    } else if (Math.abs(ec) >= 0.005) { a.e = ecartAvance(x, y, m, ec); chg = true; }
+  });
+  if (chg) { sauverEnvies(p); memo = new Map(); }
+  return chg;
 }
 function annulerAvance() {
   const f = S.form, x = trouverEch(f.id); if (!x) return; const ms = moisSuivantYM(), k = ymTxt(ms.y, ms.m), p = prefEnvies();
@@ -3262,8 +3282,8 @@ function nouveauMontant() {
   const finAvant = deb - 1, ancienI = x.i, ancienG = x.g;
   const neuf = Object.assign({}, pickEch(x), { id: uid(), ligne: null, srv: null, pending: true, montant: Math.round(n * 100) / 100, h: f.ny, f: f.nm, i: ancienI || null, g: ancienI ? ancienG : 12 });
   Object.assign(x, { i: Math.floor((finAvant - 1) / 12), g: ((finAvant - 1) % 12) + 1, pending: true });
-  S.data.echeancier.push(neuf); fermer(); rendre(true);
-  toast(`${x.lib} : ${e2(neuf.montant)} € à partir de ${MOIS[f.nm - 1]} ${f.ny}`);
+  S.data.echeancier.push(neuf); const rec = recalerAvances(x.lib); fermer(); rendre(true);
+  toast(`${x.lib} : ${e2(neuf.montant)} € à partir de ${MOIS[f.nm - 1]} ${f.ny}` + (rec ? ' · écart du revenu reçu en avance recalculé' : ''));
   enfiler({ op: 'ech-save', id: x.id }); enfiler({ op: 'ech-save', id: neuf.id });
 }
 function stepEch(k, d) {
