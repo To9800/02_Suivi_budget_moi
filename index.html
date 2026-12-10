@@ -2080,6 +2080,7 @@ function recupDiffs() {
   if (!RECUP_PREFS || !sec || !sec.p || !prefsServeur() || S.mode === 'tel' || auj() > RECUP_JUSQU) return [];
   const D = Object.keys(sec.p).filter(k => {
     if (!(k in S.data.prefs)) return false; const ici = sec.p[k];
+    if (k === 'envies') { const sans = o => { const c = Object.assign({}, o || {}); delete c.sa; return JSON.stringify(c); }; return sans(ici) !== sans(S.data.prefs.envies); } // (9.100) sa (reçu en avance) n'existait pas dans la copie de secours
     if (k === 'jeu') { const sd = seriesDe(ici); if (!sd.exclus && !sd.exH) return false; // aucune liste sur l'appareil : rien à reprendre
       return JSON.stringify(seriesDe(ici)) !== JSON.stringify(seriesDe(S.data.prefs.jeu)); }
     return JSON.stringify(ici) !== JSON.stringify(S.data.prefs[k]);
@@ -2142,7 +2143,8 @@ function recupChoisir(k, prendre) {
       const src = seriesDe(ici), base = Object.assign({}, fic || {});
       ['exclus', 'exH', 'al'].forEach(c => { if (src[c]) base[c] = src[c]; else delete base[c]; });
       setPref('jeu', base); S._jeu = null; S._jours = null;
-    } else setPref(k, ici);
+    } else if (k === 'envies') setPref(k, Object.assign({}, ici, fic && fic.sa ? { sa: fic.sa } : {})); // (9.100) l'avance notée sur le fichier reste
+    else setPref(k, ici);
   }
   recupOublier(k); memo = new Map(); rendreRecup(); rendre(true);
   toast(prendre ? 'Réglage repris : il est renvoyé à ton fichier.' : 'Version du fichier gardée.');
@@ -2413,7 +2415,7 @@ function sectionsModeEmploi() {
       ['🧾', 'LE JOURNAL', "Chaque dépense, revenu ou épargne saisi, du plus récent au plus ancien. Change de mois avec ‹ ›, cherche un libellé ou filtre par catégorie. Filtre une catégorie (ou touche un budget) : tu vois <b>toute l'année</b>, mois par mois, avec le total. <b>Touche une ligne</b> pour la corriger ou la supprimer."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
       ['🔁', "L'ÉCHÉANCIER", "Loyer, abonnements, salaire, virement d'épargne automatique : saisis-les <b>une fois</b>, ils comptent chaque mois tout seuls (ou chaque trimestre, chaque année…). Touche une ligne pour la modifier, la mettre en pause, noter le montant réel du mois ou un nouveau montant à partir d'un mois. Abonnement partagé : dans sa fiche, tape ta part sous MA PART ; Stats › Mes abonnements montre alors ce que toi tu paies."],
-      ...(SAL_AVANCE ? [['💶', 'SALAIRE REÇU AVANT LE 1er', "Ton salaire de janvier arrive le 20 décembre ? Prévu › touche la ligne du salaire › « Salaire de janvier déjà reçu ? » : choisis le jour (et le montant s'il est différent). Exemple : reçu le 20 décembre, 1 757,60 € → « sur tes comptes » le compte dès le 20, ton budget le compte toujours pour janvier."]] : []),
+      ...(SAL_AVANCE ? [['💶', 'SALAIRE REÇU AVANT LE 1er', "Ton salaire de janvier arrive le 20 décembre ? Prévu › touche la ligne du salaire › « Salaire de janvier déjà reçu ? » : choisis le jour (et le montant s'il est différent). Exemple : reçu le 20 décembre, 1 800 € → « sur tes comptes » le compte dès le 20, ton budget le compte toujours pour janvier."]] : []),
       ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Ton salaire est dans l'Échéancier à 1 757,60 € mais tu as touché <b>1 719,72 €</b> (retenue, prime, remboursement de transport…) ? Ne change pas l'Échéancier (si tu ne vois pas « MONTANT RÉEL », active-le dans ⚙ › Au quotidien › Montant réel) : onglet <b>Prévu</b> › va sur le mois concerné (flèches) › touche la ligne du salaire › « MONTANT RÉEL EN … » › tape <b>1719,72</b> › <b>OK</b>. L'appli ajoute toute seule au Journal une ligne « Écart … » de <b>−37,88 €</b>, au même jour que la ligne de l'Échéancier : ce mois-là est juste, et les suivants restent à 1 757,60 €. <b>Quel mois ?</b> Celui où l'Échéancier place ce salaire : s'il est réglé « le 1 » alors que tu le reçois vers le 28, le salaire reçu fin novembre compte pour <b>décembre</b>. Tu peux le faire à l'avance (« CONNU À L'AVANCE »). Même geste pour un loyer ou un abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (c'est une correction, pas un achat). Si le montant change <b>pour de bon</b>, plus bas dans la même fiche : « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (tes mois passés restent justes). <b>Rappel</b> : dans la même fiche, touche « 🔔 Me le rappeler chaque mois » : le lendemain du jour prévu, l'accueil te demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
       ['🛒', 'ACHATS ET REVENUS À VENIR', "Un achat prévu pour plus tard compte déjà dans ta fin de mois. Le jour venu, l'accueil te demande « C'est fait ? » : PAYÉ ✓ l'ajoute au Journal."]]],
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
@@ -3206,18 +3208,21 @@ function okAvance() {
   const r = f.savV && String(f.savV).trim() ? numTxt(f.savV) : prevu;
   if (isNaN(r) || !(r > 0)) { $('#ferr').textContent = 'Tape le montant reçu'; return; }
   const v = Math.round(r * 100) / 100, k = ymTxt(ms.y, ms.m), d = auj().slice(0, 8) + pad2(f.savJ), p = prefEnvies();
-  p.sa = p.sa.filter(a => a.m >= ymTxt(now.getFullYear(), now.getMonth() + 1) && !(a.m === k && a.l === x.lib)).concat([{ m: k, l: x.lib, c: x.cat, d, v }]);
-  sauverEnvies(p);
+  const ent = { m: k, l: x.lib, c: x.cat, d, v };
+  p.sa = p.sa.filter(a => a.m >= ymTxt(now.getFullYear(), now.getMonth() + 1) && !(a.m === k && a.l === x.lib)).concat([ent]);
   let msg = `${x.lib} : ${e2(v)} € reçus le ${jjmm(d)}, comptés pour ${MOIS[ms.m - 1].toLowerCase()}`;
   const dj = dejaEcart(x, ms.y, ms.m), ec = Math.round((v - prevu - dj) * 100) / 100; // montant différent : même écart que MONTANT RÉEL, dans le mois où il compte
   if (Math.abs(ec) >= 0.005) {
     const e = { id: uid(), row: null, mois: moisLabel(ms.y, ms.m), lib: 'Écart ' + x.lib + ' ' + MC[ms.m - 1], cat: x.cat, montant: ec, date: ms.y + '-' + pad2(ms.m) + '-' + pad2(Math.min(x.jour || 1, dim(ms.y, ms.m))), y: ms.y, m: ms.m, srv: null, pending: true, nw: true };
-    S.journal.push(e); enfiler({ op: 'add', id: e.id }); msg += ` (écart ${ec > 0 ? '+' : '−'}${e2(Math.abs(ec))} € noté)`;
+    S.journal.push(e); enfiler({ op: 'add', id: e.id }); msg += ` (écart ${ec > 0 ? '+' : '−'}${e2(Math.abs(ec))} € noté)`; ent.e = e.id; // (code-donnees) annuler le retire aussi
   }
+  sauverEnvies(p);
   memo = new Map(); fermer(); rendre(true); toast(msg);
 }
 function annulerAvance() {
   const f = S.form, x = trouverEch(f.id); if (!x) return; const ms = moisSuivantYM(), k = ymTxt(ms.y, ms.m), p = prefEnvies();
+  const ent = p.sa.find(a => a.m === k && a.l === x.lib), le = ent && ent.e ? S.journal.find(e => e.id === ent.e && !e.deleted) : null;
+  if (le) supprimer(le); // l'écart noté avec cette avance part avec elle
   p.sa = p.sa.filter(a => !(a.m === k && a.l === x.lib)); sauverEnvies(p); memo = new Map(); rendreEch(); rendre(true);
   const dj = dejaEcart(x, ms.y, ms.m); toast('« Reçu en avance » annulé' + (Math.abs(dj) >= 0.005 ? ` (l'écart de ${dj > 0 ? '+' : '−'}${e2(Math.abs(dj))} € reste dans le Journal de ${MOIS[ms.m - 1].toLowerCase()})` : ''));
 }
