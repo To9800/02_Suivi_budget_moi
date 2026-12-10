@@ -3264,7 +3264,7 @@ function rendreFiche() {
   $('#sheetIn').innerHTML = enteteSheet(esc(c.nom.toUpperCase())) + `
     <div class="mono muted" style="font-size:11px;letter-spacing:1px;margin-top:4px">${esc(c.groupe.toUpperCase())}${c.budget > 0 ? ' · BUDGET ' + e0(c.budget) + '/MOIS · ' + esc((c.suivi || '').toUpperCase()) : ''}</div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:12px" role="img" aria-label="12 derniers mois">${bars}<line x1="0" x2="${W}" y1="${ym}" y2="${ym}" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1.2"/></svg>
-    <div class="ticket" style="margin-top:10px"><div class="tl"><span>MOYENNE / MOIS (${mc ? (mc.k > 1 ? mc.k + ' DERNIERS MOIS' : 'DERNIER MOIS') : 'PAS ENCORE'})</span><span>${e2(moy)}</span></div><div class="tl"><span>TOTAL ${S.y} À CE JOUR</span><span>${e2(anT)}</span></div><div class="tl"><span>${esc(MC[S.m - 1].toUpperCase())} ${S.y}</span><span>${e2(montantCat(f.cat, S.y, S.m))}</span></div></div>
+    <div class="ticket" style="margin-top:10px"><div class="tl"><span>MOYENNE (${mc ? mc.k + ' MOIS' : 'PAS ENCORE'})</span><span>${e2(moy)}</span></div><div class="tl"><span>TOTAL ${S.y} À CE JOUR</span><span>${e2(anT)}</span></div><div class="tl"><span>${esc(MC[S.m - 1].toUpperCase())} ${S.y}</span><span>${e2(montantCat(f.cat, S.y, S.m))}</span></div></div>
     <button class="go" data-act="fiche-journal" style="margin-top:16px">VOIR TOUTES LES LIGNES DE ${S.y}</button>
     <p class="muted" style="font-size:12px;text-align:center">Pointillés : ta moyenne des derniers mois terminés</p>`;
 }
@@ -3284,7 +3284,7 @@ function defiSuggere(cat) { const c = catMap()[cat]; return c && c.budget > 0 ? 
 const DEFI_JOUR_LIBRE = 5;
 const defiVerrouille = (y, m) => statut(y, m) !== 'cours' || now.getDate() > DEFI_JOUR_LIBRE;
 // (9.33) Un NOUVEAU défi ne se lance que du 1er au 5 du mois (sinon on le lancerait le 28, déjà gagné d'avance)
-const msgDefiFerme = m => 'Prochain défi : du 1er au ' + DEFI_JOUR_LIBRE + ' ' + MOIS[m % 12]; // m = mois en cours (1-12) → le mois suivant
+const msgDefiFerme = m => 'Prochain : du 1er au ' + DEFI_JOUR_LIBRE + ' ' + MOIS[m % 12]; // m = mois en cours (1-12) → le mois suivant
 function ouvrirDefi() {
   const y = now.getFullYear(), m = now.getMonth() + 1, d = defiDe(y, m);
   S.form = { mode: 'defi', y, m, cat: d ? d.cat : null, montant: d ? String(d.montant).replace('.', ',') : '', touche: !!d, arm: false, existe: !!d };
@@ -3294,7 +3294,7 @@ function rendreDefi() {
   const f = S.form, c = f.cat ? catMap()[f.cat] : null, d0 = f.existe ? defiDe(f.y, f.m) : null, verrou = !!d0 && defiVerrouille(f.y, f.m);
   if (!d0 && defiVerrouille(f.y, f.m)) { $('#sheetIn').innerHTML = `<div class="grab"></div>
     <div class="shead"><span>DÉFI ${deMois(f.m)}</span><button class="ibtn" data-act="close" aria-label="Fermer">${ico.x}</button></div>
-    <div class="note" style="display:block;margin-top:8px"><b>${msgDefiFerme(f.m)}.</b> Un défi se choisit en début de mois, pour tout le mois : rendez-vous le 1er ${MOIS[f.m % 12].toLowerCase()}.</div>
+    <div class="note" style="display:block;margin-top:8px"><b>${msgDefiFerme(f.m).replace('Prochain', 'Prochain défi')}.</b> Un défi se choisit en début de mois, pour tout le mois : rendez-vous le 1er ${MOIS[f.m % 12].toLowerCase()}.</div>
     <button class="go" data-act="close">OK</button>`; return; }
   const moy = f.cat ? (() => { let t = 0, n = 0; for (let k = 1; k <= 6; k++) { const z = f.y * 12 + f.m - 1 - k, yy = Math.floor(z / 12), mm = (z % 12) + 1; if (moisActif(yy, mm)) { t += depenseMois(f.cat, yy, mm); n++; } } return n ? t / n : null; })() : null;
   $('#sheetIn').innerHTML = `<div class="grab"></div>
@@ -3314,7 +3314,7 @@ const DEFI_MAX = 0.9; // (Théo, 9.33) un défi = au moins 10 % sous le budget
 const plafondMaxDefi = b => Math.floor(b * DEFI_MAX * 100) / 100;
 function okDefi() {
   const f = S.form, v = numTxt(f.montant); // « 1 000 » = 1000 € (E3)
-  if (!defiDe(f.y, f.m) && defiVerrouille(f.y, f.m)) { const z = $('#ferr'); if (z) z.textContent = msgDefiFerme(f.m); return; } // nouveau défi : du 1er au 5 seulement
+  if (!defiDe(f.y, f.m) && defiVerrouille(f.y, f.m)) { const z = $('#ferr'); if (z) z.textContent = msgDefiFerme(f.m).replace('Prochain', 'Prochain défi'); return; } // nouveau défi : du 1er au 5 seulement
   if (!f.cat) { $('#ferr').textContent = 'Choisis un budget'; return; }
   if (!(v >= 0)) { $('#ferr').textContent = 'Tape un plafond'; return; }
   const k = cleMois(f.y, f.m), m = Math.round(v * 100) / 100, c = catMap()[f.cat], d0 = defiDe(f.y, f.m);
