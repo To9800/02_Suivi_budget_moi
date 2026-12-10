@@ -121,6 +121,31 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     ok('J_donneesEffacees', j.mode === 'fichier' && !j.lock && j.n > 0 && /effacées/.test(j.toast) && /sauvegarde Drive/.test(j.toast), j);
     errs.push(...e4); await ctx.close();
   }
+  // K (9.98, vécu par Théo le 10/12) : appareil resté longtemps sur une vieille copie ; entre-temps le fichier a changé
+  // (une ligne renommée, une supprimée, un réglage modifié ailleurs). Au retour : rien d'ancien n'est renvoyé (gardé de côté,
+  // « Tout supprimer »), seule la saisie faite sur l'appareil part ; un réglage n'est renvoyé que s'il a changé sur l'appareil.
+  for (const sansP0 of [false, true]) {
+    const jk = B.journal('2026-10-01', '2026-11-20', k => k.endsWith('3'));
+    const { p: pk, errs: e5, ctx } = await B.page(b, '2026-11-20T18:30:00', jk, { objectifs: { v: 'fichier' } }, {}, []);
+    await B.fauxGoogle(pk); let ajouts = [], prefSets = [];
+    await pk.route('https://script.google.com/**', r => { const d = JSON.parse(r.request().postData() || '{}'); if (d.action === 'add') ajouts.push(JSON.stringify(d)); if (d.action === 'pref-set') prefSets.push(d.cle); return r.fallback(); });
+    await pk.evaluate(async () => { S.form = { mode: 'donnees' }; rendreForm(); ouvrirSheet(); await passerTelephone(); });
+    // sur l'appareil : une saisie du jour + un réglage changé (objectifs) ; dans le fichier : 1 ligne renommée, 1 supprimée, un autre réglage (escalier) changé
+    await pk.evaluate(async () => { fermer(); ouvrirSaisie(null); S.form.montant = '4'; S.form.cat = 'Courses'; S.form.lib = 'Saisie appareil'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 1500)); setPref('objectifs', { v: 'appareil' }); await new Promise(x => setTimeout(x, 800)); });
+    const iBus = jk.findIndex(l => l.lib === 'Bus'); jk[iBus] = Object.assign({}, jk[iBus], { lib: 'Bus renommé' }); const iPain = jk.findIndex(l => l.lib === 'Pain'); jk.splice(iPain, 1);
+    if (sansP0) await pk.evaluate(() => { const d = LS.get('telDepuis', null); delete d.p0; LS.set('telDepuis', d); });
+    ajouts = []; prefSets = [];
+    const k = await pk.evaluate(async () => { S.form = { mode: 'donnees' }; rendreForm(); ouvrirSheet(); document.querySelector('[data-act="donnees-fichier"]').click(); await new Promise(x => setTimeout(x, 100)); document.querySelector('[data-act="donnees-fichier"]').click(); await new Promise(x => setTimeout(x, 3000));
+      const rj = LS.get('rejets', []), toastT = document.querySelector('#toastT').textContent; S.form = { mode: 'file', arm: false }; rendreForm(); ouvrirSheet(); const ecran = document.querySelector('#sheetIn').innerText;
+      document.querySelector('[data-act="rejet-tout"]').click(); const arme = document.querySelector('#sheetIn').innerText; document.querySelector('[data-act="rejet-tout"]').click();
+      return { mode: S.mode, rj: rj.map(r => r.lib), toast: toastT, ecran: /TOUT SUPPRIMER \(2\)/.test(ecran), arme: /TOUCHE ENCORE : SUPPRIMER LES 2/.test(arme), apres: LS.get('rejets', []).length, dep: LS.get('telDepuis', null) }; });
+    k.ajouts = ajouts.map(x => JSON.parse(x).ligne && JSON.parse(x).ligne.lib || x.slice(0, 80)); k.prefSets = prefSets;
+    const bon = k.mode === 'fichier' && k.rj.length === 2 && k.rj.includes('Bus') && k.rj.includes('Pain') && ajouts.length === 1 && /Saisie appareil/.test(ajouts[0])
+      && /gardées de côté/.test(k.toast) && k.ecran && k.arme && k.apres === 0 && k.dep === null
+      && (sansP0 ? prefSets.length === 0 : prefSets.length === 1 && prefSets[0] === 'objectifs');
+    ok(sansP0 ? 'K2_vieilleCopieSansP0' : 'K1_vieilleCopie', bon, k);
+    errs.push(...e5); await ctx.close();
+  }
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');

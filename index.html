@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.97';
+const VERSION = '9.98';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2054,6 +2054,7 @@ function statutOp(o) {
 function rejetsHtml() {
   const rj = LS.get('rejets', []); if (!rj.length) return '';
   return `<div class="note" style="display:block;margin-top:12px"><b>Refusées par le fichier</b> : corrige la cause (souvent une catégorie ou un mois absent du fichier), puis renvoie.</div>
+    ${rj.length > 1 ? `<button class="danger ${S.form && S.form.armRj ? 'armed' : ''}" data-act="rejet-tout" style="margin-top:8px">${S.form && S.form.armRj ? 'TOUCHE ENCORE : SUPPRIMER LES ' + rj.length : 'TOUT SUPPRIMER (' + rj.length + ')'}</button>` : ''}
     <div class="ticket" style="margin-top:6px">${rj.map((r, i) => `<div class="tl"><span style="white-space:normal">${esc(r.mois)} · ${esc(r.lib)} · ${e2(r.montant)} €<br><span class="muted" style="font-size:12px">${esc(r.quand)} · ${esc(r.msg)}</span></span></div>
       <div style="display:flex;gap:8px;margin:4px 0 8px"><button class="opt" data-act="rejet-renvoyer" data-i="${i}">RENVOYER</button><button class="opt" data-act="rejet-suppr" data-i="${i}">SUPPRIMER</button></div>`).join('')}</div>`;
 }
@@ -5774,7 +5775,7 @@ async function passerTelephone(opt) {
     { const o = LS.get('svg', null); if (o) LS.set('svg', { json: o.json, sheet: o.sheet, sheetUrl: o.sheetUrl, ids: o.ids, lignes: o.lignes }); } // repasser : mêmes fichiers de sauvegarde
     await sv.sauver();
     if (interrompu()) throw new Error('une saisie a été faite pendant la copie, recommence');
-    S.mode = 'tel'; LS.set('mode', 'tel'); LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision() });
+    S.mode = 'tel'; LS.set('mode', 'tel'); LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r2.data.prefs || {}) }); // (9.98) p0 : réglages au passage
     S.data = prepData(r2.data); S.journal = entriesFromData(r2.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
     S.busy = false; fermer(); rendre(true);
     toastOK('Tes dépenses sont maintenant sur ce téléphone, et sauvegardées dans ton Drive ✓');
@@ -5804,7 +5805,7 @@ async function restaurerDrive() {
     if (!f.armR || f.idR !== d.id) { f.armR = new Date(d.sauve).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).toUpperCase(); f.idR = d.id; rendreForm(); return; }
     const m = await moteurTel(); await m.restaurer(d.classeur, S.key);
     const r = await m.appel({ action: 'data', key: S.key }); if (!r || !r.ok) throw new Error((r && r.message) || 'sauvegarde illisible');
-    S.mode = 'tel'; LS.set('mode', 'tel'); LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision() });
+    S.mode = 'tel'; LS.set('mode', 'tel'); LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}) });
     LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} }); // même Sheet de sauvegarde qu'avant (pas un 2e)
     S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
     fermer(); rendre(true); toastOK('Sauvegarde reprise : tes données sont sur ce téléphone.');
@@ -5827,23 +5828,36 @@ async function revenirFichier() {
     const r3 = await m.appel({ action: 'data', key: S.key }); if (!r3 || !r3.ok || !r3.data) throw new Error('lecture du téléphone impossible'); telD = r3.data; // dernière version du téléphone
     if (S.queue.length || !S.form || S.form.mode !== 'donnees') throw new Error('une saisie a été faite pendant la lecture');
   } catch (e) { S.busy = false; if (S.queue.length) pomper(); return dire("Retour pas fait, rien n'a changé (" + (e && e.message || e) + ') : réessaie.'); } // une saisie faite pendant la lecture part sur le téléphone
-  S.mode = 'fichier';
+  const dep = telDepuis(), debut = dep && dep.le ? String(dep.le).slice(0, 10) : null; // (9.98) jour du passage sur le téléphone
+  let p0 = null; try { p0 = dep && dep.p0 ? JSON.parse(dep.p0) : null; } catch (e) { p0 = null; }
+  S.mode = 'fichier'; LS.del('telDepuis');
   LS.set('mode', 'fichier'); S.data = prepData(fic); S.journal = entriesFromData(fic); S.lastFetch = Date.now(); S.actualise = true; sauver();
   S.busy = false; S.form = null; fermer();
   const cle = l => l.mois + '|' + l.lib + '|' + l.cat + '|' + Number(l.montant), reste = {};
   (fic.journal || []).forEach(l => { const k = cle(l); reste[k] = (reste[k] || 0) + 1; });
-  let n = 0;
+  // (9.98, vécu par Théo le 10/12) Une ligne datée d'AVANT le passage et absente du fichier n'est pas une saisie du téléphone :
+  // c'est l'ancienne version d'une ligne modifiée ou supprimée depuis dans le fichier. On ne la renvoie plus d'office (doublons,
+  // ligne supprimée recréée) : elle est gardée de côté dans Réglages › Envois, à renvoyer ou supprimer (bouton « Tout supprimer »).
+  let n = 0, nVieux = 0; const rjV = LS.get('rejets', []);
   (telD.journal || []).forEach(l => {
     const k = cle(l); if (reste[k] > 0) { reste[k]--; return; }
     const p = parseMois(l.mois); if (!p) return;
+    if (!debut || !l.date || String(l.date).slice(0, 10) < debut) {
+      rjV.push({ mois: l.mois, lib: l.lib, cat: l.cat, montant: Number(l.montant), especes: !!l.especes, date: l.date || null, msg: "ancienne copie de cet appareil : sans doute déjà modifiée ou supprimée dans ton fichier", quand: new Date().toLocaleDateString('fr-FR') });
+      nVieux++; return;
+    }
     const e = { id: uid(), row: null, date: l.date || auj(), mois: l.mois, lib: l.lib, cat: l.cat, montant: Number(l.montant), especes: !!l.especes, y: p.y, m: p.m, srv: null, pending: true, nw: true };
     S.journal.push(e); enfiler({ op: 'add', id: e.id }); n++;
   });
+  if (nVieux) LS.set('rejets', rjV);
   // Lignes du fichier qui n'existent plus telles quelles sur le téléphone : modifiées ou supprimées là-bas → à vérifier
   const aVoir = (fic.journal || []).filter(l => { const k = cle(l); if (reste[k] > 0) { reste[k]--; return true; } return false; });
-  Object.keys(telD.prefs || {}).forEach(k => { if (JSON.stringify(telD.prefs[k]) !== JSON.stringify((fic.prefs || {})[k])) setPref(k, telD.prefs[k]); });
+  // (9.98) Un réglage n'est renvoyé que s'il a changé SUR CET APPAREIL depuis le passage (p0) ; sans p0 (ancien passage), aucun :
+  // sinon une vieille copie écrasait les réglages plus récents du fichier (jeu, achats plaisir…).
+  if (p0) Object.keys(telD.prefs || {}).forEach(k => { const v = JSON.stringify(telD.prefs[k]); if (v !== JSON.stringify(p0[k]) && v !== JSON.stringify((fic.prefs || {})[k])) setPref(k, telD.prefs[k]); });
   memo = new Map(); rendre(true);
-  const msg = 'Retour à ton fichier Google' + (n ? ' : ' + n + ' dépense' + (n > 1 ? 's' : '') + ' saisie' + (n > 1 ? 's' : '') + ' sur le téléphone ' + (n > 1 ? 'y sont renvoyées' : 'y est renvoyée') : '') + '.';
+  const msg = 'Retour à ton fichier Google' + (n ? ' : ' + n + ' dépense' + (n > 1 ? 's' : '') + ' saisie' + (n > 1 ? 's' : '') + ' sur le téléphone ' + (n > 1 ? 'y sont renvoyées' : 'y est renvoyée') : '') + '.'
+    + (nVieux ? ' ' + nVieux + ' ancienne' + (nVieux > 1 ? 's' : '') + ' ligne' + (nVieux > 1 ? 's' : '') + ' de cet appareil, absente' + (nVieux > 1 ? 's' : '') + ' de ton fichier, ' + (nVieux > 1 ? 'sont gardées' : 'est gardée') + ' de côté (Réglages › Envois) : rien n\'est renvoyé sans ton accord.' : '');
   if (aVoir.length) toastOK(msg + ' À vérifier dans ton fichier (modifiée' + (aVoir.length > 1 ? 's' : '') + ' ou supprimée' + (aVoir.length > 1 ? 's' : '') + ' sur le téléphone) : ' + aVoir.slice(0, 5).map(l => l.lib + ' ' + e2(Number(l.montant)) + ' € (' + l.mois + ')').join(' · ') + (aVoir.length > 5 ? ' · et ' + (aVoir.length - 5) + ' autre(s)' : ''));
   else toastOK(msg);
 }
@@ -6420,6 +6434,7 @@ document.addEventListener('click', ev => {
     case 'refresh': fermer(); rafraichir(true); toast(fusionPossible() ? 'Actualisation…' : 'Actualisation après l\'envoi en attente'); break;
     case 'file': S.form = { mode: 'file', arm: false }; rendreForm(); ouvrirSheet(); break;
     case 'rejet-renvoyer': rejetRenvoyer(+el.dataset.i); rendreFile(); toast('Renvoi en cours…'); break;
+    case 'rejet-tout': if (!S.form.armRj) { S.form.armRj = true; rendreFile(); } else { LS.set('rejets', []); S.form.armRj = false; rendreFile(); rendre(true); toast('Lignes refusées supprimées de cet appareil (ton fichier ne change pas).'); } break; // (9.98)
     case 'rejet-suppr': { const rj = LS.get('rejets', []); rj.splice(+el.dataset.i, 1); LS.set('rejets', rj); rendreFile(); rendre(true); } break;
     case 'file-retry': S.queue.forEach(o => { o.prochain = 0; }); if (!S.busy) pomper(); toast('Nouvel essai…'); setTimeout(() => { if (S.form && S.form.mode === 'file') rendreFile(); }, 4000); break;
     case 'file-drop': { const i = +el.dataset.i, o = S.queue[i]; if (!o || enVol(o)) { S.form.arm = false; rendreFile(); break; } if (S.form.arm !== o) { S.form.arm = o; rendreFile(); break; }
