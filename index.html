@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.93';
+const VERSION = '9.94';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1572,7 +1572,8 @@ function rythmeAnnuel(x, y) {
   const j = Math.floor((now - new Date(y, 0, 1)) / 864e5) + 1, nj = (y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)) ? 366 : 365;
   const pu = Math.round(x.dep / x.annuel * 100), pa = Math.round(j / nj * 100), reste = x.annuel - x.dep;
   const cls = reste < -0.5 ? 'haut' : pu > pa + 5 ? 'haut' : 'bas';
-  return `<div class="ryt ${cls}">${reste < -0.5 ? 'Dépassé de ' + e0(-reste) + ' sur l\'année' : 'Reste pour l\'année : <b>' + e0(reste) + '</b> sur ' + e0(x.annuel)} · utilisé ${pu} % · année écoulée ${pa} %</div>`;
+  // (9.94, Théo) 2 lignes au lieu de 4 : le reste est déjà en gros à droite, le total sur la ligne du dessus
+  return `<div class="ryt ${cls}">${reste < -0.5 ? 'Dépassé de ' + e0(-reste) + ' · ' + pu + ' % utilisé' : pu + ' % utilisé · ' + pa + ' % de l\'année passée'}</div>`;
 }
 // (9.9) Rythme d'un budget du mois en cours : dépensé − ce qui était « prévu » à cette date
 // (la part Échéancier compte en entier, le reste du budget au prorata des jours écoulés). > 0 = au-dessus du rythme.
@@ -2135,7 +2136,7 @@ function vueAccueil() {
       h += `<button class="brow" data-act="budget" data-cat="${esc(x.c.nom)}"><div class="bhead"><span class="bname">${esc(x.c.nom)}${dfi && dfi.cat === x.c.nom ? ` <span class="tagdefi ${dfi.ok ? '' : 'rate'}">DÉFI ${e0(dfi.montant)}</span>` : ''}</span><span class="bright"><span class="${rs < 0 ? 'c-bad' : ''}">${rs < 0 ? '−' + e0(-rs) : e0(rs)}</span>${st}</span></div>
         ${x.an && x.annuel > 0
           ? `<div class="bar an"><i style="width:${Math.min(100, x.dep / x.annuel * 100)}%;background:${col}"></i><b style="left:${Math.min(100, x.bud / x.annuel * 100)}%"></b></div>
-        <div class="bsub">${e0(x.dep)} / ${e0(x.annuel)} sur l'année · ce mois ${e0(x.mois)}${tirTxt(x) + defiTxt(x) + serieTxt(x)}</div>${rythmeAnnuel(x, S.y)}`
+        <div class="bsub">${e0(x.dep).replace(/\s€$/, '')} / ${e0(x.annuel)} · ce mois ${e0(x.mois)}${tirTxt(x) + serieTxt(x)}</div>${rythmeAnnuel(x, S.y)}`
           : `<div class="bar mk"><i style="width:${w}%;background:${col}"></i>${statut(S.y, S.m) === 'cours' && !x.sa && on('reperes') ? `<b style="left:${now.getDate() / dim(S.y, S.m) * 100}%"></b>` : ''}</div>
         <div class="bsub">${e0(x.dep)} / ${e0(x.bud)} · ce mois${tirTxt(x) + defiTxt(x) + serieTxt(x)}</div>${ryt}`}</button>`;
     });
