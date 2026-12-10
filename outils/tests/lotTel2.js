@@ -37,6 +37,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   await p.reload(); await p.waitForTimeout(2500);
   const c = await p.evaluate(async () => { await rafraichir(true); return { mode: S.mode, ligne: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), n: S.journal.length, q: S.queue.length }; });
   ok('C_reouverture', c.mode === 'tel' && c.ligne && c.ligne.row && c.n === n0 + 1 && c.q === 0, c);
+  // C2 (9.97) : essai arrêté (TEL_DISPO false) → bandeau en haut de l'accueil, qui ouvre « Où sont mes données »
+  const c2 = await p.evaluate(async () => { fermer(); S.tab = 'home'; rendre(); const el = document.querySelector('[data-act="go:donnees"].alert'); const t = el ? el.innerText : '';
+    if (el) el.click(); await new Promise(x => setTimeout(x, 200)); const r = { t, ouvert: S.form && S.form.mode === 'donnees', dispo: TEL_DISPO }; fermer(); return r; });
+  ok('C2_bandeau', c2.dispo || (/n'est plus relié à ton fichier/.test(c2.t) && /REVENIR À MON FICHIER/.test(c2.t) && c2.ouvert), c2);
+  if (SHOTS) { await p.evaluate(() => { S.tab = 'home'; rendre(); scrollTo(0, 0); }); await p.screenshot({ path: path.join(SHOTS, 'tel-bandeau.png') }); }
   // D : modification puis suppression
   const d = await p.evaluate(async () => {
     const e = S.journal.find(x => /Boulangerie test/.test(x.lib || '')); ouvrirSaisie(e); S.form.lib = 'Boulangerie modifiée'; S._saveT = 0; enregistrer();
