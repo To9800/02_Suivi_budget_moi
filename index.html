@@ -5556,12 +5556,14 @@ function statsAnnee(y) {
   const rev = r.reduce((s, x) => s + x.rev, 0), dep = r.reduce((s, x) => s + x.dep, 0), nd = rev - dep;
   const proj = l.reduce((s, x) => s + x.nd, 0);
   let h = '';
-  if (!r.length) h += `<div class="note" style="margin-top:12px">${y} n'a pas encore commencé : tout ce qui suit est prévu.</div>`;
+  const cy = now.getFullYear(), enC = y === cy; // (9.93) le mois en cours n'est pas compté comme terminé
+  if (!r.length) h += `<div class="note" style="margin-top:12px">${y > cy ? `${y} n'a pas encore commencé : tout ce qui suit est prévu.` : `Aucun mois terminé en ${y} : ${MOIS[now.getMonth()]} est en cours (en pâle ci-dessous).`}</div>`;
   h += `<div class="ticket" style="margin-top:12px">
     <div class="tl"><span>REVENUS${r.length < 12 ? ' (' + r.length + ' MOIS)' : ''}</span><span>${e2(rev)}</span></div>
     <div class="tl"><span>DÉPENSES</span><span>${neg2(dep)}</span></div>
     <hr class="dash"><div class="tl tot"><span>NON DÉPENSÉ</span><span class="${nd < 0 ? 'c-bad' : 'c-ok'}">${nd >= 0 ? '+' : ''}${e2(nd)}</span></div>
     <div class="tl"><span>PART DES REVENUS NON DÉPENSÉE</span><span>${rev ? Math.round(nd / rev * 100) + ' %' : '—'}</span></div>
+    ${enC ? (() => { const v = nonDepense(y); return v == null ? '' : `<div class="tl"><span>AVEC ${esc(MOIS[now.getMonth()].toUpperCase())} DÉJÀ NOTÉ</span><span>${v >= 0 ? '+' : ''}${e2(v)}</span></div>`; })() : ''}
     ${r.length < 12 ? `<div class="tl"><span>PRÉVU FIN ${y}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`;
   h += `<div class="sec"><span>MOIS PAR MOIS</span><span>TOUCHE UN MOIS</span></div>` + graphMois(l);
   h += `<div class="sec"><span>NON DÉPENSÉ CHAQUE MOIS</span></div>` + graphEpargne(l) + (() => { const B = bilanEpargne(y), det = B.retire > 0.5 ? ` (versé ${e0(B.verse)} · retiré ${e0(B.retire)})` : '';
