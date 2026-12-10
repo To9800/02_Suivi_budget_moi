@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.98';
+const VERSION = '9.99';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -822,7 +822,17 @@ const LS = {
   set(k, v) { try { localStorage.setItem('jauge.' + k, JSON.stringify(v)); return true; } catch (e) { stockagePlein(); return false; } },
   del(k) { try { localStorage.removeItem('jauge.' + k); } catch (e) {} }
 };
-const PREFIXE_LS = (k => 'jauge.' + k)(''); // même préfixe que LS (base de données du mode téléphone)
+const PREFIXE_LS = (k => 'jauge.' + k)('');
+// (9.99) Copie de secours des réglages de cet appareil, figée au 1er lancement de la 9.99 (avant que le jeu ne réécrive quoi que ce soit) :
+// c'est elle que « Récupérer mes réglages » compare au fichier. Effacée après RECUP_JUSQU.
+const RECUP_JUSQU = '2027-01-31', RECUP_CLES = ['jeu', 'tirelires', 'envies', 'objectifs', 'semaines', 'especes', 'voyages', 'escalier'];
+(function () {
+  const j = (d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'))(new Date());
+  if (j > RECUP_JUSQU) { LS.del('prefSecours'); return; }
+  if (LS.get('prefSecours', null)) return;
+  const p = {}; RECUP_CLES.forEach(k => { const v = LS.get('pref_' + k, undefined); if (v !== undefined && v !== null) p[k] = v; });
+  LS.set('prefSecours', { le: new Date().toISOString(), p, vu: 0 });
+})(); // même préfixe que LS (base de données du mode téléphone)
 function stockagePlein() {
   if (Date.now() - S_plein < 60000) return; S_plein = Date.now(); // au plus un message par minute
   setTimeout(() => { try { toastOK('Mémoire du téléphone pleine. Tes saisies partent bien au fichier, mais garde le réseau jusqu\'à l\'envoi et libère de la place.'); } catch (e) {} }, 300);
@@ -2051,6 +2061,76 @@ function statutOp(o) {
     + (s ? 'nouvel essai dans ' + s + ' s' : att ? "attend l'envoi précédent du même élément" : 'en attente');
 }
 // Dépenses refusées par le fichier (mois ou catégorie inconnus…) : gardées sur le téléphone jusqu'à ce que tu décides.
+// (9.99) Récupérer les réglages gardés sur cet appareil. Le 10/12, une vieille copie (ordi resté en mode téléphone depuis le 24/11)
+// a renvoyé ses réglages au fichier par-dessus des plus récents. Chaque appareil garde sa propre copie (LS pref_<clé> = la dernière
+// valeur qu'IL a enregistrée) : on montre les différences et la personne choisit, réglage par réglage. Le fichier ne garde aucun historique.
+const RECUP_NOMS = { jeu: '🔗 Ne cassent pas mes séries', tirelires: '🐷 Tirelires', envies: '🛍 Achats plaisir et « Ma part »', objectifs: '🎯 Objectifs', semaines: '📅 Semaines', especes: '💶 Espèces', voyages: '✈ Voyages', escalier: '🪜 Escalier' };
+const seriesDe = p => { p = p && typeof p === 'object' ? p : {}; return { exclus: Array.isArray(p.exclus) ? p.exclus : null, exH: Array.isArray(p.exH) ? p.exH : null, al: p.al && typeof p.al === 'object' ? p.al : null }; };
+function seriesInfo(p) { // liste en cours et date de la dernière liste enregistrée
+  const s = seriesDe(p), H = (s.exH || []).filter(x => Array.isArray(x) && typeof x[0] === 'string' && Array.isArray(x[1])).slice().sort((a, b) => a[0].localeCompare(b[0]));
+  const der = H.length ? H[H.length - 1] : null;
+  return { liste: s.exclus || (der ? der[1] : []), date: der ? der[0] : '' };
+}
+const recupIci = k => ((LS.get('prefSecours', null) || {}).p || {})[k];
+function recupDiffs() {
+  const sec = LS.get('prefSecours', null);
+  if (!sec || !sec.p || !prefsServeur() || S.mode === 'tel' || auj() > RECUP_JUSQU) return [];
+  const D = Object.keys(sec.p).filter(k => {
+    if (!(k in S.data.prefs)) return false; const ici = sec.p[k];
+    if (k === 'jeu') return JSON.stringify(seriesDe(ici)) !== JSON.stringify(seriesDe(S.data.prefs.jeu));
+    return JSON.stringify(ici) !== JSON.stringify(S.data.prefs[k]);
+  });
+  // 1re comparaison avec des données fraîches du fichier : on ne garde que les réglages différents (un réglage changé plus tard
+  // sur un autre appareil ne doit pas apparaître ici)
+  if (!sec.vu && S.actualise) { const p = {}; D.forEach(k => p[k] = sec.p[k]); LS.set('prefSecours', { le: sec.le, p, vu: 1 }); }
+  return D;
+}
+function recupOublier(k) { const sec = LS.get('prefSecours', null); if (sec && sec.p) { delete sec.p[k]; LS.set('prefSecours', sec); } }
+const dCourte = iso => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) : 'toujours';
+function recupResume(k, v, autre) {
+  const noms = L => L.map(esc).join(', ');
+  if (k === 'jeu') {
+    const a = seriesInfo(v), b = seriesInfo(autre), plus = a.liste.filter(n => !b.liste.includes(n)), moins = b.liste.filter(n => !a.liste.includes(n));
+    return `${a.liste.length} catégorie${a.liste.length > 1 ? 's' : ''} · liste du ${dCourte(a.date)}${plus.length ? `<br>en plus : <b>${noms(plus)}</b>` : ''}${moins.length ? `<br>en moins : ${noms(moins)}` : ''}`;
+  }
+  if (k === 'tirelires') {
+    const vis = x => (Array.isArray(x) ? x : []).filter(t => t && t.n && !t.x).map(t => t.n), a = vis(v), b = vis(autre), plus = a.filter(n => !b.includes(n));
+    return `${a.length} tirelire${a.length > 1 ? 's' : ''}${a.length ? ' : ' + noms(a) : ''}${plus.length ? `<br>en plus : <b>${noms(plus)}</b>` : ''}`;
+  }
+  if (k === 'envies') {
+    const o = v && typeof v === 'object' ? v : {}, att = (Array.isArray(o.l) ? o.l : []).filter(x => x && x.s === 'att').length, ab = o.ab && typeof o.ab === 'object' ? Object.keys(o.ab).length : 0;
+    return `${att} envie${att > 1 ? 's' : ''} en attente · ${ab} part${ab > 1 ? 's' : ''} d'abonnement`;
+  }
+  const n = Array.isArray(v) ? v.length : v && typeof v === 'object' ? Object.keys(v).length : 0;
+  return n + ' élément' + (n > 1 ? 's' : '');
+}
+function rendreRecup() {
+  const D = recupDiffs();
+  const carte = k => {
+    const ici = recupIci(k), fic = S.data.prefs[k];
+    const vieux = k === 'jeu' && seriesInfo(ici).date < seriesInfo(fic).date;
+    return `<div class="ticket" style="margin-top:12px"><div class="tl"><b>${RECUP_NOMS[k] || k}</b></div>
+      <div class="tl"><span style="white-space:normal"><span class="mono muted" style="font-size:11px">SUR CET APPAREIL</span><br>${recupResume(k, ici, fic)}</span></div>
+      <div class="tl"><span style="white-space:normal"><span class="mono muted" style="font-size:11px">DANS TON FICHIER (EN CE MOMENT)</span><br>${recupResume(k, fic, ici)}</span></div>
+      ${vieux ? `<div class="note" style="display:block">⚠ La liste de cet appareil est plus ancienne que celle du fichier : garde plutôt celle du fichier.</div>` : ''}
+      <div style="display:flex;gap:8px;margin:6px 0 4px"><button class="opt" data-act="recup-prendre" data-k="${k}">REPRENDRE CELLE DE CET APPAREIL</button><button class="opt" data-act="recup-garder" data-k="${k}">GARDER CELLE DU FICHIER</button></div></div>`;
+  };
+  $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES', 'reglages') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">🛟 RÉCUPÉRER MES RÉGLAGES</div>
+    <div class="note" style="display:block;margin-top:8px">Cet appareil garde une copie de tes réglages. Ils sont différents de ceux de ton fichier : un autre appareil a pu les remplacer par une version plus ancienne. Pour chaque réglage, choisis la bonne version. <b>À faire sur l'appareil où tu as fait tes derniers changements</b> (en général ton téléphone).</div>`
+    + (D.length ? D.map(carte).join('') : `<div class="note" style="display:block;margin-top:12px">✓ Tout est pareil : rien à récupérer sur cet appareil.</div>`);
+}
+function recupChoisir(k, prendre) {
+  const ici = recupIci(k), fic = S.data.prefs[k];
+  if (prendre && ici !== undefined) {
+    if (k === 'jeu') { // seulement la liste des séries (historique daté) et les renommages : le reste du jeu reste celui du fichier
+      const src = seriesDe(ici), base = Object.assign({}, fic || {});
+      ['exclus', 'exH', 'al'].forEach(c => { if (src[c]) base[c] = src[c]; else delete base[c]; });
+      setPref('jeu', base); S._jeu = null; S._jours = null;
+    } else setPref(k, ici);
+  }
+  recupOublier(k); memo = new Map(); rendreRecup(); rendre(true);
+  toast(prendre ? 'Réglage repris : il est renvoyé à ton fichier.' : 'Version du fichier gardée.');
+}
 function rejetsHtml() {
   const rj = LS.get('rejets', []); if (!rj.length) return '';
   return `<div class="note" style="display:block;margin-top:12px"><b>Refusées par le fichier</b> : corrige la cause (souvent une catégorie ou un mois absent du fichier), puis renvoie.</div>
@@ -2399,7 +2479,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -3239,6 +3319,7 @@ function rendreReglages() {
     ${tg('discret', LS.get('discret', false), 'Mode discret', 'floute les montants quand tu montres ton téléphone')}
     </div>` : ''}
     <div class="grp" style="margin-top:18px">MON FICHIER ET AIDE</div>
+    ${recupDiffs().length ? op('go:recup', '🛟 Récupérer mes réglages', recupDiffs().length + ' réglage' + (recupDiffs().length > 1 ? 's' : '') + ' différent' + (recupDiffs().length > 1 ? 's' : '') + ' de ton fichier', '›') : ''}
     ${op('go:aide', "📖 Mode d'emploi", 'chaque écran, la saisie, les envois, les défis', 'lire ›')}
     <button class="opt" data-act="${nq || nr ? 'file' : 'refresh'}"><span>${nq ? 'Envois en attente' : nr ? 'Envois refusés à revoir' : S.mode === 'tel' ? 'Actualiser' : 'Actualiser depuis le fichier'}</span><span class="${nq ? 'c-bad' : 'muted'} mono" style="font-size:12px">${nq ? nq + ' en attente · voir ›' : nr ? 'voir ›' : 'à jour'}</span></button>
     ${S.data.url && S.mode !== 'tel' ? `<a class="opt" href="${esc(S.data.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier Google Sheets</span><span class="muted">↗</span></a>` : ''}
@@ -6449,6 +6530,8 @@ document.addEventListener('click', ev => {
       S.queue.splice(i, 1); const e = trouver(o.id); if (e && !S.queue.some(q => q.id === e.id)) e.pending = false; sauver(); S.form.arm = false; rendreFile(); rendre(true); toast('Envoi abandonné : à ressaisir si besoin'); pomper(); } break;
     case 'logout': if (!S.form.armOut) { S.form.armOut = true; rendreReglages(); } else { fermer(); oublierCompte(); rendre(); verrouiller(); } break;
     case 'go:lien': S.form = { mode: 'lien', url: S.api }; rendreForm(); break;
+    case 'go:recup': S.form = { mode: 'recup' }; rendreForm(); $('#sheet').scrollTop = 0; break;
+    case 'recup-prendre': case 'recup-garder': recupChoisir(el.dataset.k, a === 'recup-prendre'); break;
     case 'go:donnees': if (toastGarde) { toastGarde = null; $('#toast').classList.remove('on'); } S.form = { mode: 'donnees' }; rendreForm(); break;
     case 'donnees-tel': passerTelephone(); break;
     case 'drive-connecter': case 'drive-sauver': sauverDrive(a === 'drive-connecter'); break;
