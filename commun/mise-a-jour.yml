@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Récupérer la dernière version de Théo
-        run: git clone --depth 1 https://github.com/theoperion/02_Suivi_budget_moi.git "$RUNNER_TEMP/modele"
+        run: git clone --depth 1 https://github.com/To9800/02_Suivi_budget_moi.git "$RUNNER_TEMP/modele"
       - name: Fabriquer l'appli avec les réglages de ce dépôt
         run: python3 "$RUNNER_TEMP/modele/commun/generer.py" --une reglages.json .
       - name: Mettre en ligne s'il y a du nouveau
