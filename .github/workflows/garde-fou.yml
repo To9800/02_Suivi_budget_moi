@@ -1,0 +1,9 @@
+# Garde-fou : refuse l'ancien nom du compte GitHub (theoperion → To9800, 11/12/2026). Voir outils/garde-fou.sh.
+name: Garde-fou ancien nom
+on: [push, pull_request]
+jobs:
+  garde-fou:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash outils/garde-fou.sh
