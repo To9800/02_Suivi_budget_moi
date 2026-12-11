@@ -139,7 +139,7 @@ const ok = (k, v, info) => { OK[k] = !!v; if (!v) R[k] = info; };
   ok('B_moisProlonges', res.moisCourt.premier === 'Janvier 2026' && res.moisCourt.dernier === 'Décembre ' + fin && res.ajoutFutur.ok && res.soldeAnSuivant.ok, { m: res.moisCourt, a: res.ajoutFutur, s: res.soldeAnSuivant });
   { const v = n => new RegExp("Déjà dans l'Échéancier \\?  —  Journal, ligne " + n).test(res.anom2 || '');
     ok('B2_dejaEcheancier', v(5) && !v(6) && v(7) && v(8), res.anom2); }
-  ok('B_anomalies', /3 ANOMALIE/.test(res.anom) && /Déjà dans l'Échéancier \?  —  Journal, ligne 5/.test(res.anom) && /Doublon possible  —  Journal, ligne 6/.test(res.anom) && /Doublon possible  —  Journal, ligne 7/.test(res.anom) && !/ligne 8/.test(res.anom), res.anom);
+  ok('B_anomalies', /1 ANOMALIE/.test(res.anom) && /Déjà dans l'Échéancier \?  —  Journal, ligne 5/.test(res.anom) && !/Doublon possible/.test(res.anom) && !/ligne 8/.test(res.anom), res.anom); // (9.104) plus d'alerte doublon
   // C : rechargement
   ok('C_recharge', JSON.stringify(sans(res.d4)) === JSON.stringify(sans(d3)) && res.rev2 === res.rev && res.rev > 1, { rev: [res.rev, res.rev2] });
   // D : panne

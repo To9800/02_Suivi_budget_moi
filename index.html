@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.103';
+const VERSION = '9.104';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1778,7 +1778,8 @@ function anomaliesVisibles() {
   // Une ligne dont le libellé finit par ✓ a été validée « c'est voulu » : on ne la signale plus, même si le fichier n'a pas encore suivi.
   const ligneDe = i => { const m = /Journal, ligne (\d+)/.exec(i); return m ? S.journal.find(x => x.row === +m[1] && !x.deleted) : null; };
   const valide = i => { const e = ligneDe(i); return !!e && /^(Doublon possible|Déjà dans l|Montant inhabituel)/.test(i) && /✓\s*$/.test(e.lib || ''); };
-  return items.filter(i => !masq.includes(i) && !okLoc.includes(i) && !valide(i));
+  // (9.104, Théo 11/12) « Doublon possible » n'est plus affiché, même si le fichier (pas encore mis à jour, ex. Clément) l'envoie encore.
+  return items.filter(i => !masq.includes(i) && !okLoc.includes(i) && !valide(i) && !/^Doublon possible/.test(i));
 }
 function blocAnomalies() {
   const t = S.data.anomalies || ''; const lines = t.split('\n').map(s => s.trim()).filter(Boolean);

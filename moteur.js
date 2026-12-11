@@ -146,10 +146,8 @@
     const lignes = Object.keys(jou.v).map(Number).filter(r => r >= 5).sort((a, b) => a - b).map(r => ({ r, L: jou.v[r] })).filter(x => x.L[0] !== '' && x.L[0] != null);
     const E = Object.keys(ech.v).map(Number).filter(r => r >= 5).sort((a, b) => a - b).map(r => ({ r, L: (ech.v[r] || []).concat(Array(10).fill('')).slice(0, 10) })).filter(x => x.L[0] !== '' || x.L[2] !== '');
     const res = [];
-    // Doublon possible (mois en cours et précédent)
-    const sel = lignes.filter(x => x.L[0] === mcur || x.L[0] === mprev), cle = x => x.L[0] + '|' + x.L[1] + '|' + x.L[2] + '|' + x.L[3], nb = {};
-    sel.forEach(x => { nb[cle(x)] = (nb[cle(x)] || 0) + 1; });
-    sel.filter(x => nb[cle(x)] > 1).forEach(x => res.push(['Doublon possible', 'Journal, ligne ' + x.r]));
+    // (9.104, Théo 11/12) Plus d'alerte « Doublon possible » : deux achats identiques le même mois sont normaux (laverie, café…),
+    // retirée aussi de la formule Journal!A3 des fichiers. L'anti-doublon des envois (identifiant uid) reste.
     // Déjà dans l'Échéancier ? (colonne L : même catégorie, même mois de l'année, montant identique, ou à 10 % près avec le même 1er mot du libellé ; libellé finissant par ✓ ignoré)
     lignes.forEach(x => {
       const p = String(x.L[0]).split(' '), mo = MOIS.indexOf(p[0]) + 1, an = +p[1];
