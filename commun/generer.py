@@ -58,7 +58,8 @@ TRACES = [(r"""['"]jauge\.""", "préfixe de stockage de Théo (jauge.)"),
           (r'38\.67', "heures par semaine de Théo (38.67)"),
           (re.escape('AKfycbzdbw1TzpRU16ftWHzSf04CE_Y6lfvfH08uuHF1na_uz97gCLdYr5fylt8F_QvUQBwRzQ'), "id de déploiement du script de Théo"),
           (r"'jauge-v'", "préfixe de cache de Théo (jauge-v)"),
-          (re.escape('1yoZbbWBADnowe6eiwLnk_D5wMIkyAEFNrRtombhPq8qKs5PKRv1CQaGl'), "scriptId du script de Théo")]
+          (re.escape('1yoZbbWBADnowe6eiwLnk_D5wMIkyAEFNrRtombhPq8qKs5PKRv1CQaGl'), "scriptId du script de Théo"),
+          (r'(?i)theoperion', "ancien nom du compte GitHub (theoperion, renommé To9800 le 11/12/2026 : l'ancienne adresse ne marche plus)")]
 
 def controler(cle, fichiers):
     for nom, txt in fichiers.items():

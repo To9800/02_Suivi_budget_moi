@@ -11,3 +11,4 @@ ls "$T"/*.js | grep -v -e '/base.js$' -e '/releve.js$' | xargs -P 4 -I{} bash -c
   echo "$n · sortie $code · ${v:-—} · ${e:-—}"' "$APP" "$OUT" | sort
 bash "$T/generer.sh" "$APP/.." > "$OUT/generer.txt" 2>&1; echo "generer · $(tail -1 "$OUT/generer.txt")"
 node "$T/releve.js" "$APP/index.html" "$OUT/releve.txt" > /dev/null 2>&1 && echo "releve · écrit"
+bash "$T/../garde-fou.sh" > "$OUT/garde-fou.txt" 2>&1; echo "garde-fou · $(head -1 "$OUT/garde-fou.txt")"

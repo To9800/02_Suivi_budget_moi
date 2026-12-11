@@ -15,11 +15,11 @@ python3 "$G" "$T" > /dev/null && ok "mode habituel sans erreur" || ko "mode habi
 mkdir "$T/a" && python3 "$G" --une "$J" "$T/a" > /dev/null && { for f in $FICH; do [ -s "$T/a/$f" ] || ko "--une : $f manquant"; done
   grep -q "'jauge-commun.' + k" "$T/a/index.html" && grep -q "const API_DEFAUT = '';" "$T/a/index.html" && grep -q "const LIVRETS_LIES = false;" "$T/a/index.html" && grep -q "const REEL_DEFAUT = false;" "$T/a/index.html" && ok "--une : appli commune fabriquée (préfixe, sans lien, sans livrets)" || ko "--une : réglages de l'appli commune absents"; } || ko "--une en échec"
 # (c) réglages contenant une valeur de Théo → refus, rien d'écrit
-for cas in "lien_script|https://script.google.com/macros/s/AKfycbzdbw1TzpRU16ftWHzSf04CE_Y6lfvfH08uuHF1na_uz97gCLdYr5fylt8F_QvUQBwRzQ/exec" "prefixe_stockage|jauge." "prefixe_cache|jauge-v"; do
+for cas in "titre|Budget theo""perion.github.io" "lien_script|https://script.google.com/macros/s/AKfycbzdbw1TzpRU16ftWHzSf04CE_Y6lfvfH08uuHF1na_uz97gCLdYr5fylt8F_QvUQBwRzQ/exec" "prefixe_stockage|jauge." "prefixe_cache|jauge-v"; do
   k=${cas%%|*}; v=${cas#*|}; mkdir -p "$T/c" && rm -rf "$T/c"/*
   python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d[sys.argv[2]]=sys.argv[3]; json.dump(d,open(sys.argv[4],'w'))" "$J" "$k" "$v" "$T/r.json"
   python3 "$G" --une "$T/r.json" "$T/c" > /dev/null 2>&1; code=$?
-  [ $code -ne 0 ] && [ -z "$(ls -A "$T/c")" ] && ok "refus si $k = valeur de Théo (rien d'écrit)" || ko "$k = valeur de Théo accepté (code $code)"
+  [ $code -ne 0 ] && [ -z "$(ls -A "$T/c")" ] && ok "refus si $k = valeur de Théo ou ancien nom (rien d'écrit)" || ko "$k = valeur de Théo accepté (code $code)"
 done
 # (d) réglage manquant → refus propre, rien d'écrit
 python3 -c "import json,sys; d=json.load(open(sys.argv[1])); d.pop('titre'); json.dump(d,open(sys.argv[2],'w'))" "$J" "$T/r2.json"
