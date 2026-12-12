@@ -129,6 +129,9 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     return r;
   });
   ok('I_revueStats', !ii.alerte.length && ii.decPale && ii.motND && ii.moisTermines && ii.memeDate && ii.fix && ii.fixOuvert && ii.fiche && ii.defi === 'Prochain : du 1er au 5 janvier', ii);
+  // J (9.107) budget annuel : mini-jauge du mois = dépensé ce mois / (annuel ÷ 12), orange au-dessus, jamais rouge
+  const jj = await p.evaluate(() => ({ a: jaugeMois({ annuel: 960, mois: 30 }), b: jaugeMois({ annuel: 960, mois: 100 }), c: jaugeMois({ annuel: 0, mois: 5 }) }));
+  ok('J_jaugeMoisAnnuel', /width:37\.5%/.test(jj.a) && !/haut/.test(jj.a) && /width:100%/.test(jj.b) && /mjg haut/.test(jj.b) && jj.c === '', jj);
   console.log(JSON.stringify(R, null, 1));
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK    · ' : 'ÉCHEC · ') + k));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC');
