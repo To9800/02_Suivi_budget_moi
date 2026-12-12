@@ -2234,7 +2234,7 @@ function vueAccueil() {
     const nb = tous.filter(x => x.etat === 'bad').length;
     const rb = b.budVar - b.vr;
     h += `<div class="sec"><span>MES BUDGETS ${qi('budgets')}</span><span>${nb ? nb + ' DÉPASSÉ' + (nb > 1 ? 'S' : '') : ''}</span></div>
-      <div class="note" style="margin:-2px 0 4px;font-size:13px"><span>Dépenses courantes ${e0(b.vr)} / ${e0(b.budVar)}${budPayesTir(S.y, S.m) > 0.5 ? ' (dont ' + e0(budPayesTir(S.y, S.m)) + ' tirelires)' : ''} · <b style="font-weight:500" class="${rb < 0 ? 'c-bad' : 'c-ok'}">${rb < 0 ? 'dépassés de ' + e0(-rb) : e0(rb) + ' restants'}</b></span></div>` + blocEfforts(tous);
+      <div class="note" style="margin:-2px 0 4px;font-size:13px"><span>Dépenses courantes ${e0(b.vr)} / ${e0(b.budVar)}${budPayesTir(S.y, S.m) > 0.5 ? ' (dont ' + e0(budPayesTir(S.y, S.m)) + ' par tes tirelires)' : ''} · <b style="font-weight:500" class="${rb < 0 ? 'c-bad' : 'c-ok'}">${rb < 0 ? 'dépassés de ' + e0(-rb) : e0(rb) + ' restants'}</b></span></div>` + blocEfforts(tous);
     bl.forEach(x => {
       const w = Math.min(100, x.ratio * 100), col = x.etat === 'bad' ? 'var(--bad)' : x.etat === 'warn' ? 'var(--warn)' : x.etat === 'ok' ? 'var(--ok)' : 'var(--ink3)';
       const ry = rythmeBudget(x, S.y, S.m), ryt = ry == null || Math.abs(ry) < 1 ? '' : `<div class="ryt ${ry > 0 ? 'haut' : 'bas'}">${ry > 0 ? '▲ ' + e0(ry) + ' au-dessus du rythme' : '▼ ' + e0(-ry) + ' sous le rythme'} à ce jour</div>`;

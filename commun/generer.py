@@ -35,7 +35,7 @@ def fabriquer(p):
     html = remplacer(html, "'jauge.' + k", f"'{p['prefixe_stockage']}' + k", n=4)
     html = remplacer(html, 'const REEL_DEFAUT = true;', f'const REEL_DEFAUT = {"true" if p.get("montant_reel", False) else "false"};')   # (9.63) montant réel : désactivé par défaut hors Théo
     html = remplacer(html, "const RAPPELS_DEFAUT = ['Remboursements Spliit'];", 'const RAPPELS_DEFAUT = [];')   # (9.64) rappels par défaut : Théo seulement
-    html = remplacer(html, 'const SAL_AVANCE = true;', f'const SAL_AVANCE = {"true" if p.get("sal_avance", False) else "false"};')   # (9.100) revenu reçu en avance : Théo seulement
+    html = remplacer(html, 'const SAL_AVANCE = true;', f'const SAL_AVANCE = {"true" if p.get("sal_avance", False) else "false"};')   # (9.100) revenu reçu en avance ; (9.106) valeur par défaut de l'interrupteur Réglages › Reçu en avance (appli commune : coupé)
     html = remplacer(html, 'const RECUP_PREFS = true;', f'const RECUP_PREFS = {"true" if p.get("recup_prefs", False) else "false"};')   # (9.99) écran Récupérer mes réglages : Théo seulement
     html = remplacer(html, 'const LIVRETS_LIES = true;', f'const LIVRETS_LIES = {"true" if p.get("livrets_lies", False) else "false"};')   # lien livrets → Portefeuille : Théo seulement
     html = remplacer(html, r'const HEURES_SEMAINE_DEFAUT = [0-9.]+;', f'const HEURES_SEMAINE_DEFAUT = {p.get("heures_semaine", 35)};', regex=True)
