@@ -61,6 +61,14 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
     ouvrirEch(x, true); S.form.lib = 'Salaire Société'; enregistrerEch(); ouvrirEch(x, true); enregistrerEch(); const ren = [ecs(), prefEnvies().sa.map(a => a.l)];
     ouvrirEch(x, true); enregistrerEch(true); const stop = ecs(); [S.data.echeancier, S.journal, S.data.prefs.envies, S.queue] = JSON.parse(sv); memo = new Map(); return { ren, stop }; });
   ok('O_renommerPuisArreter', O.ren[0].length === 1 && O.ren[0][0][0] === 'Écart Salaire Société janv.' && Math.abs(O.ren[0][0][1] + 57.6) < 0.001 && O.ren[1][0] === 'Salaire Société' && O.stop.length === 0, O);
+  // R (9.106, code-donnees) : interrupteur coupé après une avance → renommer puis changer le montant pour de bon : l'écart lié suit toujours
+  const Rr = await p.evaluate(() => { const sv = JSON.stringify([S.data.echeancier, S.journal, S.data.prefs.envies, S.queue]); const ecs = () => S.journal.filter(z => !z.deleted && z.y === 2027 && z.m === 1 && /^Écart Salaire/.test(z.lib)).map(z => [z.lib, z.montant]);
+    let x = S.data.echeancier.find(z => z.lib === 'Salaire Boulot'); ouvrirEch(x, true); S.form.savOpen = true; S.form.savJ = S.form.savJ || 14; S.form.savV = '1742,4'; okAvance();
+    LS.set('avanceOn', false); S.queue = [];
+    ouvrirEch(x, true); S.form.lib = 'Salaire X'; enregistrerEch(); memo = new Map(); const ren = ecs(), sa1 = prefEnvies().sa.map(a => a.l), q = S.queue.map(o => o.op);
+    x = S.data.echeancier.find(z => z.lib === 'Salaire X'); ouvrirEch(x, true); S.form.nouv = '1742,4'; S.form.ny = 2027; S.form.nm = 1; nouveauMontant(); memo = new Map();
+    const apres = ecs(), e = prefEnvies().sa.map(a => !!a.e); LS.del('avanceOn'); [S.data.echeancier, S.journal, S.data.prefs.envies, S.queue] = JSON.parse(sv); memo = new Map(); return { ren, sa1, q, apres, e }; }).catch(e => ({ err: String(e) }));
+  ok('R_coupeRenommerMontant', !Rr.err && Rr.ren.length === 1 && Rr.ren[0][0] === 'Écart Salaire X janv.' && Rr.sa1[0] === 'Salaire X' && Rr.q.includes('update') && Rr.apres.length === 0 && Rr.e.every(v => !v), Rr);
   // P (code-donnees) : après relecture du fichier, l'écart a un nouvel id (« r<ligne> ») : il est retrouvé par son libellé
   const P = await p.evaluate(() => { const sv = JSON.stringify([S.data.echeancier, S.journal, S.data.prefs.envies, S.queue]); const ecs = () => S.journal.filter(z => !z.deleted && z.y === 2027 && z.m === 1 && /^Écart Salaire/.test(z.lib)).map(z => z.montant);
     const relu = () => { S.journal = S.journal.filter(z => !z.deleted); const le = S.journal.find(z => /^Écart Salaire/.test(z.lib) && z.y === 2027); if (le) { le.id = 'r900'; le.row = 900; le.srv = pick(le); le.pending = false; } S.queue = []; memo = new Map(); };
