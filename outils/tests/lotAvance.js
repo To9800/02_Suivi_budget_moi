@@ -95,6 +95,16 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
   const kv = await kk.p.evaluate(() => recupDiffs()); errs.push(...kk.errs); await kk.ctx.close();
   ok('K_recupGardeAvance', !kv.includes('envies'), kv);
   ok('G_pasEncore', gv === 0, gv); ok('H_moisVenu', hv[0] === 0, hv);
+  // Q (9.106) interrupteur « Reçu en avance » : coupé → pas de bloc, avance ignorée, « Compter pour » seulement les 10 derniers jours ; rallumé → tout revient
+  const q = await B.page(b, '2026-12-15T10:00:00', J, { envies: { l: [], sa: [{ m: '2027-01', l: 'Salaire Boulot', c: 'Salaire', d: '2026-12-14', v: 1800 }] } }, { avanceOn: false }, ech);
+  const Q = await q.p.evaluate(() => {
+    const x = S.data.echeancier.find(e => e.lib === 'Salaire Boulot'), chip = () => blocMoisSuivant({ mode: 'add', type: 'Épargne', y: 2026, m: 12 }) !== '';
+    const off = { on: avanceOn(), bloc: blocAvance(x), tot: avanceTotal(), chip: chip() };
+    ouvrirReglages(); const tgl = !!document.querySelector('[data-act="avanceon"]');
+    document.querySelector('[data-act="avanceon"]').click();
+    return { off, tgl, on: { on: avanceOn(), bloc: blocAvance(x) !== '', tot: avanceTotal(), chip: chip() } };
+  }).catch(e => ({ err: String(e) })); errs.push(...q.errs); await q.ctx.close();
+  ok('Q_interrupteur', Q.off && !Q.off.on && Q.off.bloc === '' && Q.off.tot === 0 && !Q.off.chip && Q.tgl && Q.on.on && Q.on.bloc && Math.abs(Q.on.tot - 1800) < 0.01 && Q.on.chip, Q);
   await b.close();
   Object.keys(OK).forEach(k => console.log((OK[k] ? 'OK  ' : 'KO  ') + k + (OK[k] ? '' : ' → ' + JSON.stringify(R[k]).slice(0, 900))));
   console.log('VERDICT: ' + (Object.values(OK).every(x => x) ? 'OK' : 'KO')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));
