@@ -65,7 +65,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   ok('E_options', op.memeLigne && op.ordre && /dashed/.test(op.dash) && !op.retrait && !op.optl && avec.lien && sol === 'solde' && ret.mode === 'add' && ret.montant === '15' && ret.esp === true && ret.poche >= 50, { op, avec, sol, ret });
   // F (9.91) : échelle des graphiques, part d'un abonnement, comparaison des années, phrase sous les budgets
   await p.evaluate(() => { fermer(); S.tab = 'home'; rendre(); });
-  const touche = await p.evaluate(() => /Touche un budget pour voir son détail/.test(document.body.innerText));
+  const touche = await p.evaluate(() => /Dépenses courantes [^/\n]+ \/ [^·\n]+ · /.test(document.body.innerText) && !/Touche un budget pour voir son détail/.test(document.body.innerText) && /Touche un budget pour voir ses lignes/.test(INFOS.budgets[1]));
   const ab = await p.evaluate(async () => {
     const e = S.data.echeancier[0]; enregistrerPartAbo('', 'Inconnu', 5); enregistrerPartAbo('', e.lib, 100);
     const lm = moisAnnee(S.y); const g1 = graphMois(lm), g2 = graphEpargne(lm);

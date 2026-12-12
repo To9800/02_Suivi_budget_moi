@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 
 <script>
 /* ================= CONFIG ================= */
-const VERSION = '9.104';
+const VERSION = '9.105';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2033,7 +2033,7 @@ function alerteVersion() {
 const INFOS = {
   restant: ["ARGENT RESTANT", "Revenus du mois − charges de l'Échéancier (même pas encore prélevées) − dépenses − épargne. C'est ce qu'il te reste pour finir le mois. Touche le chiffre pour voir ce qu'il y a <b>sur tes comptes</b>."],
   fin: ["BILAN DU MOIS PRÉVU", "Ce que le mois te laissera si tu suis tes budgets : ton argent restant − tes achats prévus + tes revenus prévus − ce que tes budgets prévoient pour <b>les jours qui restent</b> (tes prélèvements sont déjà retirés de l'argent restant). <b>Ce n'est pas ton compte</b> (lui, c'est la carte « Ton compte », qui ajoute ce que tu avais déjà) : négatif = tu dépenses plus que tu ne gagnes ce mois-ci. « Jusqu'à » : si tu ne dépenses plus rien d'ici la fin du mois."],
-  budgets: ["MES BUDGETS", "Une barre par budget : dépensé / prévu, tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>. <b>Rythme</b> : 100 €/mois, le 15 → environ 50 € prévus ; tu en as dépensé 70 → « ▲ 20 € au-dessus du rythme ». Budgets annuels (voyage…) : suivis sur l'année ; « ✓ moins vite que l'année » = tu as utilisé une plus petite part du budget que la part de l'année écoulée (ex. 64 % utilisés le 10 décembre). Touche un budget pour voir ses lignes."],
+  budgets: ["MES BUDGETS", "Une barre par budget : dépensé / prévu, tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>. <b>Rythme</b> : 100 €/mois, le 15 → environ 50 € prévus ; tu en as dépensé 70 → « ▲ 20 € au-dessus du rythme ». Budgets annuels (voyage…) : suivis sur l'année ; « ✓ moins vite que l'année » = tu as utilisé une plus petite part du budget que la part de l'année écoulée (ex. 64 % utilisés le 10 décembre). Haut de la liste : « Dépenses courantes 282 € / 769 € · 488 € restants » = tes dépenses courantes du mois / la somme de tes budgets du mois. Touche un budget pour voir ses lignes."],
   moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "Tu mets de côté avec le salaire de fin de mois, qui compte pour le mois suivant ? Touche ce bouton : la ligne compte dans le <b>mois prochain</b> mais garde sa <b>vraie date</b>. Exemple : 200 € sur le LDDS le 28/11 → comptés en décembre, novembre ne bouge pas."],
   reel: ["MONTANT RÉEL", "Cette ligne est prévue dans l'Échéancier. Si ce mois-ci le montant est différent, tape le montant <b>vraiment reçu ou payé</b> : l'appli ajoute l'écart au Journal, ce mois-là seulement. Exemple : salaire prévu 1 800,00 €, reçu 1 837,88 € → écart <b>+37,88 €</b>. Un écart ne casse jamais un jour sans dépense."],
   livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement chaque mois (il apparaît au début du libellé, ex. « LDDS · Japon »). <b>Livret A, LDDS, LEP</b> : chaque mois, le jour du virement, il est recopié tout seul dans ton fichier <b>Portefeuille &amp; Épargne</b> (dans l'heure). <b>Autre placement</b> : rien n'est recopié."],
@@ -2233,7 +2233,7 @@ function vueAccueil() {
     const nb = tous.filter(x => x.etat === 'bad').length;
     const rb = b.budVar - b.vr;
     h += `<div class="sec"><span>MES BUDGETS ${qi('budgets')}</span><span>${nb ? nb + ' DÉPASSÉ' + (nb > 1 ? 'S' : '') : ''}</span></div>
-      <div class="note" style="margin:-2px 0 4px"><span>Dépenses courantes ${e0(b.vr)} sur ${e0(b.budVar)} de budgets ce mois${budPayesTir(S.y, S.m) > 0.5 ? ' (dont ' + e0(budPayesTir(S.y, S.m)) + ' payés par tes tirelires)' : ''} : <b style="font-weight:500" class="${rb < 0 ? 'c-bad' : 'c-ok'}">${rb < 0 ? 'dépassés de ' + e0(-rb) : e0(rb) + ' restants'}</b><br><span class="muted" style="font-size:12px">Touche un budget pour voir son détail.</span></span></div>` + blocEfforts(tous);
+      <div class="note" style="margin:-2px 0 4px;font-size:13px"><span>Dépenses courantes ${e0(b.vr)} / ${e0(b.budVar)}${budPayesTir(S.y, S.m) > 0.5 ? ' (dont ' + e0(budPayesTir(S.y, S.m)) + ' tirelires)' : ''} · <b style="font-weight:500" class="${rb < 0 ? 'c-bad' : 'c-ok'}">${rb < 0 ? 'dépassés de ' + e0(-rb) : e0(rb) + ' restants'}</b></span></div>` + blocEfforts(tous);
     bl.forEach(x => {
       const w = Math.min(100, x.ratio * 100), col = x.etat === 'bad' ? 'var(--bad)' : x.etat === 'warn' ? 'var(--warn)' : x.etat === 'ok' ? 'var(--ok)' : 'var(--ink3)';
       const ry = rythmeBudget(x, S.y, S.m), ryt = ry == null || Math.abs(ry) < 1 ? '' : `<div class="ryt ${ry > 0 ? 'haut' : 'bas'}">${ry > 0 ? '▲ ' + e0(ry) + ' au-dessus du rythme' : '▼ ' + e0(-ry) + ' sous le rythme'} à ce jour</div>`;
