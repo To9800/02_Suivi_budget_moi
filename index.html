@@ -6447,12 +6447,13 @@ function majHeures() {
 // --- B · petits achats : objets (estCatAchat) sous le seuil ---
 // (9.128, Théo) un « achat » = une chose physique qu'on achète (biens personnels, jeux, vêtements…) : ni ce qui ne casse pas les séries (courses, cantine…), ni les essentiels,
 // ni restos et cafés, ni cadeaux, ni sorties, cinéma, voyages et autres moments (pas un objet)
-const RE_NON_PHYS = /cadeau|sortie|cinema|voyage|vacance|escape|concert|spectacle|theatre|musee|festival|\bparcs?\b|bowling|soiree|abonn|streaming|\bsports?\b|coiff|beaute|\bsoins?\b|massage|transport|essence|carbur|parking|peage|\btrains?\b|avion|hotel|sante|pharma|medec|don\b|dons\b|frais|banque|cotis|amende|impot/;
+const RE_CADEAU = /cadeau/; // sur un texte passé par sansAcc
+const RE_NON_PHYS = /cadeau|^divers$|\bparis?\b|pari sportif|jeux? d.argent|\bloto\b|poker|casino|\bbet|sortie|cinema|voyage|vacance|escape|concert|spectacle|theatre|musee|festival|\bparcs?\b|bowling|soiree|abonn|streaming|\bsports?\b|coiff|beaute|\bsoins?\b|massage|transport|essence|carbur|parking|peage|\btrains?\b|avion|hotel|sante|pharma|medec|don\b|dons\b|frais|banque|cotis|amende|impot/;
 function estCatAchat(n) { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return !!c && VAR.includes(c.groupe) && !X.includes(n) && !!E && !E.has(n) && !RE_RESTO.test(n) && !RE_NON_PHYS.test(sansAcc(n).toLowerCase()) && !RE_COURSES.test(n); }
 const rangAchat = n => /bien|perso/i.test(sansAcc(n)) ? 0 : 1; // (Théo) Biens personnels en premier
 function estPetitAchat(e, seuil) {
   const c = catMap()[e.cat];
-  return !e.deleted && !!c && c.type === 'Dépense' && estCatAchat(e.cat) && !estAv(e.cat) && !estEcart(e.lib || '') && e.montant > 0 && e.montant < seuil;
+  return !e.deleted && !!c && c.type === 'Dépense' && estCatAchat(e.cat) && !RE_CADEAU.test(sansAcc(e.lib || '')) && !estAv(e.cat) && !estEcart(e.lib || '') && e.montant > 0 && e.montant < seuil;
 }
 // jusquAuJour : seules les lignes datées jusqu'à ce jour comptent (une ligne sans date ne compte que pour le mois entier)
 function petitsAchats(y, m, jusquAuJour) {
@@ -6468,11 +6469,12 @@ function comparePetits() {
 }
 // --- E · enveloppe plaisir de la semaine : (budgets Loisirs + Divers) × 12 / 52, dépenses de ces groupes depuis lundi ---
 function enveloppePlaisir() {
-  const r = reglAchats(), C = cats().filter(c => ENV_GRPS.includes(c.groupe) && c.type === 'Dépense' && !estAv(c.nom)), noms = C.map(c => c.nom);
+  // (9.129, Théo) les cadeaux ne sont pas des plaisirs pour soi : ni leur catégorie, ni une ligne « cadeau… » (budget de l'enveloppe et dépenses de la semaine)
+  const r = reglAchats(), C = cats().filter(c => ENV_GRPS.includes(c.groupe) && c.type === 'Dépense' && !estAv(c.nom) && !RE_CADEAU.test(sansAcc(c.nom))), noms = C.map(c => c.nom);
   const auto = r2(C.reduce((t, c) => t + (c.budget > 0 ? c.budget : 0), 0) * 12 / 52), env = r.env != null ? r.env : auto;
   const a = isoJ(lundi(now)), b = auj();
   const GL = gainsLies(); // (9.110) gains liés : la semaine compte le net (mises − gains)
-  const lignes = S.journal.filter(e => !e.deleted && e.date && e.date >= a && e.date <= b && (noms.includes(e.cat) || noms.includes(GL[e.cat])));
+  const lignes = S.journal.filter(e => !e.deleted && e.date && e.date >= a && e.date <= b && (noms.includes(e.cat) || noms.includes(GL[e.cat])) && !RE_CADEAU.test(sansAcc(e.lib || '')));
   const dep = r2(lignes.reduce((t, e) => t + (GL[e.cat] ? -e.montant : e.montant), 0));
   return { env, auto, dep, reste: r2(env - dep), lundi: a, lignes, GL };
 }

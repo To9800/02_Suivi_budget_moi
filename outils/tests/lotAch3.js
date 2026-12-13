@@ -48,9 +48,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   ok('F_sansEnveloppe', f === 'ENVIES,PETITS ACHATS', f);
   // H (9.128, Théo) petits achats et envies : seulement des objets (ni courses, restos, sorties, voyages, cadeaux, cinéma)
   const hh = await p.evaluate(() => { const c = catMap(), add = (nom, groupe) => { c[nom] = { nom, groupe, type: 'Dépense' }; };
-    add('Biens personnels', 'Divers'); add('Voyages', 'Loisirs'); add('Sorties & cinéma', 'Loisirs'); add('Jeux vidéo', 'Loisirs'); add('Cadeaux', 'Divers'); add('Restaurants & cafés', 'Vie courante');
-    return ['Bricoles', 'Biens personnels', 'Jeux vidéo', 'Sorties', 'Sorties & cinéma', 'Voyages', 'Cadeaux', 'Courses', 'Restaurants & cafés'].filter(estCatAchat).join(); });
+    add('Biens personnels', 'Divers'); add('Voyages', 'Loisirs'); add('Sorties & cinéma', 'Loisirs'); add('Jeux vidéo', 'Loisirs'); add('Cadeaux', 'Divers'); add('Restaurants & cafés', 'Vie courante'); add('Paris sportifs', 'Loisirs'); add('Divers', 'Divers');
+    return ['Bricoles', 'Biens personnels', 'Jeux vidéo', 'Sorties', 'Sorties & cinéma', 'Voyages', 'Cadeaux', 'Courses', 'Restaurants & cafés', 'Paris sportifs', 'Divers'].filter(estCatAchat).join(); });
   ok('H_physique', hh === 'Bricoles,Biens personnels,Jeux vidéo', hh);
+  // I (9.129, Théo) une ligne « Cadeau… » ne compte pas dans la semaine plaisir, même rangée dans une catégorie plaisir
+  const ii = await p.evaluate(() => { const av = enveloppePlaisir().dep; S.journal.push({ id: 'cx', y: 2026, m: 12, date: '2026-12-11', cat: 'Sorties', lib: 'Cadeaux Noël Léo', montant: 15.5 }); memo = new Map(); const ap = enveloppePlaisir().dep; S.journal.pop(); memo = new Map(); return { av, ap }; });
+  ok('I_cadeauSemaine', ii.av === 16 && ii.ap === 16, ii);
   for (const k in OK) console.log((OK[k] ? 'OK ' : 'KO ') + k, JSON.stringify(R[k]).slice(0, 400));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'KO'); console.log('ERREURS JS:', errs.length ? errs.join(' | ') : 'aucune'); await b.close();
 })();
