@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.129';
+const VERSION = '9.130';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6052,6 +6052,12 @@ function statsAnnee(y) {
     <div class="tl"><span>REVENUS${r.length < 12 ? ' (' + r.length + ' MOIS)' : ''}</span><span>${e2(rev)}</span></div>
     <div class="tl"><span>DÉPENSES</span><span>${neg2(dep)}</span></div>
     <hr class="dash"><div class="tl tot"><span>NON DÉPENSÉ${rev ? `<small class="muted" style="display:block;font-size:11px;font-weight:400;letter-spacing:.5px">${Math.round(nd / rev * 100)} % des revenus</small>` : ''}</span><span class="${nd < 0 ? 'c-bad' : 'c-ok'}">${nd >= 0 ? '+' : ''}${e2(nd)}</span></div>
+    ${r.length ? (() => { // (9.130, Théo) où est passé le non dépensé : mis de côté (épargne nette) · prêté ou avancé · resté sur (ou pris sur) le compte courant ; mêmes chiffres que la barre « sur 100 € gagnés »
+      const epA = r.reduce((t, x) => t + x.ep, 0), paA = r.reduce((t, x) => { const c = calc(y, x.m); return t + (c.ep - c.epN) + c.av; }, 0), cpt = nd - epA - paA, P = [];
+      if (Math.abs(epA) >= 0.5) P.push(epA >= 0 ? `<b>${e0(epA)}</b> mis de côté` : `<b class="c-bad">${e0(-epA)}</b> retirés de l'épargne`);
+      if (paA >= 0.5) P.push(`<b>${e0(paA)}</b> prêtés ou avancés`);
+      if (Math.abs(cpt) >= 0.5) P.push(cpt >= 0 ? `<b>${e0(cpt)}</b> restés sur ton compte courant` : `<b class="c-bad">${e0(-cpt)}</b> pris sur ton compte courant`);
+      return P.length ? `<div class="achs ndou" style="margin:-2px 0 6px">dont ${P.join(' · ')}</div>` : ''; })() : ''}
     ${r.length < 12 ? `<div class="tl"><span>FIN D'ANNÉE PRÉVUE ${qi('finAn')}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`; // (9.129, Théo) résumé allégé : plus de « avec décembre déjà noté » ni de ligne « part des revenus » à part
   // (9.123) catégories de l'année vs même période de l'année précédente : juste sous le ticket
   const dern = r.length ? r[r.length - 1].m : 0, tot = {}, prev = {};
