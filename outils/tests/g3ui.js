@@ -40,7 +40,7 @@ let echecs = 0; const ok = (c, m, v) => { if (!c) echecs++; console.log((c ? 'OK
   const prog = await p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'progres'; rendre(); const t = document.querySelector('main') ? document.querySelector('main').innerText : document.body.innerText; return { semaine: /SEMAINE/i.test(t), prochainement: /PROCHAINEMENT/.test(t), html: t.slice(0, 300) }; });
   ok(!prog.prochainement, 'plus de « PROCHAINEMENT » dans Progrès', prog.html);
   const onglets = await p.evaluate(() => [...document.querySelectorAll('[data-act=ptab]')].map(b => b.dataset.t));
-  ok(['bilans','defis','succes','style'].every(k => onglets.includes(k)), 'onglets Progrès : bilans, défis, succès, style', onglets);
+  ok(['defis','succes','style'].every(k => onglets.includes(k)) && !onglets.includes('bilans'), 'onglets Progrès : défis, succès, style (bilans dans Stats depuis la 9.123)', onglets);
   const pt = {};
   for (const k of ['defis', 'bilans', 'style']) { await p.evaluate(k => { S.progT = k; rendre(); }, k); pt[k] = await p.evaluate(() => (document.querySelector('main') || document.body).innerText); }
   ok(/SEMAINE/i.test(pt.defis) || /semaine/i.test(pt.defis), 'défi de la semaine visible', pt.defis.slice(0, 200));

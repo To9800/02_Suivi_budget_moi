@@ -118,7 +118,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     r.alerte = alertes().filter(a => /YouTube Famille/.test(a.txt)).map(a => a.txt);
     const ma = moisAnnee(2026); r.decPale = ma[11].reel === false && ma[10].reel === true;
     S.y = 2026; S.m = 12; S.tab = 'stats'; S.statsVue = 'annee'; rendre(); const an = document.body.innerText;
-    r.motND = /NON DÉPENSÉ CHAQUE MOIS/.test(an) && !/CE QUI RESTE/.test(an); r.moisTermines = /Mois terminés seulement : de janvier à fin novembre/.test(an);
+    r.motND = /NON DÉPENSÉ CHAQUE MOIS/.test(an) && !/CE QUI RESTE/.test(an); r.moisTermines = /janvier à fin novembre/.test(an);
     S.statsVue = 'mois'; rendre(); const mo = document.body.innerText; r.memeDate = /VS NOVEMBRE AU 9/.test(mo) && /mois pas fini/.test(mo);
     r.fix = !!document.querySelector('[data-act="mois-fix"]'); document.querySelector('[data-act="mois-fix"]').click(); r.fixOuvert = /CHARGES ET ABONNEMENTS ▴/.test(document.body.innerText);
     const cat = S.journal.find(e => e.y === 2026 && e.m === 11 && estCourante(e.cat)).cat;

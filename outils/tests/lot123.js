@@ -47,8 +47,13 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   await P.p.evaluate(() => history.back()); await P.p.waitForTimeout(400);
   const jj = await P.p.evaluate(() => ({ tab: S.tab, v: S.statsVue }));
   ok('J_retour', jj.tab === 'stats' && jj.v === 'annee', jj);
+  // K (code-donnees) : Stats › ‹ 2025, retour du téléphone → Accueil au mois en cours ; ‹ puis saisie = mois affiché
+  await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; rendre(true); document.querySelector('[data-act="an-y"]').click(); armerRetour(); });
+  await P.p.evaluate(() => history.back()); await P.p.waitForTimeout(400);
+  const kk = await P.p.evaluate(() => { const a = { tab: S.tab, y: S.y, m: S.m, nav: !!S.navStats }; document.querySelector('[data-act="prev"]').click(); ouvrirSaisie(null); a.saisie = S.form.y + '-' + S.form.m; fermer(); return a; });
+  ok('K_retourTel', kk.tab === 'home' && kk.y === 2026 && kk.m === 12 && !kk.nav && kk.saisie === '2026-11', kk);
   // H : Bilans dans Stats, plus dans Progrès
-  const k = await P.p.evaluate(() => { rendre(true); const seg = [...document.querySelectorAll('[data-act^="sv:"]')].map(x => x.textContent); S.statsVue = 'bilans'; rendre(true); const bil = /BILANS/.test(document.querySelector('#view').innerText);
+  const k = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; rendre(true); const seg = [...document.querySelectorAll('[data-act^="sv:"]')].map(x => x.textContent); S.statsVue = 'bilans'; rendre(true); const bil = /BILANS/.test(document.querySelector('#view').innerText);
     S.statsVue = 'progres'; rendre(true); const pt = [...document.querySelectorAll('.ptabs button')].map(x => x.textContent); return { seg, bil, pt }; });
   ok('H_bilans', k.seg.includes('BILANS') && k.bil && !k.pt.includes('BILANS'), k);
   // I (avocat) : après un saut en 2025 dans Stats, « + » saisit au mois en cours et l'Accueil revient au mois en cours

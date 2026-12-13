@@ -6576,7 +6576,7 @@ addEventListener('popstate', () => {
   else if (pl && pl.classList.contains('on')) fermerPlein();
   else if ($('#sheet').classList.contains('on')) fermer();
   else if (S.tab === 'stats' && S.statsVue === 'mois' && S.retourAnnee) { S.retourAnnee = 0; S.statsVue = 'annee'; rendre(true); scrollTo(0, 0); } // (9.123, utilisateur)
-  else if (S.tab !== 'home') { S.tab = 'home'; S.filtre.cat = null; S.filtre.grp = null; rendre(); scrollTo(0, 0); }
+  else if (S.tab !== 'home') { if (S.navStats) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; S.navStats = 0; } S.tab = 'home'; S.filtre.cat = null; S.filtre.grp = null; rendre(); scrollTo(0, 0); }
   else toast("Tu es sur l'accueil. Pour quitter, utilise le bouton ou le geste « accueil » du téléphone");
   armerRetour(); // la garde est reposée tout de suite : le prochain « retour » reste aussi dans l'appli
 });
@@ -6604,9 +6604,9 @@ document.addEventListener('click', ev => {
     const deb0 = f.mode === 'edit' && f.date && f.date < deb ? (f.m === 1 ? (f.y - 1) + '-12-01' : f.y + '-' + pad2(f.m - 1) + '-01') : deb; // (9.118) ligne comptée pour ce mois mais payée le mois d'avant : la vraie date reste possible
     if (x < deb0) x = deb0; if (x > max) x = max; f.date = x; rendreForm(); return; }
   switch (a) {
-    case 'prev': S.m--; if (S.m < 1) { S.m = 12; S.y--; } rendre(); break;
-    case 'next': S.m++; if (S.m > 12) { S.m = 1; S.y++; } rendre(); break;
-    case 'today': S.y = now.getFullYear(); S.m = now.getMonth() + 1; rendre(); break;
+    case 'prev': S.navStats = 0; S.m--; if (S.m < 1) { S.m = 12; S.y--; } rendre(); break;
+    case 'next': S.navStats = 0; S.m++; if (S.m > 12) { S.m = 1; S.y++; } rendre(); break;
+    case 'today': S.navStats = 0; S.y = now.getFullYear(); S.m = now.getMonth() + 1; rendre(); break;
     case 'gear': ouvrirReglages(); break;
     case 'saisie': ouvrirSaisie(null); break;
     case 'close': fermer(); break;
@@ -6889,7 +6889,7 @@ document.addEventListener('click', ev => {
 })();
 // 9.41 (Théo) : glisser le doigt de côté = « suivant / précédent » partout où l'on va à droite ou à gauche :
 // Accueil et Journal → mois suivant / précédent ; Prévu → Ce mois-ci ‹ › Tout l'échéancier ;
-// Stats → Année ‹ › Mois ‹ › Progrès, puis dans Progrès : Bilans ‹ › Défis ‹ › Succès ‹ › Style.
+// Stats → Année ‹ › Mois ‹ › Bilans ‹ › Progrès, puis Défis ‹ › Succès ‹ › Style.
 // Pas depuis les bords (geste « retour » du téléphone), seulement un geste franchement horizontal, jamais fenêtre ouverte.
 (function glisserOnglets() {
   let x0 = null, y0 = null;
