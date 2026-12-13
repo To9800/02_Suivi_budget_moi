@@ -150,7 +150,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 .sheet .in{max-width:480px;margin:0 auto}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--rule);margin:0 auto 10px}
 .shead{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);letter-spacing:2px;font-size:12px;font-weight:500}
-.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:12px 0 4px}
+.achregl{display:block;margin:14px auto 4px;font-size:12px}.achtabs button{letter-spacing:.4px;font-size:11.5px}.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:12px 0 4px}
 .seg button{flex:1;padding:7px 0;border-radius:6px;font-family:var(--mono);font-size:12px;letter-spacing:1px}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600}
 .amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:42px;font-weight:600;text-align:center;margin:10px 0 0;letter-spacing:-1px}
@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.126';
+const VERSION = '9.127';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2549,7 +2549,7 @@ function sectionsModeEmploi() {
       ['🎯', ...I('budgets')],
       ['🗓', 'NOUVEAU MOIS', "Du 1er au 7, une carte en haut de l'accueil (chaque point se coche une fois fait ; ✕ la ferme) :<br>• Voir le bilan du mois passé.<br>• Budgets à ajuster tous les 2 mois (janv., mars, mai, juil., sept., nov.) : dès 2027, l'appli propose de monter un budget souvent dépassé ou baisser un budget sous-utilisé (Réglages › Conseils budgets, mis à jour chaque mois).<br>• Budgets annuels : bilan de l'année en janvier ; alerte toute l'année si l'un est déjà dépassé.<br>• En janvier : objectif d'épargne de l'année et contrôle du solde."],
       ['🖼', 'LA VITRINE', "Autour de la jauge : 3 affiches à gauche, 3 écussons à droite. Touche-les pour les voir en grand ou les changer."],
-      ['🛍', 'ACHATS PLAISIR', "En bas de l'accueil : tes achats plaisir du mois en heures de travail, et ta liste d'envies (une envie attend quelques jours avant l'achat)."]]],
+      ['🛍', 'ACHATS PLAISIR', "En bas de l'accueil : tes achats plaisir du mois en heures de travail, et ta liste d'envies (une envie attend quelques jours avant l'achat).<br>• Touche une ligne : une seule fenêtre à 3 onglets, <b>Envies</b> · <b>Semaine</b> (tes plaisirs depuis lundi et ce qu'il reste) · <b>Petits achats</b>. Les réglages (seuil, taux horaire, enveloppe) sont tout en bas."]]],
     ['journal', '🧾', 'JOURNAL', 'Toutes tes lignes, mois par mois.', [
       ['🧾', 'LE JOURNAL', "Toutes tes saisies, de la plus récente à la plus ancienne.<br>• Mois avec ‹ ›, recherche d'un libellé ou d'un montant (« 42,90 » ; « 42 » trouve de 42 à 42,99 €).<br>• Filtre une catégorie (ou touche un budget) : <b>toute l'année</b> mois par mois, avec le total.<br>• <b>Touche une ligne</b> pour la corriger ou la supprimer.<br>• Objet revendu (ex. jeu de société) : sa ligne d'achat › « ♻ Revendu ? noter la revente » (catégorie de revenus « Revente » + nom de l'achat, ex. « Revente jeux de société ») ; la ligne affiche « revendu X € · coût Y € ».<br>• En bas du mois : « 📅 2 lignes datées de décembre comptent pour janvier › » : touche-la pour les voir dans janvier."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
@@ -6468,8 +6468,9 @@ function enveloppePlaisir() {
   const auto = r2(C.reduce((t, c) => t + (c.budget > 0 ? c.budget : 0), 0) * 12 / 52), env = r.env != null ? r.env : auto;
   const a = isoJ(lundi(now)), b = auj();
   const GL = gainsLies(); // (9.110) gains liés : la semaine compte le net (mises − gains)
-  const dep = r2(S.journal.filter(e => !e.deleted && e.date && e.date >= a && e.date <= b && (noms.includes(e.cat) || noms.includes(GL[e.cat]))).reduce((t, e) => t + (GL[e.cat] ? -e.montant : e.montant), 0));
-  return { env, auto, dep, reste: r2(env - dep), lundi: a };
+  const lignes = S.journal.filter(e => !e.deleted && e.date && e.date >= a && e.date <= b && (noms.includes(e.cat) || noms.includes(GL[e.cat])));
+  const dep = r2(lignes.reduce((t, e) => t + (GL[e.cat] ? -e.montant : e.montant), 0));
+  return { env, auto, dep, reste: r2(env - dep), lundi: a, lignes, GL };
 }
 // --- Accueil : un seul bloc compact (B, E et le bouton de la liste d'envies) ---
 function blocAchats() {
@@ -6480,7 +6481,7 @@ function blocAchats() {
     <div class="achs">${pa.n || c.b.n ? esc(c.txt) + ' à la même date' : 'aucun achat sous ' + e0(pa.seuil) + ' pour l\'instant'}</div>`;
   if (ev.env > 0) {
     const fr = Math.min(1, ev.dep / ev.env), col = ev.reste < 0 ? 'var(--bad)' : fr >= 0.8 ? 'var(--warn)' : 'var(--ok)';
-    h += `<button class="tl" data-act="achats-reglages" style="margin-top:6px"><span>🎈 PLAISIRS CETTE SEMAINE</span><span>${e0(ev.dep)} / ${e0(ev.env)}</span></button>
+    h += `<button class="tl" data-act="semaine" style="margin-top:6px"><span>🎈 PLAISIRS CETTE SEMAINE</span><span>${e0(ev.dep)} / ${e0(ev.env)}</span></button>
       <div class="bar achbar"><i style="width:${fr * 100}%;background:${col}"></i></div>
       <div class="achs">${ev.reste >= 0 ? `il te reste <b class="achv">${e0(ev.reste)}</b> cette semaine` : `<span class="c-bad">dépassé de <b class="achv">${e0(-ev.reste)}</b> cette semaine</span>`}</div>`;
   }
@@ -6488,11 +6489,32 @@ function blocAchats() {
   return h;
 }
 // --- Feuilles ---
-function vuesAchats() { return { envies: rendreEnvies, petits: rendrePetits, achats: rendreAchatsRegl }; }
+function vuesAchats() { return { envies: rendreEnvies, semaine: rendreSemaine, petits: rendrePetits, achats: rendreAchatsRegl }; }
+// (9.127, Théo) une seule fenêtre « Achats plaisir » à 3 onglets ; chaque ligne de l'accueil ouvre le sien ; les réglages en bas, jamais par surprise
+const ONGLETS_ACH = ['envies', 'semaine', 'petits'];
+function ongletsAchats(cur) {
+  const L = [['envies', 'ENVIES'], ...(enveloppePlaisir().env > 0 ? [['semaine', 'SEMAINE']] : []), ['petits', 'PETITS ACHATS']];
+  return `<div class="seg achtabs" style="margin-top:4px">${L.map(([k, l]) => `<button class="${k === cur ? 'on' : ''}" data-act="ach-tab" data-v="${k}">${l}</button>`).join('')}</div>`;
+}
+const lienReglAchats = () => `<button class="lnk achregl" data-act="achats-reglages">⚙ Réglages : seuil, taux, enveloppe</button>`;
+function ouvrirOngletAchats(v, garder) { if (v === 'envies') S.form = { mode: 'envies', lib: '', prix: '', cat: '', delai: reglAchats().delai }; else S.form = { mode: v }; rendreForm(); if (garder) $('#sheet').scrollTop = 0; else ouvrirSheet(); }
+const JSEM = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+function rendreSemaine() {
+  const ev = enveloppePlaisir(), fr = ev.env > 0 ? Math.min(1, ev.dep / ev.env) : 0, col = ev.reste < 0 ? 'var(--bad)' : fr >= 0.8 ? 'var(--warn)' : 'var(--ok)';
+  let h = enteteSheet('ACHATS PLAISIR', null) + ongletsAchats('semaine');
+  h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>🎈 DEPUIS LUNDI ${jjmmA(ev.lundi)}</span><span>${e0(ev.dep)} / ${e0(ev.env)}</span></div>
+    <div class="bar achbar"><i style="width:${fr * 100}%;background:${col}"></i></div>
+    <div class="achs">${ev.reste >= 0 ? `il te reste <b class="achv">${e0(ev.reste)}</b> jusqu'à dimanche` : `<span class="c-bad">dépassé de <b class="achv">${e0(-ev.reste)}</b> cette semaine</span>`}</div></div>`;
+  const L = ev.lignes.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  h += L.length ? `<div style="margin-top:14px">` + L.map(e => { const g = !!ev.GL[e.cat]; return `<button class="up" data-act="edit" data-id="${esc(e.id)}"><span>${JSEM[new Date(e.date + 'T12:00:00').getDay()]} ${jjmmA(e.date)}</span><span>${esc(e.lib || e.cat)}${e.lib && e.lib !== e.cat ? ' <small class="muted">' + esc(e.cat) + '</small>' : ''}${e.especes ? ' 💶' : ''}</span><span class="achv${g ? ' c-ok' : ''}">${g ? '+' : '−'}${e2(e.montant)}</span></button>`; }).join('') + '</div>'
+    : `<div class="empty">Aucun plaisir depuis lundi 👏</div>`;
+  h += `<div class="note" style="display:block;margin-top:12px">Ton enveloppe plaisir (Loisirs et Divers) repart à zéro chaque lundi.</div>` + lienReglAchats();
+  $('#sheetIn').innerHTML = h;
+}
 function ouvrirEnvies(pre) { S.form = Object.assign({ mode: 'envies', lib: '', prix: '', cat: '', delai: reglAchats().delai }, pre || {}); rendreForm(); ouvrirSheet(); }
 function ouvrirPetits() { S.form = { mode: 'petits' }; rendreForm(); ouvrirSheet(); }
 function ouvrirReglagesAchats() {
-  const r = reglAchats(), retour = S.form && S.form.mode === 'reglages' ? 'reglages' : null;
+  const r = reglAchats(), retour = S.form && (S.form.mode === 'reglages' || ONGLETS_ACH.includes(S.form.mode)) ? S.form.mode : null;
   S.form = { mode: 'achats', taux: r.tauxManuel ? txtNum(r.tauxManuel) : '', hs: txtNum(r.hs), seuil: txtNum(r.seuil), env: r.env != null ? txtNum(r.env) : '', delai: r.delai, retour };
   rendreForm(); ouvrirSheet();
 }
@@ -6507,7 +6529,7 @@ function rendreEnvies() {
   const okE = (n => { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return c && VAR.includes(c.groupe) && !X.includes(n) && E && !E.has(n) && !RE_RESTO.test(n) && !/cadeau/i.test(sansAcc(n)); }), fv = favoris('Dépense');
   const catsE = fv.concat(catsFav('Dépense').map(c => c.nom).filter(n => !fv.includes(n))).filter(okE).slice(0, 6);
   if (f.cat && !catsE.includes(f.cat)) catsE.unshift(f.cat);
-  let h = enteteSheet("LISTE D'ENVIES", f.retour || null);
+  let h = enteteSheet('ACHATS PLAISIR', f.retour || null) + ongletsAchats('envies');
   h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>💚 ÉCONOMISÉS</span><span class="c-ok" style="white-space:nowrap">${e2(st.economise)} €</span></div>
     <div class="achs">grâce à la liste · ${st.renoncees} envie${st.renoncees > 1 ? 's' : ''} abandonnée${st.renoncees > 1 ? 's' : ''} · ${st.achetees} achetée${st.achetees > 1 ? 's' : ''}${on('jeu') ? ' · +10 XP par envie abandonnée une fois mûre (2 par semaine au plus)' : ''}</div></div>`;
   if (mures.length) h += `<div class="grp" style="margin-top:18px">MÛRE${mures.length > 1 ? 'S' : ''} · À TOI DE DÉCIDER</div>` + mures.map(x => `<div class="envm">
@@ -6527,20 +6549,20 @@ function rendreEnvies() {
     return `<div class="up envw"><span class="c-warn">${n <= 1 ? 'demain' : 'J−' + n}</span><span>${esc(x.l)}<small class="muted">${ht(x) ? ht(x).slice(3) : 'mûre le ' + jjmmA(x.f)}</small></span><span class="achv">${e2(+x.p)} €</span><button class="lnk" data-act="env-ren" data-i="${esc(x.i)}" aria-label="J'y renonce">RENONCER</button></div>`; }).join('');
   if (hist.length || p.ren.n || p.ach.n) h += `<div class="grp" style="margin-top:18px">HISTORIQUE</div>` + hist.map(x => `<div class="up"><span>${jjmmA(x.x || x.d)}</span><span>${esc(x.l)}</span><span class="${x.s === 'ren' ? 'c-ok' : 'c-mute'}">${x.s === 'ren' ? '💚 renoncé' : 'acheté'} <span class="achv">${e2(+x.p)} €</span></span></div>`).join('')
     + (p.ren.n || p.ach.n ? `<div class="note" style="display:block">Plus anciennes : ${+p.ren.n || 0} abandonnée(s) (${e0(+p.ren.eco || 0)}), ${+p.ach.n || 0} achetée(s).</div>` : '');
+  h += lienReglAchats();
   $('#sheetIn').innerHTML = h; lierChamps();
   const ip = $('#envprix'); if (ip) ip.addEventListener('input', majEnvH); majEnvH();
 }
 function majEnvH() { const z = $('#envh'); if (!z || !S.form) return; const t = heuresTravail(numTxt(S.form.prix)); z.textContent = t ? t + ' de travail' : ''; }
 function rendrePetits() {
   const c = comparePetits(), pa = c.a, mo = MOIS[now.getMonth()];
-  let h = enteteSheet('PETITS ACHATS', null);
+  let h = enteteSheet('ACHATS PLAISIR', null) + ongletsAchats('petits');
   h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>🛒 ${esc(mo.toUpperCase())} · ${pa.n} ACHAT${pa.n > 1 ? 'S' : ''}</span><span>${e2(pa.total)} €</span></div>
     <div class="achs">dépenses courantes sous ${e0(pa.seuil)} · ${esc(c.txt)} à la même date (${c.b.n} · ${e0(c.b.total)})</div></div>`;
   h += pa.lignes.length ? `<div style="margin-top:14px">` + pa.lignes.map(e => `<button class="up" data-act="edit" data-id="${esc(e.id)}"><span>${jjmmA(e.date) || '—'}</span><span>${esc(e.lib || e.cat)}${e.lib && e.lib !== e.cat ? ' <small class="muted">' + esc(e.cat) + '</small>' : ''}${e.especes ? ' 💶' : ''}</span><span class="achv">−${e2(e.montant)}</span></button>`).join('') + '</div>'
     : `<div class="empty">Aucun petit achat ce mois-ci 👏</div>`;
   h += `<div class="note" style="display:block;margin-top:12px">Ces petits montants passent inaperçus un par un, mais s'additionnent vite. Une envie ? Note-la plutôt dans la liste d'envies et attends quelques jours.</div>
-    <button class="ghost" data-act="envies" style="margin-top:10px">💭 MA LISTE D'ENVIES</button>
-    <button class="ghost" data-act="achats-reglages">⚙ SEUIL, TAUX HORAIRE, ENVELOPPE</button>`;
+` + lienReglAchats();
   $('#sheetIn').innerHTML = h;
 }
 function rendreAchatsRegl() {
@@ -6591,7 +6613,7 @@ function clicAchats(a, el) {
     const p = prefEnvies(), r = {};
     if (t > 0) r.taux = r2(t); if (hs > 0 && Math.abs(hs - HEURES_SEMAINE_DEFAUT) > 0.001) r.hs = r2(hs); if (s > 0 && s !== ACH_SEUIL) r.seuil = r2(s); if (e > 0) r.env = r2(e); if (+f.delai !== 7) r.delai = +f.delai;
     p.r = r; sauverEnvies(p); memo = new Map(); vibrer();
-    if (f.retour === 'reglages') { S.form = { mode: 'reglages' }; rendreForm(); } else fermer();
+    if (f.retour === 'reglages') { S.form = { mode: 'reglages' }; rendreForm(); } else if (ONGLETS_ACH.includes(f.retour)) ouvrirOngletAchats(f.retour, true); else fermer();
     rendre(true); toast('Réglages des achats plaisir enregistrés'); return;
   }
   if (a === 'env-add') {
@@ -6920,8 +6942,12 @@ document.addEventListener('click', ev => {
     case 's-ok': okSolde(); break;
     case 'esp': S.form.especes = !S.form.especes; rendreForm(); break;
     case 'achats-reglages': ouvrirReglagesAchats(); break;
-    case 'envies': case 'go:envies': ouvrirEnvies(); break;
+    case 'envies': ouvrirEnvies(); break;
+    case 'go:envies': ouvrirOngletAchats('envies', true); break;
     case 'petits': ouvrirPetits(); break;
+    case 'semaine': ouvrirOngletAchats('semaine'); break;
+    case 'go:petits': case 'go:semaine': ouvrirOngletAchats(el.dataset.act.slice(3), true); break;
+    case 'ach-tab': ouvrirOngletAchats(el.dataset.v, true); break; // (9.127) onglets de la fenêtre Achats plaisir
     case 'env-depuis': case 'env-add': case 'env-ren': case 'env-ach': case 'env-cat': case 'env-delai': case 'ach-delai': case 'ach-ok': case 'taux-auto': clicAchats(a, el); break;
     case 'ret-go': if (S.form && S.form.mode === 'add') S.retourSaisie = S.form; ouvrirSolde(); S.form.ret = true; rendreForm(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
     case 'ret-open': S.form.ret = true; rendreSolde(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
