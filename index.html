@@ -157,7 +157,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 /* Saisie compacte (9.6) : montant plus petit, marges resserrées ; clavier ouvert (.kb) : pavé, type et mois masqués */
 .fsai .seg{margin:8px 0 2px}.fsai .seg button{padding:6px 0}
 .fsai .amt{font-size:32px;line-height:1.15;margin:4px 0 0;cursor:pointer}
-.fsai .hint{margin:0 0 6px;min-height:18px}
+.fsai .hint{margin:0 0 6px;min-height:18px}.fsai .hint:empty{min-height:0;margin:0 0 2px}
 .fsai .mrow .mbtn{width:30px;height:30px}
 .fsai .chips{gap:5px}.fsai .chip{padding:5px 10px}
 .fsai .libin{margin:6px 0;height:40px}
@@ -761,6 +761,8 @@ body.discret .ticket .tl span.achn{filter:none}
 :root[data-amb]:not([data-amb=aucune])[data-theme=dark] .fab{box-shadow:0 0 0 2px var(--glow)}
 .optrow .msc{display:flex;align-items:center;gap:4px}.optrow:has(.msc)>*{flex:1 0 auto}.optrow:has(.msc)>[data-act="partage"]{flex:1 1 auto;min-width:0}.optrow .msc .chip{flex:1 0 auto}.optrow:has(.msc) .chip{width:auto}.optrow .msc .chip{padding:6px 8px}.optrow:has(.msc) .chip{padding-left:6px;padding-right:6px;font-size:11px;letter-spacing:-.2px}.optrow .msc .qi{margin:0}
 .envbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 10px;padding:8px 12px;border:1.5px dashed var(--rule);border-radius:12px;text-align:left;background:none;color:var(--ink)}.envbtn .ei{font-size:20px}.envbtn span:nth-child(2){flex:1;min-width:0}.envbtn b{display:block;font-size:14px}.envbtn small{display:block;font-size:12px;color:var(--ink3)}.envbtn .ea{color:var(--ink3);font-size:18px}
+header{padding:6px 0 4px}header .mlabel{font-size:11.5px;letter-spacing:1.6px}header .mlabel small{font-size:8.5px;letter-spacing:1.2px;margin-top:1px}header .mbtn svg,header .ibtn svg{transform:scale(.85)}
+:root header .mlabel.cours{color:var(--ink2)!important;text-shadow:none!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important} /* (9.126, Théo) mois plus discret ; un autre mois garde sa couleur (repère) */
 .bgagn{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:2px 0 0}.bgagn i{display:block;height:100%}.bgagn em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--paper);box-shadow:0 0 0 1px var(--ink)}
 body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
 </style>
@@ -809,7 +811,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.125';
+const VERSION = '9.126';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1793,7 +1795,7 @@ function rendre(silencieux) {
   memo = new Map(); S._jeu = null;
   clearTimeout(S._ann); S._ann = setTimeout(() => { try { suiviTirelires(); } catch (e) {} try { annoncerJeu(); } catch (e) {} try { figerJeu(); } catch (e) {} }, 900);
   const st = statut(S.y, S.m);
-  $('#mlabel').innerHTML = esc(moisLabel(S.y, S.m).toUpperCase()) + '<small>' + (S.tab === 'journal' && recapAn() ? "TOUTE L'ANNÉE " + S.y : st === 'cours' ? 'EN COURS' : st === 'passe' ? 'TERMINÉ' : 'PRÉVISION') + '</small>';
+  $('#mlabel').classList.toggle('cours', st === 'cours'); $('#mlabel').innerHTML = esc(moisLabel(S.y, S.m).toUpperCase()) + '<small>' + (S.tab === 'journal' && recapAn() ? "TOUTE L'ANNÉE " + S.y : st === 'cours' ? 'EN COURS' : st === 'passe' ? 'TERMINÉ' : 'PRÉVISION') + '</small>';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.act === 'tab:' + S.tab));
   { const hp = $('#hprog'), hd = $('#hdefis'); if (hd) hd.hidden = !(on('jeu') || on('defi') || on('series') || on('bilan')); if (hp) { hp.hidden = !(on('jeu') || on('defi') || on('series') || on('bilan')); try { majBadgeProgres(on('jeu') && S.data ? etatJeu() : null); } catch (e) {} } }
   document.body.classList.toggle('discret', !!LS.get('discret', false));
@@ -5963,9 +5965,9 @@ function centPile(v) { const T = v.reduce((a, b) => a + b, 0) || 1, r = v.map(x 
 // (9.125, Théo) 3 vues TOUT · CHARGES · PLAISIR. Familles : fixe = groupes des charges et abonnements ; quotidien = ce qui ne casse pas tes séries (courses, transport, santé… : récurrent même si le montant varie) ; plaisir = le reste (ce qu'on pilote).
 function familleDe(n, E, X) { const c = catMap()[n]; return c && FIX.includes(c.groupe) ? 'fix' : !horsEssentiel(n, E) || (X || exclusSerie()).includes(n) ? 'quo' : 'pla'; }
 const FAM = { fix: 'Charges fixes', quo: 'Charges du quotidien', pla: 'Plaisir' };
-function anneauSVG(C, op, coul, total) {
+function anneauSVG(C, op, coul, total, acts = []) { // (9.126, Théo) chaque part se touche
   const R = 46, L = 2 * Math.PI * R; let a = 0;
-  const arcs = C.map((c, i) => { const l = c / 100 * L, g = C.filter(x => x > 0).length > 1 ? Math.min(2, l / 3) : 0, s = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${coul[i] || 'var(--ink)'}" stroke-opacity="${op[i]}" stroke-width="20" stroke-dasharray="${Math.max(0, l - g)} ${L}" stroke-dashoffset="${-a}" transform="rotate(-90 60 60)"/>`; a += l; return c > 0 ? s : ''; }).join('');
+  const arcs = C.map((c, i) => { const l = c / 100 * L, g = C.filter(x => x > 0).length > 1 ? Math.min(2, l / 3) : 0, s = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${coul[i] || 'var(--ink)'}" stroke-opacity="${op[i]}" stroke-width="20" stroke-dasharray="${Math.max(0, l - g)} ${L}" stroke-dashoffset="${-a}" transform="rotate(-90 60 60)"${acts[i] ? ' ' + acts[i] + ' style="cursor:pointer"' : ''}/>`; a += l; return c > 0 ? s : ''; }).join('');
   return `<svg viewBox="0 0 120 120" style="width:124px;flex:none" role="img" aria-label="Sur 100 € dépensés"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--track)" stroke-width="20"/>${arcs}<text x="60" y="66" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">100 €</text></svg>`;
 }
 // (9.125, Théo) « Sur 100 € gagnés » : une barre dépensé · de côté · resté (repère : 20 € de côté). On ne mélange pas avec l'anneau (100 € dépensés).
@@ -5985,11 +5987,12 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   const M = o.mois, pm = M ? (M.m === 1 ? 12 : M.m - 1) : 0, labC = M ? MC[M.m - 1] : String(y), labP = M ? MC[pm - 1] : String(y - 1);
   const cm = catMap(), E = essentiels(), X = exclusSerie(), v = ['tout', 'cha', 'pla'].includes(S.anVue) ? S.anVue : 'tout', fam = n => familleDe(n, E, X), dsV = n => v === 'cha' ? fam(n) !== 'pla' : fam(n) === 'pla';
   const lP = Object.keys(prev).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && prev[n] > 0), somme = (L, o) => L.reduce((t, n) => t + o[n], 0);
-  let noms, vals, valsP, coul, liste;
+  let noms, vals, valsP, coul, liste, acts = [];
   if (v === 'tout') {
     const K = ['fix', 'quo', 'pla'].filter(k => cl.some(n => fam(n) === k) || lP.some(n => fam(n) === k)); noms = K.map(k => FAM[k]); liste = cl; // (comptable) une famille de l'an passé seulement garde sa ligne
     vals = K.map(k => somme(cl.filter(n => fam(n) === k), tot)); valsP = K.map(k => somme(lP.filter(n => fam(n) === k), prev));
     coul = K.map(k => k === 'fix' ? 'var(--ink3)' : k === 'quo' ? 'var(--ink)' : 'var(--acc,var(--ok))');
+    acts = K.map(k => `data-act="anvue" data-v="${k === 'pla' ? 'pla' : 'cha'}"`); // (9.126, Théo) toucher une famille ouvre sa vue
   } else {
     liste = cl.filter(dsV); const lPv = lP.filter(dsV);
     const top = liste.slice(0, 4), reste = liste.slice(4), sP = somme(lPv, prev), vP = top.map(n => Math.max(0, prev[n] || 0));
@@ -5999,6 +6002,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
     valsP = vP.concat(avecR ? [rP] : []);
     const PAL = v === 'cha' ? ['var(--ink)', 'var(--acc,var(--ok))', 'var(--warn)', 'var(--ink3)'] : ['var(--acc,var(--ok))', 'var(--ink)', 'var(--warn)', 'var(--ink3)']; // couleurs bien distinctes ; le reste en gris pâle
     coul = vals.map((_, i) => i < top.length ? PAL[i] : 'var(--ink3)');
+    acts = top.map(n => `data-act="fiche" data-cat="${esc(n)}"`).concat(reste.length === 1 ? [`data-act="fiche" data-cat="${esc(reste[0])}"`] : []); // (9.126) toucher une catégorie ouvre sa fiche
   }
   const total = vals.reduce((t, x) => t + x, 0), C = total > 0 ? centPile(vals) : vals.map(() => 0), sPv = valsP.reduce((t, x) => t + x, 0), CP = sPv > 0 ? centPile(valsP) : null;
   const op = vals.map((_, i) => v !== 'tout' && i >= 4 ? 0.4 : 1);
@@ -6007,7 +6011,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() : y} ${qi('ouPart')}</span></div>`; // (9.125) « sur 100 € dépensés » : dans l'anneau et le « ? » (le titre tient sur une ligne)
   h += `<div class="seg" style="margin:0 0 10px">${[['tout', 'TOUT'], ['cha', 'CHARGES'], ['pla', 'PLAISIR']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (!liste.length) return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div>` + ep;
-  h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total))}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span></div>` : ''}${noms.map((n, i) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}</div>`).join('')}</div></div>`;
+  h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total), acts)}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span>${acts.length ? '<span style="width:8px"></span>' : ''}</div>` : ''}${noms.map((n, i) => `<${acts[i] ? 'button ' + acts[i] : 'div'} class="lgann" style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px;width:100%;text-align:left"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}${acts.length ? `<span class="muted" style="flex:none;width:8px;font-size:12px">${acts[i] ? '›' : ''}</span>` : ''}</${acts[i] ? 'button' : 'div'}>`).join('')}</div></div>`;
   const gn = Object.keys(tot).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tot[n] < -0.5 && (v === 'tout' || dsV(n))), gnT = gn.reduce((t, n) => t + tot[n], 0); // (comptable) catégories en gain net : hors anneau, dites en clair
   h += `<div class="note muted" style="display:block;margin-top:4px;font-size:12px">Sur ${e0(total)} · ${per}${gn.length ? ` · sans ${esc(gn.join(', '))} (gain net ${e0(-gnT)})` : ''}</div>`; // (9.125, Théo) l'explication passe dans le « ? »
   if (v === 'cha') { const abo = cl.filter(n => cm[n] && cm[n].groupe === 'Abonnements').reduce((t, n) => t + tot[n], 0), sT = somme(cl, tot); // (9.122) le poids des abonnements

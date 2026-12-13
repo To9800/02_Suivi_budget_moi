@@ -17,7 +17,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const vue = v => P.p.evaluate(v => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = v; rendre(true);
     const t = document.body.innerText.replace(/[  ]/g, ' '), bloc = (t.match(/OÙ PART L'ARGENT EN 2026[\s\S]*?(?:SUR 100 € GAGNÉS|EN EUROS)/) || [''])[0];
     const lignes = [...bloc.matchAll(/\n([^\n]+?)(?: essentiel)?\n(\d+) €(?:\n(\d+) €)?/g)].map(m => [m[1], +m[2], m[3] == null ? null : +m[3]]).filter(l => !/^[A-ZÉÈ ]+$/.test(l[0]));
-    return { bloc, lignes, anneau: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), seg: [...document.querySelectorAll('[data-act="anvue"]')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')) }; }, v);
+    return { bloc, lignes, anneau: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), seg: [...document.querySelectorAll('.seg [data-act="anvue"]')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')) }; }, v);
   // A : vue Tout = 3 familles qui font 100 ; plaisir = Sorties (150 / 960 = 16 %), l'an passé 80 / 940 ≈ 9 %
   const t = await vue('tout');
   const fam = Object.fromEntries(t.lignes.map(l => [l[0], l]));
@@ -72,6 +72,10 @@ const somme = a => a.reduce((t, x) => t + x, 0);
     document.querySelector('[data-act="sv:annee"]').click(); document.querySelector('[data-act="an-y"][data-d="-1"]').click(); document.querySelector('[data-act="an-y"][data-d="1"]').click();
     ouvrirSaisie(null); const f = { y: S.form.y, m: S.form.m }; fermer(); document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m }; });
   ok('I2_flechesPuisSaisie', i2.f.y === 2026 && i2.f.m === 12 && i2.y === 2026 && i2.m === 12, i2);
+  // O (9.126, Théo) toucher une part de l'anneau : dans TOUT, Plaisir ouvre la vue Plaisir ; dans Plaisir, une catégorie ouvre sa fiche
+  const oo = await P.p.evaluate(() => { fermer(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.anVue = 'tout'; rendre(true); const b = [...document.querySelectorAll('button.lgann')].find(x => /Plaisir/.test(x.textContent)); b.click(); const v = S.anVue;
+    const arc = document.querySelector('svg[aria-label="Sur 100 € dépensés"] circle[data-act="fiche"]'); arc.dispatchEvent(new MouseEvent('click', { bubbles: true })); const r = { v, fiche: S.form && S.form.mode === 'fiche' && S.form.cat }; fermer(); return r; });
+  ok('O_toucherAnneau', oo.v === 'pla' && oo.fiche === 'Sorties', oo);
   // L (9.124) épargne sur 100 € gagnés (repère 20 €) : Livret A 400 € par mois de 2026 pour 2 000 € de salaire → 20 €, en vert
   const lm = await P.p.evaluate(() => { for (let m = 1; m <= 11; m++) S.journal.push({ id: 'ep' + m, row: 2000 + m, y: 2026, m, mois: 'x', lib: 'Livret A', cat: 'Livret A', montant: 400, date: '2026-' + String(m).padStart(2, '0') + '-02' });
     memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const tA = document.body.innerText.replace(/[\u00a0\u202f]/g, ' '), vertA = !!document.querySelector('.note b.c-ok');
