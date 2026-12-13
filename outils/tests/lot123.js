@@ -60,6 +60,13 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const i = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="an-y"]').click(); ouvrirSaisie(null); const f = { y: S.form && S.form.y, m: S.form && S.form.m }; fermer();
     document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m, tab: S.tab }; });
   ok('I_retourMois', i.y === 2026 && i.m === 12 && i.tab === 'home', i);
+  // L (9.124) épargne sur 100 € gagnés (repère 20 €) : Livret A 400 € par mois de 2026 pour 2 000 € de salaire → 20 €, en vert
+  const lm = await P.p.evaluate(() => { for (let m = 1; m <= 11; m++) S.journal.push({ id: 'ep' + m, row: 2000 + m, y: 2026, m, mois: 'x', lib: 'Livret A', cat: 'Livret A', montant: 400, date: '2026-' + String(m).padStart(2, '0') + '-02' });
+    memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const tA = document.body.innerText.replace(/[\u00a0\u202f]/g, ' '), vertA = !!document.querySelector('.note b.c-ok');
+    S.statsVue = 'mois'; S.m = 11; rendre(true); const tM = document.body.innerText.replace(/[\u00a0\u202f]/g, ' ');
+    return { a: (tA.match(/🐷 Sur 100 € gagnés[^\n]*/) || [''])[0], vertA, m: (tM.match(/🐷 Sur 100 € gagnés[^\n]*/) || [''])[0], titreM: /OÙ PART L'ARGENT EN NOVEMBRE/.test(tM), entete: /\nnov\.?\s*\n?oct/i.test(tM), anneauM: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), listeM: !!document.querySelector('[data-act="fiche"]') && /EN EUROS/.test(tM) }; });
+  ok('L_epargne', /tu en as mis 20 € de côté \(repère : 20 €\)/.test(lm.a) && lm.vertA && /en novembre, tu en as mis 20 € de côté/.test(lm.m), lm);
+  ok('M_anneauMois', lm.titreM && lm.anneauM && !lm.listeM, lm);
   await b.close();
   for (const x in OK) console.log((OK[x] ? 'OK ' : 'NON ') + x + ' ' + JSON.stringify(R[x]).slice(0, 500));
   console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));
