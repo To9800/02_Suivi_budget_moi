@@ -842,19 +842,18 @@ const LIVRETS_LIES = true; // (9.48) Théo seulement : boutons Livret A / LDDS /
 // Livret réglementé reconnu au début du libellé (sans tenir compte des majuscules/accents) : « Livret A », « LDDS », « LEP ».
 // Même règle que le script du fichier Portefeuille & Épargne de Théo : ne pas la changer sans changer l'autre.
 const LIVRETS = ['Livret A', 'LDDS', 'LEP'];
-// (9.120) le livret est reconnu au DÉBUT ou à la FIN du libellé, comme mot entier (« LDDS · vacances », « Japon · Livret A ») ;
-// début d'abord. Exactement la règle de lbLivret_ du script du Portefeuille (LienBudget.js) : ne jamais changer l'une sans l'autre
-// (Théo voudrait aussi le milieu du libellé : à faire des deux côtés en même temps, voir IDEES.md).
+// (9.135) le livret est reconnu N'IMPORTE OÙ dans le libellé, comme mot entier (« LDDS · vacances », « Vacances LEP juillet », « Japon · Livret A ») ;
+// s'il y en a plusieurs, le premier écrit l'emporte. Exactement la règle de lbLivret_ du script du Portefeuille (LienBudget.js) : ne jamais changer l'une sans l'autre.
 const normLiv = lib => String(lib || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 function livretPos(lib) { const t = normLiv(lib); let best = null; // (9.135, Théo) livret reconnu n'importe où (mot entier, le premier écrit l'emporte) : même règle que lbLivret_ du Portefeuille (LienBudget.js, 13/12)
   for (const n of LIVRETS) { const m = new RegExp('(^|[^\\p{L}\\p{N}])' + n.toLowerCase() + '(?![\\p{L}\\p{N}])', 'u').exec(t); if (m) { const i = m.index + m[1].length; if (!best || i < best.i) best = { n, i }; } }
   if (!best) return null;
-  return { n: best.n, debut: best.i === 0, fin: best.i + best.n.length === t.length }; }
+  return { n: best.n, i: best.i, debut: best.i === 0, fin: best.i + best.n.length === t.length }; }
 function livretDe(lib) { const p = livretPos(lib); return p ? p.n : null; }
 function libSansLivret(lib) { const p = livretPos(lib); let r = String(lib || '').trim();
   if (p && p.debut) r = r.slice(p.n.length).replace(/^[\s·:\-–—/]+/, '');
   else if (p && p.fin) r = r.slice(0, r.length - p.n.length).replace(/[\s·:\-–—/]+$/, '');
-  else if (p) r = r.replace(new RegExp('[\\s·:\\-–—/]*(?<![\\p{L}\\p{N}])' + p.n + '(?![\\p{L}\\p{N}])', 'iu'), ''); // au milieu : le livret et ce qui le sépare du mot d'avant
+  else if (p && normLiv(r.slice(p.i, p.i + p.n.length)) === p.n.toLowerCase()) { let a = p.i; while (a > 0 && /[\s·:\-–—/]/.test(r.charAt(a - 1))) a--; r = r.slice(0, a) + r.slice(p.i + p.n.length); } // au milieu : le livret (à sa place, accents compris) et ce qui le sépare du mot d'avant
   return /^retrait livret$/i.test(r) ? '' : r; }
 const TEL_DISPO = false; // essai arrêté par Théo le 24/11 (il reste sur son fichier) ; l'option reste visible tant qu'un téléphone est en mode téléphone
 // Sauvegarde dans le Drive (sauvegarde.js) : identifiant de l'appli chez Google (public, ce n'est pas un secret).
