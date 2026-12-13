@@ -1,0 +1,61 @@
+# Tests de l'appli Budget : carte
+
+Tout lancer d'un coup (environ 7 minutes) :
+
+```bash
+bash outils/tests/tout.sh <dossier de l'appli> <dossier des résultats>
+```
+
+Un seul lot : `node outils/tests/<lot>.js <dossier de l'appli> [dossier de captures]` (les `jeu*.js` prennent le chemin d'`index.html`).
+Attendu : « VERDICT: OK » (ou « TOUT VERT ») et « ERREURS JS: aucune ». Toujours avec le faux serveur, jamais le vrai fichier.
+Les captures vont dans des sous-dossiers ignorés par git : ne jamais les ajouter (dépôt public).
+
+Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` et l'historique) ; cette carte dit à quoi sert chacun.
+
+## Outillage
+| Fichier | Rôle |
+|---|---|
+| `base.js` | faux serveur, données fixes (`B.page`, `B.journal`), faux Google (`B.fauxGoogle`) |
+| `tout.sh` | lance tous les lots (4 à la fois), puis `releve.js`, `generer.sh` et le garde-fou |
+| `releve.js` | texte de 19 écrans, 16 fenêtres, calculs des 12 mois : comparer avant/après un rangement (`diff -r`) |
+| `generer.sh` | fabrique l'appli commune et vérifie la copie |
+
+## Par thème
+**Envois au fichier, hors connexion, script Google**
+- `lotX3` envois rejoués, coupure, mémoire pleine, deux fenêtres, correction avant le départ
+- `lotG` actualiser malgré des envois bloqués
+- `lotA`, `lotF1` envois refusés (« rejets »)
+- `codeX3` le script `apps-script/Code.js` dans Node (défis par année, Diagnostic, noms de catégorie)
+
+**Chiffres : bilan, courbe, budgets**
+- `lotX1` courbe du solde = fin prévue, épargne nette
+- `lotI` budgets de l'accueil, « Où faire des efforts », historique
+- `lotErgo` ergonomie 9.87–9.109 (ticket, Journal trié, Stats, budgets annuels)
+- `lotGains` gains et reventes liés
+- `lotConseils`, `lotJ`, `lotK` conseils budgets, carte « Nouveau mois »
+- `lotCatBud`, `lotReglages` catégories et budgets, Réglages
+
+**Saisie**
+- `lotH2`, `lotL`, `lotQ`, `lotR`, `lotS` saisie compacte, bouton retour, libellés, recherche
+- `lotN` épargne Mettre de côté / Retirer ; `lotN3`, `lotP`, `lotT` Payé pour d'autres
+- `lotReel` montant réel et écarts ; `lotAvance` reçu en avance ; `lotMoisSuivant` « Compter pour le mois prochain » ; `lotWrapped` bouton du bilan de l'année en janvier ; `lot120` budget annuel, ligne du Journal, Excel, livrets
+- `lotF6` espèces ; `lotLivrets` livrets liés (Théo) ; `lotTirSaisie` payé avec une tirelire
+
+**Épargne, objectifs, tirelires**
+- `lotO`, `lotX7` objectif d'épargne ; `lotTirelires` tirelires de projet
+
+**Jeu**
+- `lotX2`, `lotX4`, `lotX5` règles du jeu (preuve d'usage, envies, défis, essentiels)
+- `lotV`, `lotV2`, `lotW` jours sans dépense (charges fixes, écarts), journal d'XP
+- `lotExclus` « Ne cassent pas mes séries » ; `lotNouv` nouveautés de la collection
+- `jeuG1`, `jeuG1-jd`, `jeuG1-niveaux`, `jeuH1` saisons, niveaux, mascotte, écussons
+- `lotX6` rappel « Rien noté », voyage ; `lotB` (passation)
+
+**Achats plaisir** : `lotG2-h2`
+**Interface générale** : `g3ui` (Réglages, aucune vibration, pas de défilement de côté)
+**Départ de zéro, mois d'essai** : `lotZero`
+**Mode « données sur ce téléphone »** : `lotTel` (moteur), `lotTel2` (dans l'appli), `lotTel3` (sauvegarde Drive)
+**Récupérer mes réglages (Théo)** : `lotRecup`
+
+## Appli commune
+Ses réglages de départ diffèrent (pas de livrets, 35 h, montant réel et reçu en avance coupés…) : quelques lots échouent par construction sur la copie (lotLivrets, lotRecup, lotH2, lotTirelires, cas M de lotAvance). Pour tester la copie : remplacer le préfixe `jauge.` par `jauge-commun.` dans une copie des tests.
