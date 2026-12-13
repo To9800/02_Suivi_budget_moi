@@ -760,6 +760,7 @@ body.discret .ticket .tl span.achn{filter:none}
 [data-tampon=cire] .stamp.s-warn:not(.tprev .stamp){background:radial-gradient(circle at 35% 30%,#E0A33A,#9A6212)}
 :root[data-amb]:not([data-amb=aucune])[data-theme=dark] .fab{box-shadow:0 0 0 2px var(--glow)}
 .optrow .msc{display:flex;align-items:center;gap:4px}.optrow .msc .chip{padding:6px 8px}.optrow:has(.msc) .chip{padding-left:6px;padding-right:6px;font-size:11px;letter-spacing:-.2px}.optrow .msc .qi{margin:0}
+.envbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 10px;padding:8px 12px;border:1.5px dashed var(--rule);border-radius:12px;text-align:left;background:none;color:var(--ink)}.envbtn .ei{font-size:20px}.envbtn span:nth-child(2){flex:1;min-width:0}.envbtn b{display:block;font-size:14px}.envbtn small{display:block;font-size:12px;color:var(--ink3)}.envbtn .ea{color:var(--ink3);font-size:18px}
 .bgagn{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:2px 0 0}.bgagn i{display:block;height:100%}.bgagn em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--paper);box-shadow:0 0 0 1px var(--ink)}
 body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
 </style>
@@ -2521,11 +2522,16 @@ const TUTO = [
   ['👥', "PAYÉ POUR D'AUTRES", "Dans une dépense : ta part va dans ton budget, le reste dans « On te doit » jusqu'au remboursement.<br>• « À parts égales » : divisé entre toi et les personnes choisies.<br>• « J'avance tout (0 €) » : tu paies tout pour quelqu'un (ou tu prêtes) ; rien dans ton budget, tout noté comme dû."],
   ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux (⚙ › Chaque mois › Contrôle du solde) : tape ton compte <b>et</b> le liquide en poche ; l'appli suit ensuite les deux.<br>• Espèces oubliées = elle croira qu'il te manque de l'argent."],
   ['💶', 'ESPÈCES ET DISTRIBUTEUR', "• Achat en liquide : saisi comme les autres, avec <b>« 💶 Espèces »</b> activé ; tes espèces baissent d'autant.<br>• <b>Retrait au distributeur</b> : pas une dépense. Note-le dans ⚙ › Au quotidien › Retrait d'espèces (ou « 🏧 … retrait ? › » sous Espèces) : la banque passe dans ta poche, ton total ne bouge pas."],
+  ['🗓', 'COMPTER POUR LE MOIS PROCHAIN', "Bouton « 📅 janv. » (dépense) ou « 📅 Compter pour janvier » (revenu, épargne), les derniers jours du mois : la ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> ; une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Quand il apparaît : ⚙ › Au quotidien › Compter pour le mois prochain (5, 10, 15 derniers jours ou tout le mois). Changer ce réglage ne déplace jamais une ligne déjà notée."],
+  ['💭', "PAS SÛR ? LISTE D'ENVIES", "Une envie d'achat pas indispensable : touche « 💭 Pas sûr ? » en bas d'une dépense. On t'en reparle dans quelques jours ; abandonnée, l'argent reste chez toi (+10 XP)."],
   ['📅', 'DATE ET ACHAT À VENIR', "Date du jour par défaut.<br>• Oubli d'hier : recule avec ‹.<br>• Achat déjà prévu (avant-première…) : date après aujourd'hui (ou mois avec ›) → achat à venir, à valider le jour venu."]];
 const ligneTuto = t => `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--rule)"><span style="font-size:24px;flex:none;width:34px;text-align:center">${t[0]}</span><div style="flex:1;min-width:0"><div style="font-family:var(--mono);font-size:12px;letter-spacing:1.4px;font-weight:600;margin-bottom:3px">${t[1]}</div><div style="font-size:13px;line-height:1.45;color:var(--ink2)">${t[2]}</div></div></div>`;
+// (9.125, Théo) le « ? » de la saisie explique l'écran ouvert : Dépense, Revenu ou Épargne (tout reste dans le mode d'emploi)
+const TUTO_TYPE = { Dépense: ['DÉPENSE', "PAYÉ POUR D'AUTRES", 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', "PAS SÛR ? LISTE D'ENVIES", 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Revenu: ['REVENU', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Épargne: ['ÉPARGNE', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'] };
 function rendreTuto() {
-  $('#sheetIn').innerHTML = enteteSheet('COMMENT SAISIR', null) + `<div style="margin-top:8px">${TUTO.map(ligneTuto).join('')}</div>
-    <button class="go" data-act="tuto-ok" style="margin-top:14px">COMPRIS, ON SAISIT</button>`;
+  const ty = S.retourSaisie && S.retourSaisie.type, K = TUTO_TYPE[ty], L = K ? K.map(k => TUTO.find(t => t[1].replace(/\u00a0/g, ' ') === k)).filter(Boolean) : TUTO;
+  $('#sheetIn').innerHTML = enteteSheet(K ? 'SAISIR ' + (ty === 'Dépense' ? 'UNE DÉPENSE' : ty === 'Revenu' ? 'UN REVENU' : 'DE L\'ÉPARGNE') : 'COMMENT SAISIR', null) + `<div style="margin-top:8px">${L.map(ligneTuto).join('')}</div>
+    ${K ? '<div class="note" style="display:block;margin-top:10px">Tout le reste : ⚙ Réglages › Mode d\'emploi.</div>' : ''}<button class="go" data-act="tuto-ok" style="margin-top:14px">COMPRIS, ON SAISIT</button>`;
 }
 // ---- Mode d'emploi : tout l'essentiel pour qui découvre l'appli (reprend TUTO, INFOS et FEAT_DETAIL) ----
 const TUTO_SOLDE = ['MON SOLDE (BANQUE + ESPÈCES)', 'ESPÈCES ET DISTRIBUTEUR'];
@@ -2562,7 +2568,7 @@ function sectionsModeEmploi() {
       ['🛡️', 'MES ÉCUSSONS', "Les écussons des événements et des saisons : Stats › Progrès › Succès, bouton « 🛡️ MES ÉCUSSONS »."],
       ['🎨', 'STYLE ET COLLECTION', "Thèmes, jauges, tampons et autres cosmétiques gagnés avec les niveaux : choisis ceux que tu veux afficher."]]],
     ['saisir', '✍️', 'SAISIR', 'Le bouton + en bas, et c\'est parti.', [
-      ['➕', 'LE BOUTON +', "Dépense, Revenu ou Épargne › catégorie › montant › ENREGISTRER (libellé facultatif). « ? AIDE » en haut de la saisie rappelle tout ça.<br>• Ligne qui concerne déjà le mois suivant (prime reçue le 29/12) : « 📅 Compter pour janvier », elle garde sa vraie date."]].concat(TUTO.filter(t => !TUTO_SOLDE.includes(t[1])))],
+      ['➕', 'LE BOUTON +', "Dépense, Revenu ou Épargne › catégorie › montant › ENREGISTRER (libellé facultatif). Le « ? » à côté de NOUVELLE LIGNE explique l'écran ouvert (dépense, revenu ou épargne).<br>• Ligne qui concerne déjà le mois suivant (prime reçue le 29/12) : « 📅 Compter pour janvier », elle garde sa vraie date."]].concat(TUTO.filter(t => !TUTO_SOLDE.includes(t[1])))],
     ['solde', '🏦', 'SOLDE ET ESPÈCES', 'Recaler l\'appli sur ton compte, gérer le liquide.', TUTO.filter(t => TUTO_SOLDE.includes(t[1])).concat([
       ['⇄', 'SUR TES COMPTES', "Touche le grand chiffre de l'accueil : argent restant du mois ↔ ce qu'il y a sur tes comptes aujourd'hui (estimé, sans les espèces, rappelées en petit dessous)."]])],
     ['envois', '🔄', 'ENVOIS', 'Comment tes saisies arrivent dans le fichier.', [
@@ -2603,12 +2609,12 @@ const ymSaisie = f => moisSuivantOK(f) ? (f.m === 12 ? [f.y + 1, 1] : [f.y, f.m 
 const moisSuivantOK = f => !!f && !!f.moisSuiv && f.mode === 'add' && MS_TYPES.includes(f.type) && !(f.type === 'Dépense' && (f.partage || f.tirDep)) && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj());
 // (9.125, Théo) le bouton n'apparaît que les derniers jours du mois (réglage msJours) ; pour une dépense, en petit à côté d'Espèces
 const msVisible = f => !!f && f.mode === 'add' && MS_TYPES.includes(f.type) && !(f.type === 'Dépense' && (f.partage || f.tirDep)) && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj()) && (!!f.moisSuiv || dim(f.y, f.m) - now.getDate() < msJours());
-const chipMoisSuivant = f => msVisible(f) ? `<span class="msc"><button class="chip opt ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv" aria-pressed="${f.moisSuiv ? 'true' : 'false'}" aria-label="Compter pour ${MOIS[f.m % 12].toLowerCase()}">📅 ${MC[f.m % 12]}</button>${qi('moisSuiv')}</span>` : '';
+const chipMoisSuivant = f => msVisible(f) ? `<span class="msc"><button class="chip opt ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv" aria-pressed="${f.moisSuiv ? 'true' : 'false'}" aria-label="Compter pour ${MOIS[f.m % 12].toLowerCase()}">📅 ${MC[f.m % 12]}</button></span>` : ''; // (9.125, Théo) explication dans le « ? » de NOUVELLE LIGNE
 function blocMoisSuivant(f) {
   if (!msVisible(f)) return '';
   const ns = MOIS[f.m % 12].toLowerCase(), note = moisSuivantOK(f) ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns}, daté ${f.date && f.date !== auj() ? 'du ' + jjmm(f.date) : "d'aujourd'hui"} : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.${avanceOn() ? ' « Sur tes comptes » en tient compte dès aujourd\'hui.' : ''}</div>` : '';
   if (f.type === 'Dépense') return note; // le bouton est sur la ligne d'Espèces
-  return `<div class="chips" style="margin:0 0 8px;align-items:center;flex-wrap:nowrap"><button class="chip ${f.type === 'Épargne' ? '' : 'opt '}${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${note}`;
+  return `<div class="chips" style="margin:0 0 8px;align-items:center;flex-wrap:nowrap"><button class="chip ${f.type === 'Épargne' ? '' : 'opt '}${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button></div>${note}`;
 }
 // (9.57) Saisie REVENU / DÉPENSE : si la catégorie a une ligne dans l'Échéancier ce mois-là, on peut noter le montant réel
 // (salaire différent, abonnement qui change…) : l'appli crée l'écart toute seule (même calcul que Prévu › MONTANT RÉEL).
@@ -2652,7 +2658,7 @@ function rendreForm() {
   }
   const sugH = htmlSugLib();
   $('#sheetIn').innerHTML = `<div class="fsai"><div class="grab"></div>
-    <div class="shead"><span>${f.mode === 'edit' ? 'MODIFIER LA LIGNE' : futur ? (f.type === 'Revenu' ? 'REVENU PRÉVU' : f.type === 'Épargne' ? 'ÉPARGNE PRÉVUE' : 'ACHAT PRÉVU') : 'NOUVELLE LIGNE'} ${LS.get('aidesOff', false) ? '' : `<button class="lnk" data-act="tuto" style="margin-left:6px">? AIDE</button>`}</span><button class="ibtn" data-act="close" aria-label="Fermer">${ico.x}</button></div>
+    <div class="shead"><span>${f.mode === 'edit' ? 'MODIFIER LA LIGNE' : futur ? (f.type === 'Revenu' ? 'REVENU PRÉVU' : f.type === 'Épargne' ? 'ÉPARGNE PRÉVUE' : 'ACHAT PRÉVU') : 'NOUVELLE LIGNE'} ${LS.get('aidesOff', false) ? '' : `<span class="qi" data-act="tuto" role="button" aria-label="Aide de la saisie" style="margin-left:6px">?</span>`}</span><button class="ibtn" data-act="close" aria-label="Fermer">${ico.x}</button></div>
     <div class="seg">${Object.keys(TYPES).map(t => `<button class="${f.type === t ? 'on' : ''}" data-act="type" data-t="${t}">${t.toUpperCase()}</button>`).join('')}</div>
     ${f.type === 'Épargne' ? `<div class="seg" style="margin:6px 0 0"><button class="${f.sens !== 'retrait' ? 'on' : ''}" data-act="sens" data-s="verser">↓ METTRE DE CÔTÉ</button><button class="${f.sens === 'retrait' ? 'on' : ''}" data-act="sens" data-s="retrait">↑ RETIRER</button></div>` : ''}
     <div class="amt ${montantNum() ? '' : 'zero'}" id="amt">${esc(montantAff(f.montant))}</div><div class="hhint" id="hhint"></div>
@@ -2686,7 +2692,7 @@ function rendreForm() {
     <input class="libin" id="lib" placeholder="Libellé (facultatif)" value="${esc(f.lib)}" autocomplete="off" maxlength="80" enterkeyhint="done">
     <div class="chips" id="libsug" style="margin:-4px 0 8px;${sugH ? '' : 'display:none'}">${sugH}</div>
     <div class="pad">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k => `<button data-k="${k}">${k === '⌫' ? ico.back : k}</button>`).join('')}</div>
-    ${f.type === 'Dépense' && f.mode === 'add' && !futur ? `<div class="mrow envlnk" style="margin:2px 0 8px"><button class="lnk" data-act="env-depuis">💭 PAS SÛR ? METS-LE EN LISTE D'ENVIES</button></div>` : ''}
+    ${f.type === 'Dépense' && f.mode === 'add' && !futur ? `<button class="envlnk envbtn" data-act="env-depuis"><span class="ei">💭</span><span><b>Pas sûr ?</b><small>Mets-le en liste d'envies, on en reparle</small></span><span class="ea">›</span></button>` : ''}
     <div class="err" id="ferr"></div>
     <button class="go" data-act="save">${f.mode === 'edit' ? 'ENREGISTRER LES MODIFS' : futur ? 'PRÉVOIR POUR ' + esc(MOIS[f.m - 1].toUpperCase()) : 'ENREGISTRER'}</button>
     ${f.mode === 'edit' && f.type === 'Dépense' && reventeDe(f.cat) && f.lib ? `<button class="ghost" data-act="revendu">♻ REVENDU ? NOTER LA REVENTE</button>` : ''}
