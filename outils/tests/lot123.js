@@ -40,12 +40,16 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const g = await P.p.evaluate(() => { S.y = 2026; rendre(true); document.querySelector('[data-act="gomois"][data-m="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return { tab: S.tab, v: S.statsVue, m: S.m }; });
   ok('F_mois', g.tab === 'stats' && g.v === 'mois' && g.m === 3, g);
   // G : graphique du non dépensé sans courbe du cumul
-  const h = await P.p.evaluate(() => { S.statsVue = 'annee'; rendre(true); const sv = document.querySelector('svg[aria-label="Non dépensé par mois et cumul"]'); return sv ? sv.querySelectorAll('path').length : -1; });
+  const h = await P.p.evaluate(() => { S.statsVue = 'annee'; rendre(true); const sv = document.querySelector('svg[aria-label="Non dépensé par mois"]'); return sv ? sv.querySelectorAll('path').length : -1; });
   ok('G_sansCourbe', h === 0, h);
   // H : Bilans dans Stats, plus dans Progrès
   const k = await P.p.evaluate(() => { rendre(true); const seg = [...document.querySelectorAll('[data-act^="sv:"]')].map(x => x.textContent); S.statsVue = 'bilans'; rendre(true); const bil = /BILANS/.test(document.querySelector('#view').innerText);
     S.statsVue = 'progres'; rendre(true); const pt = [...document.querySelectorAll('.ptabs button')].map(x => x.textContent); return { seg, bil, pt }; });
   ok('H_bilans', k.seg.includes('BILANS') && k.bil && !k.pt.includes('BILANS'), k);
+  // I (avocat) : après un saut en 2025 dans Stats, « + » saisit au mois en cours et l'Accueil revient au mois en cours
+  const i = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="an-y"]').click(); ouvrirSaisie(null); const f = { y: S.form && S.form.y, m: S.form && S.form.m }; fermer();
+    document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m, tab: S.tab }; });
+  ok('I_retourMois', i.y === 2026 && i.m === 12 && i.tab === 'home', i);
   await b.close();
   for (const x in OK) console.log((OK[x] ? 'OK ' : 'NON ') + x + ' ' + JSON.stringify(R[x]).slice(0, 500));
   console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));

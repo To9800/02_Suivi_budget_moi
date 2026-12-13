@@ -2495,7 +2495,7 @@ function htmlSugLib() {
 function majSugLib() { const z = $('#libsug'); if (z) { const h = htmlSugLib(); z.innerHTML = h; z.style.display = h ? '' : 'none'; } }
 function ouvrirSaisie(e, dup) {
   const t = e ? typeDe(e.cat) : 'Dépense';
-  const ym = statut(S.y, S.m) === 'futur' ? { y: now.getFullYear(), m: now.getMonth() + 1 } : { y: S.y, m: S.m };
+  const ym = statut(S.y, S.m) === 'futur' || S.navStats ? { y: now.getFullYear(), m: now.getMonth() + 1 } : { y: S.y, m: S.m }; // (9.123, avocat) après un saut d'année dans Stats, la saisie part au mois en cours
   S.form = e && !dup ? { mode: 'edit', id: e.id, row: e.row, type: t, montant: String(e.montant).replace('.', ','), cat: e.cat, lib: e.lib === e.cat ? '' : e.lib, y: e.y || S.y, m: e.m || S.m, date: e.date || null, all: false, arm: false, jour: null, especes: !!e.especes }
     : { mode: 'add', type: t, montant: e ? String(e.montant).replace('.', ',') : '', cat: e ? e.cat : null, lib: e && e.lib !== e.cat ? e.lib : '', y: ym.y, m: ym.m, date: dateDefaut(ym.y, ym.m), all: false, arm: false, jour: null, especes: !!(e && e.especes) };
   if (!LS.get('tutoVu', false)) { S.retourSaisie = S.form; S.form = { mode: 'tuto' }; }
@@ -2538,7 +2538,7 @@ function sectionsModeEmploi() {
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
       ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : Année · Mois · Bilans · Progrès.<br>• <b>Année</b> : ‹ 2025 | 2027 › pour changer d'année. « Où part l'argent » : un anneau « sur 100 € » (<b>Tout</b> = charges fixes / essentiels / plaisir ; <b>Charges fixes</b> ; <b>Courantes</b>), en petit l'an passé, puis la liste en € (touche une catégorie : son détail et ses années côte à côte). Ensuite mois par mois (touche un mois pour son détail), ton épargne, tes abonnements, la comparaison des années.<br>• <b>Mois</b> : détail par catégorie ; « +25 % » = au-dessus de ta moyenne (mois terminé seulement).<br>• <b>Bilans</b> : le récap de chaque mois et de chaque année.<br>• <b>Astuce</b> : glisse le doigt de côté au milieu de l'écran pour changer de vue (dans Progrès : Défis, Succès, Style). Accueil et Journal : change de mois ; Prévu : « Ce mois-ci » ↔ « Tout l'échéancier »."]]],
     ['progres', '🏆', 'PROGRÈS ET DÉFIS', 'Dans Stats › PROGRÈS : défis, succès et collection (les bilans sont dans Stats › BILANS). Pour rendre le budget un peu plus amusant.', [
-      ['📜', 'BILANS', "Le récap de chaque mois (du 1er au 5) et l'historique."],
+      ['📜', 'BILANS', "Stats › BILANS : le récap de chaque mois (du 1er au 5) et l'historique."],
       ['🐷', 'MES TIRELIRES', "Une tirelire par projet (ex. « Japon », 2 000 € pour juin) : une <b>partie</b> de ton épargne, pas de l'argent en plus.<br>• <b>Créer</b> : Stats › Progrès › Défis › MES TIRELIRES › + NOUVELLE (objectif et date facultatifs), ou + › ÉPARGNE.<br>• <b>Remplir</b> : en mettant de côté (ou retirant), touche <b>🐷 Japon</b> sous « POUR UN PROJET ». Plus vite : ouvre-la › <b>↓ METTRE DE CÔTÉ</b> (ou ↑ RETIRER), tape le montant, regarde la pièce tomber.<br>• <b>Virement programmé</b> (ex. 50 € le 5) : dans <b>Prévu</b>, ligne d'épargne › tirelire sous « POUR UN PROJET » ; elle grossit seule.<br>• <b>Accueil</b> : ce qu'elle contient, ce qu'il manque et combien mettre par mois (rappelé du 1er au 7 par « Nouveau mois »).<br>• <b>Cochon en verre</b> : une pièce tombe à chaque versement (son à couper dans le détail) ; message à 25, 50, 75 %. Image, « Aucune » ou ton emoji. Touche-le pour rejouer.<br>• « En avance / Il manque … » : ton rythme jusqu'à la date.<br>• <b>Objectif atteint</b> (au plus tôt le mois après la création) : <b>+25 XP</b> de 200 à 499 €, <b>+60 XP</b> de 500 à 1 499 €, <b>+150 XP</b> dès 1 500 € ; une fois par tirelire, une par mois au plus (la plus grosse), si tu as plus versé que retiré ce mois-là.<br>• <b>💸 Dépenser</b> (musée, hôtel…) : ouvre-la › 💸 Dépenser › montant, libellé. Dépense dans « Ses dépenses vont dans » (Voyages par défaut), même montant retiré de la tirelire et de l'épargne : ton mois ne bouge pas.<br>• <b>Virement programmé</b> + budget pour ces dépenses (Voyages) : choisis ce budget sous « Ses dépenses vont dans », il ne compte plus 2 fois (« 🐷 payé par ta tirelire »).<br>• Saisie Voyages ou Biens personnels : puce « 🐷 Payé avec une tirelire ? ».<br>• Projet fini : ouvre-la › TERMINER."],
       ['🎯', 'DÉFIS', "Stats › Progrès › Défis : tes séries, le défi du mois, le défi de la semaine, la mission et les événements en cours (détail juste en dessous)."],
       ['🏁', 'DÉFI DU MOIS', "Tu le choisis (Stats › Progrès › Défis) : un budget et un plafond <b>au moins 10 % sous le budget</b> (Loisirs 100 € → 90 € au plus).<br>• Lancement <b>du 1er au 5 du mois</b> (tout modifiable jusqu'au 5) ; pas lancé → attend le mois suivant.<br>• Après le 5 : seulement <b>baisser</b> le plafond (ni relever, ni changer de budget, ni abandonner). Ex. défi Loisirs à 80 € : le 12, 70 € oui, 90 € non.<br>• Verdict le 1er du mois suivant, si tu as saisi tes dépenses du mois."],
@@ -3600,7 +3600,7 @@ function montantCat(cat, y, m) { const p = calc(y, m).par[cat]; return p ? p.j +
 // (9.121, Théo) fiche d'une catégorie : « Mes années côte à côte » (Journal + Prévu, comme le reste de la fiche), dès 2 années
 function anneesCote(cat) {
   const ys = S.journal.filter(e => !e.deleted && e.y && e.cat === cat).map(e => e.y), cy = now.getFullYear(), cm = now.getMonth() + 1;
-  if (!ys.length) return ''; const a0 = Math.max(cy - 30, Math.min(...ys)); if (a0 >= cy) return ''; // borne : une année erronée (1900) ne fait pas calculer un siècle
+  if (!ys.length) return ''; const a0 = Math.max(cy - 30, ys.reduce((a, b) => Math.min(a, b), cy)); if (a0 >= cy) return ''; // borne : une année erronée (1900) ne fait pas calculer un siècle
   const tAn = (a, k1) => { let t = 0; for (let k = 1; k <= k1; k++) t += montantCat(cat, a, k); return t; };
   const L = []; for (let a = a0; a <= cy; a++) L.push({ a, v: tAn(a, a < cy ? 12 : cm), cours: a === cy });
   const mx = Math.max(1, ...L.map(o => Math.abs(o.v)));
@@ -3695,7 +3695,7 @@ function retirerDefi() {
 function vueProgres() {
   const y = now.getFullYear(), m = now.getMonth() + 1, d = etatDefi(y, m);
   const ej = on('jeu') ? etatJeu() : null;
-  const T = { bilans: contenuBilans() }; // (9.123) gardé pour ce test de visibilité ; affiché dans Stats › Bilans
+  const T = {}; // (9.123) les bilans sont dans Stats › Bilans
   return vueProgresSuite(y, m, d, ej, T);
 }
 function contenuBilans() {
@@ -5917,7 +5917,7 @@ function graphEpargne(l) {
   const pts = l.map(x => { cum += x.nd; return { x, cum }; });
   const vals = pts.map(p => p.x.nd).concat([0]); // (9.123, ergonome) sans la courbe du cumul, qui écrasait les barres
   const mx = Math.max(...vals), mn = Math.min(...vals), sc = v => 10 + (mx - v) / ((mx - mn) || 1) * (H - 30);
-  let s = `<svg viewBox="0 0 ${W + AXE_L} ${H}" style="width:100%" role="img" aria-label="Non dépensé par mois et cumul">` + axeY(mn, mx, sc, W) + `<g transform="translate(${AXE_L} 0)"><line x1="0" x2="${W}" y1="${sc(0)}" y2="${sc(0)}" stroke="var(--rule)"/>`;
+  let s = `<svg viewBox="0 0 ${W + AXE_L} ${H}" style="width:100%" role="img" aria-label="Non dépensé par mois">` + axeY(mn, mx, sc, W) + `<g transform="translate(${AXE_L} 0)"><line x1="0" x2="${W}" y1="${sc(0)}" y2="${sc(0)}" stroke="var(--rule)"/>`;
   pts.forEach((p, i) => { const v = p.x.nd, y0 = sc(0), y1 = sc(v); s += `<rect x="${i * bw + 6}" y="${Math.min(y0, y1)}" width="${bw - 12}" height="${Math.max(1, Math.abs(y1 - y0))}" rx="1.5" fill="${v < 0 ? 'var(--bad)' : 'var(--ok)'}" opacity="${p.x.reel ? 0.85 : 0.3}"/>`; });
   pts.forEach((p, i) => s += `<text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="var(--ink3)">${MC[p.x.m - 1][0].toUpperCase()}</text>`);
   return s + `</g></svg><div class="legende"><span><i style="background:var(--ok)"></i>non dépensé du mois</span><span><i style="background:var(--bad)"></i>dépensé plus que gagné</span></div>`;
@@ -5963,10 +5963,10 @@ function blocOuPart(cl, tot, prev, y, dern) {
     if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:4px">📺 Dont <b>abonnements : ${Math.round(abo / sT * 100)} € sur 100 €</b> de toutes tes dépenses, soit ${e0(abo)} ${dern < 12 ? 'de janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'sur l\'année'}.</div>`; }
   // la liste en € (touche une ligne pour sa fiche)
   const mx = tot[liste[0]];
-  h += `<div class="sbar" style="padding-top:8px;padding-bottom:0"><span class="n muted" style="font-size:11px">EN EUROS</span><span class="b" style="background:none"></span><span class="v"></span><span class="d muted" style="font-size:11px">VS ${y - 1}</span></div>`;
+  h += `<div class="sbar" style="padding-top:8px;padding-bottom:0"><span class="n muted" style="font-size:11px;width:auto;white-space:nowrap">EN EUROS · ${v === 'tout' ? 'TOUT' : v === 'fix' ? 'CHARGES FIXES' : 'COURANTES'}</span><span class="b" style="background:none"></span><span class="v"></span><span class="d muted" style="font-size:11px">VS ${y - 1}</span></div>`;
   liste.slice(0, S.allCat ? 99 : 8).forEach(n => h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))} <span class="muted">›</span></span></button>`);
   if (liste.length > 8) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + liste.length + ') ▾'}</button>`;
-  return h + `<div class="note" style="display:block;margin-top:6px;font-size:12px">Touche une catégorie pour voir son détail et ses années côte à côte.</div>`;
+  return h;
 }
 function statsAnnee(y) {
   const l = moisAnnee(y), r = l.filter(x => x.reel), cm = catMap();
@@ -5974,7 +5974,7 @@ function statsAnnee(y) {
   const proj = l.reduce((s, x) => s + x.nd, 0);
   let h = '';
   const cy = now.getFullYear(), enC = y === cy; // (9.93)
-  { const ys = S.journal.filter(e => !e.deleted && e.y).map(e => e.y), a0 = Math.max(cy - 40, ys.length ? Math.min(...ys) : cy); // (9.123, ergonome) changer d'année sans 12 appuis sur ‹
+  { const a0 = Math.max(cy - 40, S.journal.reduce((a, e) => !e.deleted && e.y ? Math.min(a, e.y) : a, cy)); // reduce : pas de Math.min(...) sur un très long Journal (limite de Safari) // (9.123, ergonome) changer d'année sans 12 appuis sur ‹
     if (a0 < cy || y !== cy) h += `<div class="anav" style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">${y > a0 ? `<button class="chip" data-act="an-y" data-d="-1">‹ ${y - 1}</button>` : '<span></span>'}<b class="mono" style="letter-spacing:1px">${y}</b>${y < cy ? `<button class="chip" data-act="an-y" data-d="1">${y + 1} ›</button>` : '<span></span>'}</div>`; } // (9.93) le mois en cours n'est pas compté comme terminé
   if (!r.length) h += `<div class="note" style="margin-top:12px">${y > cy ? `${y} n'a pas encore commencé : tout ce qui suit est prévu.` : `Aucun mois terminé en ${y} : ${MOIS[now.getMonth()]} est en cours (en pâle ci-dessous).`}</div>`;
   h += `<div class="ticket" style="margin-top:12px">
@@ -6589,7 +6589,8 @@ document.addEventListener('click', ev => {
   const el = ev.target.closest('[data-act]'); if (!el) return;
   const a = el.dataset.act;
   if (!S.form && el.closest('#sheetIn') && a !== 'close') return; // feuille déjà fermée : clic fantôme ignoré
-  if (a.startsWith('tab:')) { S.tab = a.slice(4); if (S.tab !== 'journal') { S.filtre.cat = null; S.filtre.grp = null; } rendre(); scrollTo(0, 0); return; }
+  if (a.startsWith('tab:')) { S.tab = a.slice(4); if (S.tab !== 'stats' && S.navStats) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; S.navStats = 0; } // (9.123) en quittant Stats après un saut d'année : retour au mois en cours
+    if (S.tab !== 'journal') { S.filtre.cat = null; S.filtre.grp = null; } rendre(); scrollTo(0, 0); return; }
   if (a.startsWith('grp:')) { S.filtre = { cat: null, q: '', grp: a.slice(4) }; S.tab = 'journal'; rendre(); scrollTo(0, 0); return; }
   if (a.startsWith('mg:y:')) { S.form.y += +a.slice(5); rendreMoisGrille(); return; }
   if (a.startsWith('mg:m:')) { S.y = S.form.y; S.m = +a.slice(5); fermer(); rendre(); return; }
@@ -6797,8 +6798,8 @@ document.addEventListener('click', ev => {
     case 'defi-cat': S.form.cat = el.dataset.cat; if (!S.form.touche) S.form.montant = defiSuggere(S.form.cat); rendreDefi(); break;
     case 'defi-ok': okDefi(); break;
     case 'defi-del': if (!S.form.arm) { S.form.arm = true; rendreDefi(); } else retirerDefi(); break;
-    case 'gomois': S.m = +el.dataset.m; S.statsVue = 'mois'; rendre(true); scrollTo(0, 0); break; // (9.123, ergonome) reste dans Stats
-    case 'an-y': S.y += +el.dataset.d; rendre(true); break;
+    case 'gomois': S.m = +el.dataset.m; S.navStats = S.navStats || S.y !== now.getFullYear(); S.statsVue = 'mois'; rendre(true); scrollTo(0, 0); break; // (9.123, ergonome) reste dans Stats
+    case 'an-y': S.y += +el.dataset.d; S.navStats = S.y !== now.getFullYear(); rendre(true); break;
     case 'anvue': S.anVue = el.dataset.v; rendre(true); break;
     case 'fiche': S.form = { mode: 'fiche', cat: el.dataset.cat }; rendreForm(); ouvrirSheet(); break;
     case 'fiche-journal': { const c = el.dataset.cat || S.form.cat; fermer(); S.filtre = { cat: c, q: '', grp: null }; S.tab = 'journal'; rendre(); scrollTo(0, 0); break; }
