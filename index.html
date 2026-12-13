@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.135';
+const VERSION = '9.136';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -830,6 +830,9 @@ const API_UID = '5.14';
 // ou si ce téléphone est déjà passé en mode téléphone.
 const REEL_DEFAUT = true; // (9.63) « Montant réel » (écarts sur l'Échéancier) actif par défaut ? Théo : oui ; appli commune : non (Réglages › Au quotidien)
 const reelOn = () => !!LS.get('reelOn', REEL_DEFAUT);
+// (9.136, Théo) option : au contrôle du solde, proposer de noter l'argent manquant (écart ≤ −20 €) comme dépense « Écart de solde » (jamais automatique)
+const ECART_DEP_MIN = 20, ecartDepOn = () => !!LS.get('ecartDep', false);
+const catEcartDep = () => { const C = cats().filter(c => c.type === 'Dépense'); return (C.find(c => /^divers$/i.test(c.nom.trim())) || C.find(c => c.groupe === 'Divers') || {}).nom || null; };
 // (9.64) Rappel « montant réel » : le lendemain du jour prévu, l'accueil demande le vrai montant (lignes choisies dans leur fiche, Prévu › 🔔).
 const RAPPELS_DEFAUT = ['Remboursements Spliit']; // début de libellé des lignes rappelées par défaut (Théo seulement ; appli commune : aucune)
 const rapReel = () => { const l = LS.get('rapReel', null); return Array.isArray(l) ? l : RAPPELS_DEFAUT; };
@@ -2527,7 +2530,7 @@ const TUTO = [
   ['🐷', 'ÉPARGNE', "Seulement l'argent <b>mis de côté</b> (livret, PEA, assurance vie, crypto…) : il remplit ton objectif d'épargne.<br>• Sortir de l'argent : <b>↑ Retirer</b> en haut de l'onglet.<br>• Transfert d'un placement à un autre (livret A → PEA) : ne se saisit pas (suivi de patrimoine).<br>• <b>Tirelires</b> (ex. « Japon ») : crée-les dans Stats › Progrès › Défis › MES TIRELIRES, puis choisis-en une sous « POUR UN PROJET ». Une partie de ton épargne, pas de l'argent en plus." + (LIVRETS_LIES ? "<br>• <b>Livret A, LDDS, LEP</b> : touche le compte sous « SUR QUEL COMPTE ? » : la ligne (retraits aussi) est recopiée toute seule dans ton Portefeuille &amp; Épargne dans l'heure." : '')],
   ['🔁', 'PRÉLÈVEMENTS RÉGULIERS', "Loyer, abonnements, salaire, virement d'épargne automatique : une fois dans l'onglet <b>Prévu</b>, jamais en plus ici (sinon ils comptent deux fois)."],
   ['👥', "PAYÉ POUR D'AUTRES", "Dans une dépense : ta part va dans ton budget, le reste dans « On te doit » jusqu'au remboursement.<br>• « À parts égales » : divisé entre toi et les personnes choisies.<br>• « J'avance tout (0 €) » : tu paies tout pour quelqu'un (ou tu prêtes) ; rien dans ton budget, tout noté comme dû."],
-  ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux (⚙ › Chaque mois › Contrôle du solde) : tape ton compte <b>et</b> le liquide en poche ; l'appli suit ensuite les deux.<br>• Espèces oubliées = elle croira qu'il te manque de l'argent."],
+  ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux (⚙ › Chaque mois › Contrôle du solde) : tape ton compte <b>et</b> le liquide en poche ; l'appli suit ensuite les deux.<br>• Espèces oubliées = elle croira qu'il te manque de l'argent.<br>• Option (Réglages › Au quotidien › Écart du solde en dépense) : s'il manque au moins 20 €, tu peux les noter en dépense « Écart de solde » (Divers, aujourd'hui) au lieu de les laisser disparaître ; elle ne casse aucun jour sans dépense. Retrouvé la vraie dépense ? Supprime la ligne « Écart de solde »."],
   ['💶', 'ESPÈCES ET DISTRIBUTEUR', "• Achat en liquide : saisi comme les autres, avec <b>« 💶 Espèces »</b> activé ; tes espèces baissent d'autant.<br>• <b>Retrait au distributeur</b> : pas une dépense. Note-le dans ⚙ › Au quotidien › Retrait d'espèces (ou « 🏧 … retrait ? › » sous Espèces) : la banque passe dans ta poche, ton total ne bouge pas."],
   ['🗓', 'COMPTER POUR LE MOIS PROCHAIN', "Bouton « 📅 janv. » (dépense) ou « 📅 Compter pour janvier » (revenu, épargne), les derniers jours du mois : la ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> ; une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Quand il apparaît : ⚙ › Au quotidien › Compter pour le mois prochain (5, 10, 15 derniers jours ou tout le mois). Changer ce réglage ne déplace jamais une ligne déjà notée."],
   ['💭', "PAS SÛR ? LISTE D'ENVIES", "Une envie d'achat pas indispensable : touche « 💭 Pas sûr ? » en bas d'une dépense. On t'en reparle dans quelques jours ; abandonnée, l'argent reste chez toi (+10 XP)."],
@@ -3190,12 +3193,18 @@ function majSolde() {
     : e == null ? '<span class="muted">Premier relevé : l\'appli partira de ce montant.</span>'
     : Math.abs(e) <= 5 ? `<span class="c-ok">L'appli était juste (écart ${e >= 0 ? '+' : ''}${e2(e)} €) ✓</span>`
     : `<span class="muted">L'appli calculait ${e2(t - e)} € (écart ${e >= 0 ? '+' : ''}${e2(e)} €). Pas grave : ton solde devient la référence. ${e < 0 ? 'Une dépense pas saisie ?' : 'Un revenu pas saisi ?'}</span>`;
+  const zd = $('#secdep'); if (zd) { const c = ecartDepPossible(e); zd.innerHTML = c ? `<button class="chip ${S.form.ecDep ? 'on' : ''}" data-act="s-ecdep" style="margin-top:6px;white-space:normal;text-align:left">${S.form.ecDep ? '✓ ' : ''}Noter les ${e0(-e)} manquants en dépense (${esc(c)})</button>` : ''; }
 }
+// (9.136) l'écart peut-il devenir une dépense ? option allumée, argent manquant d'au moins 20 €, une catégorie Divers
+function ecartDepPossible(e) { return ecartDepOn() && e != null && e <= -ECART_DEP_MIN ? catEcartDep() : null; }
 function okSolde() {
   const f = S.form, t = totalSaisi();
   if (avantDebut()) { const pm = departMois(); $('#ferr').textContent = `Ton budget démarre le 1er ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : note ton solde ce jour-là (la carte « Nouveau mois » te le proposera).`; return; } // (9.77)
   if (t == null) { $('#ferr').textContent = 'Tape le solde de ton compte'; return; }
   const y = now.getFullYear(), m = now.getMonth() + 1, e = ecartSolde(), esp = numTxt(f.especes) || 0;
+  // 0) (9.136, option) l'argent manquant devient une dépense « Écart de solde » AVANT de recaler : la base ne bouge plus, l'écart est expliqué
+  const cD = f.ecDep ? ecartDepPossible(e) : null, dep = cD ? Math.round(-e * 100) / 100 : 0;
+  if (cD) { const ed = { id: uid(), row: null, date: auj(), mois: moisLabel(y, m), lib: 'Écart de solde', cat: cD, montant: dep, especes: false, y, m, srv: null, pending: true, nw: true }; S.journal.push(ed); memo = new Map(); enfiler({ op: 'add', id: ed.id }); }
   // 1) l'appli repart de ce montant (base interne recalée)
   const v = Math.round((t - soldeCalcule(y, m, 0)) * 100) / 100;
   S.data.soldes = S.data.soldes || {}; S.data.soldes[String(y)] = v; memo = new Map();
@@ -3204,12 +3213,13 @@ function okSolde() {
   if (m > 1) { const fin = Math.round((soldeCalcule(y, m - 1) - esp) * 100) / 100, mo = MOIS[m - 2][0].toUpperCase() + MOIS[m - 2].slice(1); appel('solde-ctrl', { mois: mo, solde: fin, especes: esp }); S.data.controle = { mois: mo, solde: fin, especes: esp }; }
   else { appel('solde-ctrl', { mois: 'Janvier', solde: null, especes: esp }); S.data.controle = { mois: 'Janvier', solde: null, especes: esp }; } // l'appli suit tout de suite (E6)
   const hist = LS.get('controles', []);
-  hist.unshift({ date: now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), mois: MC[m - 1] + ' ' + y, ecart: e == null ? 0 : Math.round(e * 100) / 100, solde: Math.round(t * 100) / 100 });
+  hist.unshift({ date: now.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }), mois: MC[m - 1] + ' ' + y, ecart: e == null ? 0 : Math.round(e * 100) / 100, solde: Math.round(t * 100) / 100, ...(cD ? { dep } : {}) });
   LS.set('controles', hist.slice(0, 24)); LS.set('ctrlFait', nowYM());
   // 3) espèces : les espèces déclarées deviennent la nouvelle base, la liste des retraits repart de zéro
   const pe = { depuis: auj(), base: Math.round(esp * 100) / 100, r: [] }, dj = sommeEspeces(null, auj()); if (dj) pe.deja = dj;
   setPref('especes', pe); sauver();
   fermer(); rendre(true);
+  if (cD) { toast(`Solde noté ✓ ${e0(dep)} notés en dépense (${cD}, « Écart de solde »)`); return; }
   toast(e == null || Math.abs(e) <= 5 ? 'Solde noté ✓ L\'appli repart de ' + e0(t) : 'Solde noté : écart de ' + e0(e) + ' absorbé, l\'appli repart de ' + e0(t));
 }
 function rendreSolde() {
@@ -3234,7 +3244,7 @@ function rendreSolde() {
       <input class="libin" data-f="banque" inputmode="decimal" placeholder="Solde de ton compte en €" value="${esc(f.banque)}"></div>
     <div class="grp">ESPÈCES EN POCHE AUJOURD'HUI</div><input class="libin" data-f="especes" inputmode="decimal" placeholder="Liquide que tu as sur toi, en €" value="${esc(f.especes)}" style="margin-top:0">
     ${(avanceSal() || d >= 20) && sal > 0 ? `<button class="chip ${f.salDeja ? 'on' : ''}" data-act="s-sal" style="margin-top:2px;white-space:normal;text-align:left">${f.salDeja ? '✓ ' : ''}Mon salaire ${avanceSal() ? 'reçu en avance' : 'du mois prochain'} (${e0(sal)}) est déjà sur le compte</button>` : ''}${mvtsAnticipes() ? `<div class="note" style="display:block;margin:4px 0">Déjà passé sur le compte et compté pour ${MOIS[moisSuivantYM().m - 1].toLowerCase()} : ${txtMvts()}. L'appli en tient compte toute seule.</div>` : ''}
-    <div class="hint" id="secart" style="margin-top:6px"></div><div class="err" id="ferr"></div>
+    <div class="hint" id="secart" style="margin-top:6px"></div><div id="secdep"></div><div class="err" id="ferr"></div>
     <button class="go" data-act="s-ok">C'EST MON SOLDE</button>
     <div class="note" style="display:block">Ce montant devient la référence : la jauge « solde », le point bas et les prévisions partent de là. L'écart n'est qu'une info, tu n'as rien à recaler toi-même. Le fichier est mis à jour tout seul.</div>`;
   const hist = LS.get('controles', []).slice(0, 5);
@@ -3582,6 +3592,7 @@ function rendreReglages() {
     ${op('ret-go', "🏧 Retrait d'espèces", 'de la banque à ta poche', '›')}
     ${op('achats-reglages', '🛍 Achats plaisir', 'envies, petits achats, prix en heures', '›')}
     ${tg('reelon', reelOn(), 'Montant réel', "noter qu'un salaire ou un prélèvement prévu a été différent ce mois-ci")}
+    ${tg('ecartdep', ecartDepOn(), 'Écart du solde en dépense', "au contrôle du solde, noter l'argent manquant en dépense")}
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire ou revenu reçu avant le 1er : sur ton compte tout de suite, compté pour le mois suivant")}
     <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">le bouton 📅 apparaît dans la saisie les derniers jours du mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>
@@ -6141,7 +6152,7 @@ function statsMois(y, m) {
 /* ================= VERROU ================= */
 const URL_OK = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
 function oublierCompte() {
-  ['key', 'api', 'cache', 'queue', 'effVu', 'rejets', 'prefSecours', 'prefAvant', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'avanceOn', 'msJours', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
+  ['key', 'api', 'cache', 'queue', 'effVu', 'rejets', 'prefSecours', 'prefAvant', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'ecartDep', 'avanceOn', 'msJours', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
   Object.assign(S, { key: '', api: '', data: null, journal: [], queue: [], lastBig: null, lastFrac: 0, mode: 'fichier' });
 }
 // Écran de connexion : chacun branche SON script et SA clé. Rien n'est stocké ailleurs que sur ce téléphone.
@@ -6489,7 +6500,7 @@ function enveloppePlaisir() {
   const auto = r2(C.reduce((t, c) => t + (c.budget > 0 ? c.budget : 0), 0) * 12 / 52), env = r.env != null ? r.env : auto;
   const a = isoJ(lundi(now)), b = auj();
   const GL = gainsLies(); // (9.110) gains liés : la semaine compte le net (mises − gains)
-  const lignes = S.journal.filter(e => !e.deleted && e.date && e.date >= a && e.date <= b && (noms.includes(e.cat) || noms.includes(GL[e.cat])) && !RE_CADEAU.test(sansAcc(e.lib || '')));
+  const lignes = S.journal.filter(e => !e.deleted && e.date && e.date >= a && e.date <= b && (noms.includes(e.cat) || noms.includes(GL[e.cat])) && !RE_CADEAU.test(sansAcc(e.lib || '')) && !(e.lib === 'Écart de solde')); // (9.136) l'écart du contrôle du solde n'est pas un plaisir
   const dep = r2(lignes.reduce((t, e) => t + (GL[e.cat] ? -e.montant : e.montant), 0));
   return { env, auto, dep, reste: r2(env - dep), lundi: a, lignes, GL };
 }
@@ -6930,6 +6941,8 @@ document.addEventListener('click', ev => {
     case 'rapreel-go': { const x = trouverEch(el.dataset.id); if (x) { S.y = +el.dataset.y; S.m = +el.dataset.m; ouvrirEch(x, true); const i = document.querySelector('#sheetIn [data-f="reel"]'); if (i) setTimeout(() => i.focus(), 60); } break; }
     case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(el.dataset.k + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
+    case 'ecartdep': LS.set('ecartDep', !ecartDepOn()); rendreReglages(); break;
+    case 's-ecdep': S.form.ecDep = !S.form.ecDep; majSolde(); break;
     case 'avanceon': LS.set('avanceOn', !avanceOn()); rendreReglages(); rendre(true); break;
     case 'msjours': LS.set('msJours', +el.dataset.v); rendreReglages(); break; // (9.125) seulement l'affichage du bouton dans la saisie
     case 'aides': LS.set('aidesOff', !LS.get('aidesOff', false)); rendreReglages(); rendre(true); break;
