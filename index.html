@@ -6445,11 +6445,11 @@ function majHeures() {
   const t = f.type === 'Dépense' ? heuresTravail(montantNum()) : '';
   z.textContent = t ? t + ' de travail' : ''; z.style.display = t ? 'block' : 'none';
 }
-// --- B · petits achats : dépenses courantes (Vie courante, Loisirs, Divers) sous le seuil ---
+// --- B · petits achats : objets (estCatAchat) sous le seuil ---
 // (9.128, Théo) un « achat » = une chose physique qu'on achète (biens personnels, jeux, vêtements…) : ni ce qui ne casse pas les séries (courses, cantine…), ni les essentiels,
-// ni restos et cafés, ni cadeaux, ni sorties, cinéma, voyages et autres moments (pas un objet), ni une catégorie payée par une tirelire
-const RE_NON_PHYS = /cadeau|sortie|cinema|voyage|vacance|escape|concert|spectacle|theatre|musee|festival|parc|bowling|soiree|abonn|streaming|sport|coiff|beaute|soin|massage|transport|essence|carbur|parking|peage|train|avion|hotel|sante|pharma|medec|don\b|dons\b|frais|banque|cotis|amende|impot/;
-function estCatAchat(n) { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return !!c && VAR.includes(c.groupe) && !X.includes(n) && !!E && !E.has(n) && !RE_RESTO.test(n) && !RE_NON_PHYS.test(sansAcc(n).toLowerCase()) && !catsPayeesTir(now.getFullYear(), now.getMonth() + 1)[n]; }
+// ni restos et cafés, ni cadeaux, ni sorties, cinéma, voyages et autres moments (pas un objet)
+const RE_NON_PHYS = /cadeau|sortie|cinema|voyage|vacance|escape|concert|spectacle|theatre|musee|festival|\bparcs?\b|bowling|soiree|abonn|streaming|\bsports?\b|coiff|beaute|\bsoins?\b|massage|transport|essence|carbur|parking|peage|\btrains?\b|avion|hotel|sante|pharma|medec|don\b|dons\b|frais|banque|cotis|amende|impot/;
+function estCatAchat(n) { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return !!c && VAR.includes(c.groupe) && !X.includes(n) && !!E && !E.has(n) && !RE_RESTO.test(n) && !RE_NON_PHYS.test(sansAcc(n).toLowerCase()) && !RE_COURSES.test(n); }
 const rangAchat = n => /bien|perso/i.test(sansAcc(n)) ? 0 : 1; // (Théo) Biens personnels en premier
 function estPetitAchat(e, seuil) {
   const c = catMap()[e.cat];
