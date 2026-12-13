@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.128';
+const VERSION = '9.129';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2150,6 +2150,7 @@ const INFOS = {
   prelever: ["À PRÉLEVER", "Charges de l'Échéancier pas encore passées ce mois-ci + achats prévus : de l'argent déjà « réservé »."],
   ouPart: ["OÙ PART L'ARGENT", "Sur 100 € dépensés, combien vont où.<br>• <b>Tout</b> : <b>charges fixes</b> (loyer, abonnements, assurances… : le même montant chaque mois), <b>charges du quotidien</b> (ce qui ne casse pas tes séries et les budgets « Sans alerte » : courses, transport, santé… : chaque mois, mais le montant varie) et <b>plaisir</b> (tout le reste : ce que tu peux piloter).<br>• <b>Charges</b> et <b>Plaisir</b> : le détail par catégorie.<br>• Touche une part ou une ligne : dans Tout, le détail de la famille ; dans Charges ou Plaisir, la fiche de la catégorie.<br>• En petit à droite : l'an passé à la même période (ou le mois d'avant).<br>• Ex. 1 500 € dépensés dont 300 € de restaurants → <b>20 €</b> sur 100.<br>• Ce qui compte en charges du quotidien : Stats › Progrès › Défis › « Ne cassent pas mes séries »."],
   gagnes: ["SUR 100 € GAGNÉS", "Ce que deviennent tes revenus : <b>dépensés</b>, <b>mis de côté</b> (épargne nette : versé − retiré) et <b>restés sur le compte</b>.<br>• Ex. 2 000 € gagnés, 1 700 € dépensés, 240 € mis de côté → <b>85 €</b> dépensés, <b>12 €</b> de côté, <b>3 €</b> restés, sur 100.<br>• <b>Repère : 20 € de côté sur 100</b> (le petit trait), en vert dès 20.<br>• Rouge : tu as retiré de l'épargne, ou dépensé plus que gagné."],
+  finAn: ["FIN D'ANNÉE PRÉVUE", "Ce qui devrait te rester au 31 décembre\xa0: le non dépensé des mois terminés, plus le mois en cours tel qu'il devrait finir (ce que tu as déjà noté, les prélèvements encore à venir et tes budgets des jours qui restent).<br>• Ex. +236\xa0€ fin novembre, décembre prévu à +88\xa0€ → <b>+324\xa0€</b>."],
   ndMois: ["NON DÉPENSÉ CHAQUE MOIS", "• <b>Barres</b> : revenus − dépenses de chaque mois (ce qui est resté sur ton compte ou parti sur un livret). Rouge = dépensé plus que gagné. Pâle = prévu.<br>• <b>Courbe</b> : le cumul depuis janvier, sa valeur écrite au bout (pointillés = prévu). Elle est réduite pour tenir dans le cadre : lis sa valeur, pas l'échelle de gauche.<br>• Ex. +300, −100, +200 → courbe à 300, 200, 400."],
   abos: ["MES ABONNEMENTS", "Tes abonnements de Prévu en cours, ta part s'ils sont partagés.<br>• À passer en revue tous les 3 mois : touche un abonnement pour l'arrêter, le modifier ou noter ta part."],
   compAns: ["COMPARAISON DES ANNÉES", "Moyenne par mois de chaque année (mois terminés seulement).<br>• <b>Dépensé</b> : barre plus courte = année où tu as moins dépensé.<br>• <b>Non dépensé</b> : revenus − dépenses, ce que tu as mis de côté compris.<br>• Ex. 1 800 € dépensés et +200 € non dépensés par mois en 2026."],
@@ -6050,10 +6051,8 @@ function statsAnnee(y) {
   h += `<div class="ticket" style="margin-top:12px">
     <div class="tl"><span>REVENUS${r.length < 12 ? ' (' + r.length + ' MOIS)' : ''}</span><span>${e2(rev)}</span></div>
     <div class="tl"><span>DÉPENSES</span><span>${neg2(dep)}</span></div>
-    <hr class="dash"><div class="tl tot"><span>NON DÉPENSÉ</span><span class="${nd < 0 ? 'c-bad' : 'c-ok'}">${nd >= 0 ? '+' : ''}${e2(nd)}</span></div>
-    <div class="tl"><span>PART DES REVENUS NON DÉPENSÉE</span><span>${rev ? Math.round(nd / rev * 100) + ' %' : '—'}</span></div>
-    ${enC ? (() => { const v = nonDepense(y); return v == null ? '' : `<div class="tl"><span>AVEC ${esc(MOIS[now.getMonth()].toUpperCase())} DÉJÀ NOTÉ</span><span>${v >= 0 ? '+' : ''}${e2(v)}</span></div>`; })() : ''}
-    ${r.length < 12 ? `<div class="tl"><span>PRÉVU FIN ${y}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`;
+    <hr class="dash"><div class="tl tot"><span>NON DÉPENSÉ${rev ? `<small class="muted" style="display:block;font-size:11px;font-weight:400;letter-spacing:.5px">${Math.round(nd / rev * 100)} % des revenus</small>` : ''}</span><span class="${nd < 0 ? 'c-bad' : 'c-ok'}">${nd >= 0 ? '+' : ''}${e2(nd)}</span></div>
+    ${r.length < 12 ? `<div class="tl"><span>FIN D'ANNÉE PRÉVUE ${qi('finAn')}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`; // (9.129, Théo) résumé allégé : plus de « avec décembre déjà noté » ni de ligne « part des revenus » à part
   // (9.123) catégories de l'année vs même période de l'année précédente : juste sous le ticket
   const dern = r.length ? r[r.length - 1].m : 0, tot = {}, prev = {};
   for (let k = 1; k <= dern; k++) { const a = calc(y, k).par, b = calc(y - 1, k).par; Object.keys(a).forEach(n => tot[n] = (tot[n] || 0) + a[n].j + a[n].e); Object.keys(b).forEach(n => prev[n] = (prev[n] || 0) + b[n].j + b[n].e); }
