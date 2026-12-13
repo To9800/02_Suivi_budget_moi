@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.133';
+const VERSION = '9.134';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -3574,7 +3574,7 @@ function rendreReglages() {
     <div class="regmois">
       <div class="grp" style="margin:0 0 8px">CHAQUE MOIS</div>
       ${gm('go:solde', '💰', 'Contrôle du solde', avantDebut() ? 'Le 1er ' + esc(MOIS[departMois().m - 1].toLowerCase()) : fait ? '✓ fait' + dj : 'À faire ce mois-ci', avantDebut() ? '' : fait ? 'c-ok' : 'afaire')}
-      ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories · séries')}
+      ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories')}
       ${nco ? gm('go:conseils', '💡', 'Conseils budgets', nco + ' conseil' + (nco > 1 ? 's' : '') + ' pour ajuster tes budgets') : ''}
     </div>
     <div class="grp" style="margin-top:18px">AU QUOTIDIEN</div>
@@ -4802,7 +4802,7 @@ const INDICES = {
 const indice = id => INDICES[id] || 'Continue, tu finiras par le découvrir.';
 function rendreVideotheque() {
   const e = etatJeu(), L = e.succes.slice().sort((a, b) => (b.ok - a.ok) || (DN[a.d] - DN[b.d]));
-  $('#sheetIn').innerHTML = enteteSheet('TA VIDÉOTHÈQUE · ' + e.succes.filter(s => s.ok).length + '/' + e.succes.length, null) + `<div class="vidtop"><span>Touche une affiche pour la voir en grand</span><button class="pinchip" data-act="vitrine">📌 ${nVit('g')}/3 à gauche</button></div>
+  $('#sheetIn').innerHTML = enteteSheet('TA VIDÉOTHÈQUE · ' + e.succes.filter(s => s.ok).length + '/' + e.succes.length, null) + `<div class="vidtop"><span>Touche une affiche pour l'agrandir</span><button class="pinchip" data-act="vitrine">📌 ${nVit('g')}/3 à gauche</button></div>
     <div class="vidgrid">${L.map(s => `<button data-act="plein" data-id="${s.id}">${affiche(s.id, DN[s.d], 72, !s.ok)}${s.ok && epingle('s:' + s.id) ? '<i class="pinmk">📌</i>' : ''}<small>${esc(s.nom)}</small><em>${s.ok ? CADRES.a[DN[s.d]] : s.cur + '/' + s.max}</em>${s.ok ? '' : `<i class="indice">${esc(indice(s.id))}</i>`}</button>`).join('')}</div>`;
   pauserHorsEcran($('#sheetIn'));
 }
@@ -4845,7 +4845,7 @@ function rendreVitrine() {
       : `<div class="note" style="display:block;margin-top:0">${c === 'g' ? 'Aucune affiche gagnée pour l\'instant (succès de la vidéothèque).' : 'Aucun écusson gagné pour l\'instant (événements éclair, saisons).'}</div>`); };
   $('#sheetIn').innerHTML = enteteSheet('BADGES AUTOUR DE LA JAUGE', null) + `<div class="note" style="display:block;margin-top:10px">Touche un badge pour l'afficher ou le retirer : jusqu'à ${VIT_MAX} affiches à gauche de la jauge et ${VIT_MAX} écussons à droite.</div>
     ${grille('g', '◀ À GAUCHE · AFFICHES')}${grille('d', 'À DROITE · ÉCUSSONS ▶')}
-    ${G.filter(b => b.amb).map(b => `<button class="ghost" data-act="amb-go" data-a="${b.amb}" style="margin-top:8px">🎨 APPLIQUER L'AMBIANCE « ${esc(b.nom.toUpperCase())} »</button>`).join('')}
+    ${G.filter(b => b.amb).map(b => `<button class="ghost" data-act="amb-go" data-a="${b.amb}" style="margin-top:8px">🎨 ACTIVER « ${esc(b.nom.toUpperCase())} »</button>`).join('')}
     ${v.length ? `<button class="ghost" data-act="vit-vider" style="margin-top:12px">NE PLUS RIEN AFFICHER</button>` : ''}`;
   pauserHorsEcran($('#sheetIn'));
 }
