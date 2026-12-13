@@ -25,7 +25,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   if (CAP) { await P.p.evaluate(() => { const s = [...document.querySelectorAll('.sec')].find(x => /OÙ PART/.test(x.textContent)); s && s.scrollIntoView(); }); await P.p.screenshot({ path: CAP + '/tout.png' }); }
   // B : vue Charges fixes = Loyer + Streaming (100), abonnements écrits
   const f = await vue('fix');
-  ok('B_fixes', f.lignes.map(l => l[0]).join() === 'Loyer,Streaming' && somme(f.lignes.map(l => l[1])) === 100 && /abonnements : 1 € sur 100 €/.test(f.bloc.replace(/\n/g, ' ')) && /110 € de janvier à fin novembre/.test(f.bloc.replace(/\n/g, ' ')), f);
+  ok('B_fixes', f.lignes.map(l => l[0]).join() === 'Loyer,Streaming' && somme(f.lignes.map(l => l[1])) === 100 && /Abonnements : 110 € de janvier à fin novembre, soit 1 € sur 100 € de toutes/.test(f.bloc.replace(/\n/g, ' ')), f);
   // C : vue Courantes (départ) = Courses (essentiel) + Sorties ; l'an passé compte aussi Bricoles (reste de l'an passé)
   const c = await vue(undefined);
   ok('C_courantes', c.seg.join() === 'TOUT,CHARGES FIXES,COURANTES*' && c.lignes.map(l => l[0]).join() === 'Courses,Sorties,Autres' && somme(c.lignes.map(l => l[2])) === 100 && somme(c.lignes.map(l => l[1])) === 100 && /essentiel/.test(c.bloc), c);
@@ -42,6 +42,11 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   // G : graphique du non dépensé sans courbe du cumul
   const h = await P.p.evaluate(() => { S.statsVue = 'annee'; rendre(true); const sv = document.querySelector('svg[aria-label="Non dépensé par mois"]'); return sv ? sv.querySelectorAll('path').length : -1; });
   ok('G_sansCourbe', h === 0, h);
+  // J (utilisateur) : retour depuis Stats › Mois ouvert par le graphique → Stats › Année
+  await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="gomois"][data-m="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); armerRetour(); });
+  await P.p.evaluate(() => history.back()); await P.p.waitForTimeout(400);
+  const jj = await P.p.evaluate(() => ({ tab: S.tab, v: S.statsVue }));
+  ok('J_retour', jj.tab === 'stats' && jj.v === 'annee', jj);
   // H : Bilans dans Stats, plus dans Progrès
   const k = await P.p.evaluate(() => { rendre(true); const seg = [...document.querySelectorAll('[data-act^="sv:"]')].map(x => x.textContent); S.statsVue = 'bilans'; rendre(true); const bil = /BILANS/.test(document.querySelector('#view').innerText);
     S.statsVue = 'progres'; rendre(true); const pt = [...document.querySelectorAll('.ptabs button')].map(x => x.textContent); return { seg, bil, pt }; });

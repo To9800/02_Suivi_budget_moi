@@ -5870,7 +5870,7 @@ function lancerStory(slides) {
 function vueStats() {
   const pr = progresVisible() ? vueProgres() : '', bi = bilansVisibles(); // (9.123) Bilans à côté d'Année et Mois
   let v = S.statsVue || 'annee'; if ((v === 'progres' && !pr) || (v === 'bilans' && !bi)) v = 'annee';
-  let h = `<div class="seg" style="margin-top:4px">${[['annee', 'ANNÉE ' + S.y], ['mois', MOIS[S.m - 1].toUpperCase()], ...(bi ? [['bilans', 'BILANS']] : []), ...(pr ? [['progres', 'PROGRÈS']] : [])].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="sv:${k}">${l}</button>`).join('')}</div>`;
+  let h = `<div class="seg" style="margin-top:4px">${[['annee', 'ANNÉE'], ['mois', MOIS[S.m - 1].toUpperCase()], ...(bi ? [['bilans', 'BILANS']] : []), ...(pr ? [['progres', 'PROGRÈS']] : [])].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="sv:${k}">${l}</button>`).join('')}</div>`;
   if (v === 'bilans') { const [c, fk] = contenuBilans(); return h + `<div class="pcont">${c}${blocProchainement(fk)}</div>`; }
   return h + (v === 'annee' ? statsAnnee(S.y) : v === 'progres' ? pr : statsMois(S.y, S.m));
 }
@@ -5932,21 +5932,21 @@ const FAM = { fix: 'Charges fixes', ess: 'Essentiels', pla: 'Plaisir' };
 function anneauSVG(C, op, coul, total) {
   const R = 46, L = 2 * Math.PI * R; let a = 0;
   const arcs = C.map((c, i) => { const l = c / 100 * L, g = C.filter(x => x > 0).length > 1 ? Math.min(2, l / 3) : 0, s = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${coul[i] || 'var(--ink)'}" stroke-opacity="${op[i]}" stroke-width="20" stroke-dasharray="${Math.max(0, l - g)} ${L}" stroke-dashoffset="${-a}" transform="rotate(-90 60 60)"/>`; a += l; return c > 0 ? s : ''; }).join('');
-  return `<svg viewBox="0 0 120 120" style="width:124px;flex:none" role="img" aria-label="Sur 100 € dépensés"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--track)" stroke-width="20"/>${arcs}<text x="60" y="58" text-anchor="middle" font-size="17" font-weight="700" fill="var(--ink)">100 €</text><text x="60" y="74" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="var(--ink3)">sur ${esc(total)}</text></svg>`;
+  return `<svg viewBox="0 0 120 120" style="width:124px;flex:none" role="img" aria-label="Sur 100 € dépensés"><circle r="${R}" cx="60" cy="60" fill="none" stroke="var(--track)" stroke-width="20"/>${arcs}<text x="60" y="66" text-anchor="middle" font-size="19" font-weight="700" fill="var(--ink)">100 €</text></svg>`;
 }
 function blocOuPart(cl, tot, prev, y, dern) {
   const cm = catMap(), E = essentiels(), v = S.anVue || 'cour', fam = n => familleDe(n, E);
   const lP = Object.keys(prev).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && prev[n] > 0), somme = (L, o) => L.reduce((t, n) => t + o[n], 0);
   let noms, vals, valsP, coul, liste;
   if (v === 'tout') {
-    const K = ['fix', 'ess', 'pla'].filter(k => cl.some(n => fam(n) === k)); noms = K.map(k => FAM[k]); liste = cl;
+    const K = ['fix', 'ess', 'pla'].filter(k => cl.some(n => fam(n) === k) || lP.some(n => fam(n) === k)); noms = K.map(k => FAM[k]); liste = cl; // (comptable) une famille de l'an passé seulement garde sa ligne
     vals = K.map(k => somme(cl.filter(n => fam(n) === k), tot)); valsP = K.map(k => somme(lP.filter(n => fam(n) === k), prev));
     coul = K.map(k => k === 'fix' ? 'var(--ink3)' : k === 'ess' ? 'var(--ink)' : 'var(--acc,var(--ok))');
   } else {
     liste = cl.filter(n => v === 'fix' ? fam(n) === 'fix' : fam(n) !== 'fix'); const lPv = lP.filter(n => v === 'fix' ? fam(n) === 'fix' : fam(n) !== 'fix');
     const top = liste.slice(0, 4), reste = liste.slice(4), sP = somme(lPv, prev), vP = top.map(n => Math.max(0, prev[n] || 0));
     const rP = Math.max(0, sP - vP.reduce((t, x) => t + x, 0)), avecR = reste.length > 0 || rP >= 0.5; // (relecture 9.121) le reste de l'an passé a sa ligne, même vide cette année
-    noms = top.map(n => n + (v === 'cour' && fam(n) === 'ess' ? ' ·ess.' : '')).concat(avecR ? [reste.length ? 'Le reste (' + reste.length + ')' : 'Autres'] : []);
+    noms = top.map(n => n + (v === 'cour' && fam(n) === 'ess' ? ' ·ess.' : '')).concat(avecR ? [reste.length === 1 ? reste[0] : reste.length ? 'Le reste (' + reste.length + ' catégories)' : 'Autres'] : []);
     vals = top.map(n => tot[n]).concat(avecR ? [somme(reste, tot)] : []);
     valsP = vP.concat(avecR ? [rP] : []);
     const PAL = v === 'fix' ? ['var(--ink)', 'var(--acc,var(--ok))', 'var(--warn)', 'var(--ink3)'] : ['var(--acc,var(--ok))', 'var(--ink)', 'var(--warn)', 'var(--ink3)']; // couleurs bien distinctes ; le reste en gris pâle
@@ -5957,13 +5957,15 @@ function blocOuPart(cl, tot, prev, y, dern) {
   let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${y}</span><span>SUR 100 €</span></div>`;
   h += `<div class="seg" style="margin:0 0 10px">${[['tout', 'TOUT'], ['fix', 'CHARGES FIXES'], ['cour', 'COURANTES']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (!liste.length) return h + `<div class="note">Rien dans ${v === 'fix' ? 'les charges fixes' : 'les dépenses courantes'} sur cette période.</div>`;
-  h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total))}<div style="flex:1;min-width:0">${noms.map((n, i) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.replace(' ·ess.', ''))}${/ ·ess\.$/.test(n) ? ' <small class="muted" style="font-size:11px">essentiel</small>' : ''}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}</div>`).join('')}</div></div>`;
-  h += `<div class="note" style="display:block;margin-top:6px">${v === 'tout' ? `<b>Plaisir</b> = ce que tu peux piloter ; <b>essentiels</b> = ce qui ne casse pas tes séries (${esc([...E].slice(0, 2).join(', ') || 'courses…')}).` : v === 'fix' ? 'Loyer, abonnements, assurances… : ce qui part tout seul chaque mois.' : 'Tes dépenses du quotidien, essentiels compris.'} Sur chaque 100 €${dern < 12 ? ' (janvier à fin ' + MOIS[dern - 1].toLowerCase() + ')' : ''}${CP ? ` ; en petit, ${y - 1} sur la même période` : ''}.</div>`;
+  h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total))}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${y}</span><span style="width:38px;text-align:right">${y - 1}</span></div>` : ''}${noms.map((n, i) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n.replace(' ·ess.', ''))}${/ ·ess\.$/.test(n) ? ' <small class="muted" style="font-size:11px">essentiel</small>' : ''}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}</div>`).join('')}</div></div>`;
+  const per = dern < 12 ? 'de janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'en ' + y, plaisirs = cl.filter(n => fam(n) === 'pla').slice(0, 3); // (utilisateur) le total sort de l'anneau, en clair
+  const gn = Object.keys(tot).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tot[n] < -0.5 && (v === 'tout' || (v === 'fix') === (fam(n) === 'fix'))), gnT = gn.reduce((t, n) => t + tot[n], 0); // (comptable) catégories en gain net : hors anneau, dites en clair
+  h += `<div class="note" style="display:block;margin-top:6px">Sur <b>${e0(total)}</b> ${v === 'tout' ? 'de dépenses' : v === 'fix' ? 'de charges fixes' : 'de dépenses courantes'} ${per}${gn.length ? ` (sans ${esc(gn.join(', '))}, en gain net de ${e0(-gnT)})` : ''}${CP ? ` ; en petit, ${y - 1} à la même période` : ''}. ${v === 'tout' ? `<b>Plaisir</b> = tout le reste, ce que tu peux piloter${plaisirs.length ? ' (' + esc(plaisirs.join(', ')) + '…)' : ''} ; <b>essentiels</b> = ce qui ne casse pas tes séries${E.size ? ' (' + esc([...E].slice(0, 2).join(', ')) + ')' : ''}.` : v === 'fix' ? 'Loyer, abonnements, assurances… : ce qui part tout seul chaque mois.' : 'Tes dépenses du quotidien, essentiels compris.'}</div>`;
   if (v === 'fix') { const abo = cl.filter(n => cm[n] && cm[n].groupe === 'Abonnements').reduce((t, n) => t + tot[n], 0), sT = somme(cl, tot); // (9.122) le poids des abonnements
-    if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:4px">📺 Dont <b>abonnements : ${Math.round(abo / sT * 100)} € sur 100 €</b> de toutes tes dépenses, soit ${e0(abo)} ${dern < 12 ? 'de janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'sur l\'année'}.</div>`; }
+    if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:4px">📺 <b>Abonnements : ${e0(abo)}</b> ${dern < 12 ? 'de janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'sur l\'année'}, soit ${Math.round(abo / sT * 100)} € sur 100 € de <b>toutes</b> tes dépenses (pas seulement les charges fixes).</div>`; }
   // la liste en € (touche une ligne pour sa fiche)
   const mx = tot[liste[0]];
-  h += `<div class="sbar" style="padding-top:8px;padding-bottom:0"><span class="n muted" style="font-size:11px;width:auto;white-space:nowrap">EN EUROS · ${v === 'tout' ? 'TOUT' : v === 'fix' ? 'CHARGES FIXES' : 'COURANTES'}</span><span class="b" style="background:none"></span><span class="v"></span><span class="d muted" style="font-size:11px">VS ${y - 1}</span></div>`;
+  h += `<div class="sbar" style="padding-top:8px;padding-bottom:0"><span class="n muted" style="font-size:11px;width:auto;white-space:nowrap">EN EUROS · ${v === 'tout' ? 'TOUT' : v === 'fix' ? 'CHARGES FIXES' : 'COURANTES'}</span><span class="b" style="background:none"></span><span class="v"></span><span class="d muted" style="font-size:11px">${lP.length ? 'VS ' + (y - 1) : ''}</span></div>`;
   liste.slice(0, S.allCat ? 99 : 8).forEach(n => h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))} <span class="muted">›</span></span></button>`);
   if (liste.length > 8) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + liste.length + ') ▾'}</button>`;
   return h;
@@ -6573,6 +6575,7 @@ addEventListener('popstate', () => {
   if (st) { if (st._fermer) st._fermer(); else st.remove(); }
   else if (pl && pl.classList.contains('on')) fermerPlein();
   else if ($('#sheet').classList.contains('on')) fermer();
+  else if (S.tab === 'stats' && S.statsVue === 'mois' && S.retourAnnee) { S.retourAnnee = 0; S.statsVue = 'annee'; rendre(true); scrollTo(0, 0); } // (9.123, utilisateur)
   else if (S.tab !== 'home') { S.tab = 'home'; S.filtre.cat = null; S.filtre.grp = null; rendre(); scrollTo(0, 0); }
   else toast("Tu es sur l'accueil. Pour quitter, utilise le bouton ou le geste « accueil » du téléphone");
   armerRetour(); // la garde est reposée tout de suite : le prochain « retour » reste aussi dans l'appli
@@ -6798,7 +6801,7 @@ document.addEventListener('click', ev => {
     case 'defi-cat': S.form.cat = el.dataset.cat; if (!S.form.touche) S.form.montant = defiSuggere(S.form.cat); rendreDefi(); break;
     case 'defi-ok': okDefi(); break;
     case 'defi-del': if (!S.form.arm) { S.form.arm = true; rendreDefi(); } else retirerDefi(); break;
-    case 'gomois': S.m = +el.dataset.m; S.navStats = S.navStats || S.y !== now.getFullYear(); S.statsVue = 'mois'; rendre(true); scrollTo(0, 0); break; // (9.123, ergonome) reste dans Stats
+    case 'gomois': S.retourAnnee = 1; S.m = +el.dataset.m; S.navStats = S.navStats || S.y !== now.getFullYear(); S.statsVue = 'mois'; rendre(true); scrollTo(0, 0); break; // (9.123, ergonome) reste dans Stats
     case 'an-y': S.y += +el.dataset.d; S.navStats = S.y !== now.getFullYear(); rendre(true); break;
     case 'anvue': S.anVue = el.dataset.v; rendre(true); break;
     case 'fiche': S.form = { mode: 'fiche', cat: el.dataset.cat }; rendreForm(); ouvrirSheet(); break;
