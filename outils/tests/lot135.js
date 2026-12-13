@@ -28,6 +28,10 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     if (chg) chg.click(); await new Promise(r => setTimeout(r, 200));
     return { n: bt.length, titre, nom: s[0] && s[0].nom, chg: !!chg, ferme: !document.querySelector('#plein.on'), vitrine: S.form && S.form.mode === 'vitrine' }; });
   ok('C_vitrineGrand', c.n >= 2 && c.titre === c.nom && c.chg && c.ferme && c.vitrine, c);
+  // D (9.135, code-données) livret n'importe où : le retrait d'une tirelire reste lié à sa dépense même avec « LEP » au milieu ; accents retirés à leur place
+  const d = await P.p.evaluate(() => ({ r1: retraitDeLib('Frais LEP · Japon', 'Frais LEP · Japon'), r2: retraitDeLib('LDDS · Frais LEP · Japon', 'Frais LEP · Japon'), r3: retraitDeLib('Resto · Japon', 'Resto LEP · Japon'), r4: retraitDeLib('LDDS · Musée · Japon', 'Musée · Japon'),
+    l1: livretDuRetrait('Frais LEP · Japon'), l2: livretDuRetrait('LEP · Frais · Japon'), s1: libSansLivret('Vacances livret à juillet'), s2: libSansLivret('Vacances LÉP juillet'), s3: livretDe('Vacances livret à juillet') }));
+  ok('D_retraitLie', d.r1 && d.r2 && !d.r3 && d.r4 && d.l1 === null && d.l2 === 'LEP' && d.s1 === 'Vacances juillet' && d.s2 === 'Vacances juillet' && d.s3 === 'Livret A', d);
   for (const k in OK) console.log((OK[k] ? 'OK ' : 'KO ') + k, JSON.stringify(R[k]).slice(0, 400));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'KO'); console.log('ERREURS JS:', errs.length ? errs.join(' | ') : 'aucune'); await b.close();
 })();

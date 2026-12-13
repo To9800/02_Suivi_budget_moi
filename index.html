@@ -2828,11 +2828,11 @@ function enregistrer() {
     const b = f.type === 'Dépense' ? budgetDe(e.cat, e.y, e.m) : null;
     if (b && b.etat === 'bad' && (!avant || avant.etat !== 'bad')) S.pop = e.cat;
     fermer(); if (!MS) { S.y = e.y; S.m = e.m; } rendre(true);
-    if (rt) { const TT = tirelires(true).find(t => t.n === tirD), tot = TT ? etatTirelire(TT).total : 0; toast(`${e2(n)} € payés avec ${tirD} · retirés de ${livretDe(rt.lib) || 'ton épargne'}${tot < -0.005 ? ' · ⚠ ta tirelire est à −' + e0(-tot) : ''}`, 'ANNULER', () => supprimer(e)); enfiler({ op: 'add', id: e.id }); enfiler({ op: 'add', id: rt.id }); return; }
+    if (rt) { const TT = tirelires(true).find(t => t.n === tirD), tot = TT ? etatTirelire(TT).total : 0; toast(`${e2(n)} € payés avec ${tirD} · retirés de ${livretDuRetrait(rt.lib) || 'ton épargne'}${tot < -0.005 ? ' · ⚠ ta tirelire est à −' + e0(-tot) : ''}`, 'ANNULER', () => supprimer(e)); enfiler({ op: 'add', id: e.id }); enfiler({ op: 'add', id: rt.id }); return; }
     toast(MS ? 'Enregistré · compté pour ' + MOIS[MS[1] - 1].toLowerCase() + ' (' + (e.date === auj() ? "daté d'aujourd'hui" : 'daté du ' + jjmm(e.date)) + ')' : b ? `${e.cat} : ${b.reste >= 0 ? 'il te reste ' + e0(b.reste) : 'dépassé de ' + e0(-b.reste)}${b.an ? ' sur l\'année' : ''}` : 'Enregistré', 'ANNULER', () => supprimer(e));
     enfiler({ op: 'add', id: e.id });
   } else {
-    const e = trouver(f.id) || (f.row != null && S.journal.find(x => x.row === f.row && !x.deleted)); if (!e) { fermer(); toast('Ligne introuvable, réessaie'); return; }    const rl = retraitLie(e), livL = rl ? livretDe(rl.lib) : null; // (9.71) le retrait lié suit la dépense
+    const e = trouver(f.id) || (f.row != null && S.journal.find(x => x.row === f.row && !x.deleted)); if (!e) { fermer(); toast('Ligne introuvable, réessaie'); return; }    const rl = retraitLie(e), livL = rl ? livretDuRetrait(rl.lib) : null; // (9.71) le retrait lié suit la dépense
     Object.assign(e, { mois, lib, cat: f.cat, montant: n, y: f.y, m: f.m, date: f.date || e.date || null, especes: f.type === 'Dépense' && !!f.especes, pending: true });
     if (rl && n > 0) { Object.assign(rl, { montant: n, date: e.date, mois: e.mois, y: e.y, m: e.m, lib: (livL ? livL + ' · ' : '') + e.lib, pending: true }); }
     fermer(); rendre(true); toast(rl ? 'Ligne modifiée · le retrait de la tirelire suit' : 'Ligne modifiée'); enfiler({ op: 'update', id: e.id }); if (rl && n > 0) enfiler({ op: 'update', id: rl.id });
@@ -5230,7 +5230,10 @@ function retraitTirelire(n, montant, date, y, m, libDep) { const T = tirelires(t
   if (!C.length) return null; return { id: uid(), row: null, date, mois: moisLabel(y, m), lib: (cp.l ? cp.l + ' · ' : '') + libDep, cat: C[0].nom, montant, y, m, srv: null, pending: true, nw: true }; }
 // Retrait qui accompagne une dépense payée avec une tirelire : même date, même montant, libellé = [livret · ] libellé de la dépense
 function retraitLie(e) { if (!e || !tirelireDe(e.lib) || !catsDuType('Dépense').some(c => c.nom === e.cat)) return null;
-  return S.journal.find(x => !x.deleted && x !== e && x.date === e.date && x.y === e.y && x.m === e.m && Math.abs((+x.montant || 0) - (+e.montant || 0)) < 0.005 && estRetraitEp(x.cat) && libSansLivret(x.lib) === e.lib) || null; }
+  return S.journal.find(x => !x.deleted && x !== e && x.date === e.date && x.y === e.y && x.m === e.m && Math.abs((+x.montant || 0) - (+e.montant || 0)) < 0.005 && estRetraitEp(x.cat) && retraitDeLib(x.lib, e.lib)) || null; }
+// (9.135, code-données) le retrait d'une tirelire = « <livret> · <libellé de la dépense> » ou le libellé seul : on compare ce qui a été fabriqué, pas un livret trouvé au milieu (« Frais LEP · Japon »)
+function retraitDeLib(lr, ld) { const p = livretPos(lr); return lr === ld || LIVRETS.some(l => lr === l + ' · ' + ld) || (!!p && p.debut && libSansLivret(lr) === ld); }
+const livretDuRetrait = lib => { const p = livretPos(lib); return p && p.debut ? p.n : null; };
 function tirelireDe(lib, L) { const P = morceauxLib(lib); if (!P.length) return null; const k = normTir(P[P.length - 1]); return (L || tirelires()).find(t => normTir(t.n) === k) || null; }
 function libAvecTirelire(lib, n) { const P = morceauxLib(lib); if (P.length && tirelireDe(lib)) P.pop(); if (P.length === 1 && /^retrait livret$/i.test(P[0]) && n) P.pop(); if (n) P.push(n); return P.join(' · '); }
 function etatTirelire(t) {
