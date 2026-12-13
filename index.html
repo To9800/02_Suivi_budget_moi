@@ -2530,7 +2530,7 @@ const TUTO = [
   ['🐷', 'ÉPARGNE', "Seulement l'argent <b>mis de côté</b> (livret, PEA, assurance vie, crypto…) : il remplit ton objectif d'épargne.<br>• Sortir de l'argent : <b>↑ Retirer</b> en haut de l'onglet.<br>• Transfert d'un placement à un autre (livret A → PEA) : ne se saisit pas (suivi de patrimoine).<br>• <b>Tirelires</b> (ex. « Japon ») : crée-les dans Stats › Progrès › Défis › MES TIRELIRES, puis choisis-en une sous « POUR UN PROJET ». Une partie de ton épargne, pas de l'argent en plus." + (LIVRETS_LIES ? "<br>• <b>Livret A, LDDS, LEP</b> : touche le compte sous « SUR QUEL COMPTE ? » : la ligne (retraits aussi) est recopiée toute seule dans ton Portefeuille &amp; Épargne dans l'heure." : '')],
   ['🔁', 'PRÉLÈVEMENTS RÉGULIERS', "Loyer, abonnements, salaire, virement d'épargne automatique : une fois dans l'onglet <b>Prévu</b>, jamais en plus ici (sinon ils comptent deux fois)."],
   ['👥', "PAYÉ POUR D'AUTRES", "Dans une dépense : ta part va dans ton budget, le reste dans « On te doit » jusqu'au remboursement.<br>• « À parts égales » : divisé entre toi et les personnes choisies.<br>• « J'avance tout (0 €) » : tu paies tout pour quelqu'un (ou tu prêtes) ; rien dans ton budget, tout noté comme dû."],
-  ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux (⚙ › Chaque mois › Contrôle du solde) : tape ton compte <b>et</b> le liquide en poche ; l'appli suit ensuite les deux.<br>• Espèces oubliées = elle croira qu'il te manque de l'argent.<br>• Option (Réglages › Au quotidien › Écart du solde en dépense) : s'il manque au moins 20 €, tu peux les noter en dépense « Écart de solde » (Divers, aujourd'hui) au lieu de les laisser disparaître ; elle ne casse aucun jour sans dépense. Retrouvé la vraie dépense ? Supprime la ligne « Écart de solde »."],
+  ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux (⚙ › Chaque mois › Contrôle du solde) : tape ton compte <b>et</b> le liquide en poche ; l'appli suit ensuite les deux.<br>• Espèces oubliées = elle croira qu'il te manque de l'argent.<br>• Option (Réglages › Au quotidien › Écart de solde en dépense, il faut une catégorie Divers) : s'il manque au moins 20 €, touche « 37 € manquants en dépense Divers » avant « C'EST MON SOLDE » : une ligne « Écart de solde » (aujourd'hui ; du 1er au 5, le dernier jour du mois d'avant, sauf en janvier) les garde dans tes Stats au lieu de les laisser disparaître ; elle ne casse aucun jour sans dépense. Retrouvé la vraie dépense ? Supprime la ligne « Écart de solde »."],
   ['💶', 'ESPÈCES ET DISTRIBUTEUR', "• Achat en liquide : saisi comme les autres, avec <b>« 💶 Espèces »</b> activé ; tes espèces baissent d'autant.<br>• <b>Retrait au distributeur</b> : pas une dépense. Note-le dans ⚙ › Au quotidien › Retrait d'espèces (ou « 🏧 … retrait ? › » sous Espèces) : la banque passe dans ta poche, ton total ne bouge pas."],
   ['🗓', 'COMPTER POUR LE MOIS PROCHAIN', "Bouton « 📅 janv. » (dépense) ou « 📅 Compter pour janvier » (revenu, épargne), les derniers jours du mois : la ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> ; une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Quand il apparaît : ⚙ › Au quotidien › Compter pour le mois prochain (5, 10, 15 derniers jours ou tout le mois). Changer ce réglage ne déplace jamais une ligne déjà notée."],
   ['💭', "PAS SÛR ? LISTE D'ENVIES", "Une envie d'achat pas indispensable : touche « 💭 Pas sûr ? » en bas d'une dépense. On t'en reparle dans quelques jours ; abandonnée, l'argent reste chez toi (+10 XP)."],
@@ -2589,7 +2589,7 @@ function sectionsModeEmploi() {
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
       ['🧺', 'CATÉGORIES QUI NE CASSENT PAS MES SÉRIES', "Ex. Courses cochée : faire les courses ne casse plus un jour sans dépense (les montants comptent toujours dans tes budgets).<br>• <b>Où</b> : Réglages › Catégories et budgets › fiche, case « Ne casse pas mes séries » (cochée d'office pour une nouvelle catégorie comme Coiffeur ; 🔗 = cochée), ou toutes en bas de Stats › Progrès › Défis.<br>• En haut les plus adaptées (courses, cantine, santé, transports, soins, « Sans alerte ») ; cocher une dépense plaisir facilite tes séries.<br>• Compte <b>à partir d'aujourd'hui</b> : les jours passés ne bougent pas.<br>• <b>Pour qu'un jour compte</b> : une dépense saisie (courses comprises) dans la semaine avant ou après ; un budget vide ne gagne rien.<br>• <b>Casse une journée</b> : dépense courante (courses, sorties, divers…) ou charge fixe <b>saisie à la main</b> (abonnement pris en plus…).<br>• <b>Ne la casse jamais</b> : prélèvements de l'Échéancier, lignes « Écart … », revenus, épargne, catégories cochées ici.<br>• Une journée ne compte qu'une fois terminée (le lendemain)."],
-      ['📅', 'CHAQUE MOIS', "En haut des Réglages :<br>• Contrôle du solde (✓ une fois fait pour le mois).<br>• <b>Catégories et budgets</b> : touche-en une (budget, nom, groupe, « Ne casse pas mes séries », retirer).<br>• <b>+ NOUVELLE CATÉGORIE</b> : tout en bas.<br>• <b>Conseils budgets</b> s'il y en a (ex. « Restaurants dépassé 4 mois sur 6 » → Passer à 105 €).<br>• Dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, montant réel, reçu en avance (allumé : salaire reçu avant le 1er, « 📅 Compter pour le mois prochain » tout le mois pour épargne, revenus et dépenses ; coupé : les 10 derniers jours seulement)."],
+      ['📅', 'CHAQUE MOIS', "En haut des Réglages :<br>• Contrôle du solde (✓ une fois fait pour le mois).<br>• <b>Catégories et budgets</b> : touche-en une (budget, nom, groupe, « Ne casse pas mes séries », retirer).<br>• <b>+ NOUVELLE CATÉGORIE</b> : tout en bas.<br>• <b>Conseils budgets</b> s'il y en a (ex. « Restaurants dépassé 4 mois sur 6 » → Passer à 105 €).<br>• Dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, montant réel, écart de solde en dépense, reçu en avance (allumé : salaire reçu avant le 1er, « 📅 Compter pour le mois prochain » tout le mois pour épargne, revenus et dépenses ; coupé : les 10 derniers jours seulement)."],
       ['⤓', 'COPIE EXCEL', "Réglages › Mon fichier et aide › « Télécharger une copie (Excel) » : une copie de ton fichier Google, à garder de côté au cas où (il faut être connecté à ton compte Google dans le navigateur)."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : salaire moyen des 3 derniers mois ÷ tes heures de contrat. Change les heures par semaine ou saisis un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Ferme la fenêtre ouverte, puis revient à l'accueil ; ne fait jamais sortir de l'appli (pour quitter : bouton ou geste « accueil » du téléphone)."],
@@ -2865,7 +2865,7 @@ function enteteSheet(titre, retour) {
 function lierChamps() {
   document.querySelectorAll('#sheetIn [data-f]').forEach(i => i.addEventListener('input', ev => {
     S.form[i.dataset.f] = ev.target.value;
-    if (S.form.mode === 'solde') majSolde();
+    if (S.form.mode === 'solde') { S.form.ecDep = false; majSolde(); } // (code-donnees) un montant corrigé décoche l'écart en dépense
     if (S.form.mode === 'achats') majTexteTaux();
     if (S.form.mode === 'objedit') majObjMois();
     if (S.form.mode === 'ech') { majEchApercu(); majReel(); }
@@ -3193,10 +3193,18 @@ function majSolde() {
     : e == null ? '<span class="muted">Premier relevé : l\'appli partira de ce montant.</span>'
     : Math.abs(e) <= 5 ? `<span class="c-ok">L'appli était juste (écart ${e >= 0 ? '+' : ''}${e2(e)} €) ✓</span>`
     : `<span class="muted">L'appli calculait ${e2(t - e)} € (écart ${e >= 0 ? '+' : ''}${e2(e)} €). Pas grave : ton solde devient la référence. ${e < 0 ? 'Une dépense pas saisie ?' : 'Un revenu pas saisi ?'}</span>`;
-  const zd = $('#secdep'); if (zd) { const c = ecartDepPossible(e); zd.innerHTML = c ? `<button class="chip ${S.form.ecDep ? 'on' : ''}" data-act="s-ecdep" style="margin-top:6px;white-space:normal;text-align:left">${S.form.ecDep ? '✓ ' : ''}Noter les ${e0(-e)} manquants en dépense (${esc(c)})</button>` : ''; }
+  const zd = $('#secdep'); if (zd) { const c = ecartDepPossible(e); zd.innerHTML = c ? `<button class="chip ${S.form.ecDep ? 'on' : ''}" data-act="s-ecdep" style="margin-top:6px;white-space:normal;text-align:left">${S.form.ecDep ? '✓ ' : ''}${e0(-e)} manquants en dépense ${esc(c)}</button>` : ''; }
 }
 // (9.136) l'écart peut-il devenir une dépense ? option allumée, argent manquant d'au moins 20 €, une catégorie Divers
-function ecartDepPossible(e) { return ecartDepOn() && e != null && e <= -ECART_DEP_MIN ? catEcartDep() : null; }
+function ecartDepPossible(e) { if (!ecartDepOn() || e == null || e > -ECART_DEP_MIN) return null;
+  // (comptable) un prélèvement de l'Échéancier encore à venir ce mois-ci du même montant (à 10 % près) a sans doute été débité en avance : pas de bouton, sinon compté deux fois
+  const y = now.getFullYear(), m = now.getMonth() + 1, d = now.getDate();
+  if (occurrences(y, m).some(o => o.type === 'Dépense' && o.jour > d && Math.abs(o.v + e) <= -e * 0.1)) return null;
+  return catEcartDep(); }
+// (comptable) du 1er au 5, l'argent manquant a disparu le mois d'avant : ligne datée du dernier jour du mois d'avant (budgets et jeu du nouveau mois intacts)
+function moisEcartDep() { const y = now.getFullYear(), m = now.getMonth() + 1; if (now.getDate() > 5 || m === 1) return { y, m, date: auj() }; // (code-donnees) jamais dans une année terminée (base de l'année et bilans intacts)
+  const [py, pm] = reculer(y, m); if (S.data && S.data.mois && S.data.mois.length && !S.data.mois.includes(moisLabel(py, pm))) return { y, m, date: auj() };
+  return { y: py, m: pm, date: `${py}-${String(pm).padStart(2, '0')}-${String(dim(py, pm)).padStart(2, '0')}`, avant: true }; }
 function okSolde() {
   const f = S.form, t = totalSaisi();
   if (avantDebut()) { const pm = departMois(); $('#ferr').textContent = `Ton budget démarre le 1er ${MOIS[pm.m - 1].toLowerCase()} ${pm.y} : note ton solde ce jour-là (la carte « Nouveau mois » te le proposera).`; return; } // (9.77)
@@ -3204,7 +3212,8 @@ function okSolde() {
   const y = now.getFullYear(), m = now.getMonth() + 1, e = ecartSolde(), esp = numTxt(f.especes) || 0;
   // 0) (9.136, option) l'argent manquant devient une dépense « Écart de solde » AVANT de recaler : la base ne bouge plus, l'écart est expliqué
   const cD = f.ecDep ? ecartDepPossible(e) : null, dep = cD ? Math.round(-e * 100) / 100 : 0;
-  if (cD) { const ed = { id: uid(), row: null, date: auj(), mois: moisLabel(y, m), lib: 'Écart de solde', cat: cD, montant: dep, especes: false, y, m, srv: null, pending: true, nw: true }; S.journal.push(ed); memo = new Map(); enfiler({ op: 'add', id: ed.id }); }
+  const mE = cD ? moisEcartDep() : null;
+  if (cD) { const ed = { id: uid(), row: null, date: mE.date, mois: moisLabel(mE.y, mE.m), lib: 'Écart de solde', cat: cD, montant: dep, especes: false, y: mE.y, m: mE.m, srv: null, pending: true, nw: true }; S.journal.push(ed); memo = new Map(); enfiler({ op: 'add', id: ed.id }); }
   // 1) l'appli repart de ce montant (base interne recalée)
   const v = Math.round((t - soldeCalcule(y, m, 0)) * 100) / 100;
   S.data.soldes = S.data.soldes || {}; S.data.soldes[String(y)] = v; memo = new Map();
@@ -3219,7 +3228,7 @@ function okSolde() {
   const pe = { depuis: auj(), base: Math.round(esp * 100) / 100, r: [] }, dj = sommeEspeces(null, auj()); if (dj) pe.deja = dj;
   setPref('especes', pe); sauver();
   fermer(); rendre(true);
-  if (cD) { toast(`Solde noté ✓ ${e0(dep)} notés en dépense (${cD}, « Écart de solde »)`); return; }
+  if (cD) { toast(`Solde noté ✓ ${e0(dep)} ajoutés en ${cD}${mE.avant ? ' (' + MOIS[mE.m - 1] + ')' : ''}`); return; }
   toast(e == null || Math.abs(e) <= 5 ? 'Solde noté ✓ L\'appli repart de ' + e0(t) : 'Solde noté : écart de ' + e0(e) + ' absorbé, l\'appli repart de ' + e0(t));
 }
 function rendreSolde() {
@@ -3248,7 +3257,7 @@ function rendreSolde() {
     <button class="go" data-act="s-ok">C'EST MON SOLDE</button>
     <div class="note" style="display:block">Ce montant devient la référence : la jauge « solde », le point bas et les prévisions partent de là. L'écart n'est qu'une info, tu n'as rien à recaler toi-même. Le fichier est mis à jour tout seul.</div>`;
   const hist = LS.get('controles', []).slice(0, 5);
-  if (hist.length) h += `<div class="grp" style="margin-top:18px">DERNIERS RELEVÉS</div>` + hist.map(c => `<div class="up"><span>${esc(c.date)}</span><span>${c.solde != null ? e0(c.solde) : esc(c.mois)}</span><span class="${Math.abs(c.ecart) <= 5 ? 'c-ok' : 'c-mute'}">${Math.abs(c.ecart) <= 5 ? 'juste ✓' : 'écart ' + (c.ecart >= 0 ? '+' : '') + e0(c.ecart)}</span></div>`).join('')
+  if (hist.length) h += `<div class="grp" style="margin-top:18px">DERNIERS RELEVÉS</div>` + hist.map(c => `<div class="up"><span>${esc(c.date)}</span><span>${c.solde != null ? e0(c.solde) : esc(c.mois)}</span><span class="${Math.abs(c.ecart) <= 5 ? 'c-ok' : 'c-mute'}">${Math.abs(c.ecart) <= 5 ? 'juste ✓' : c.dep ? e0(c.dep) + ' en dépense' : 'écart ' + (c.ecart >= 0 ? '+' : '') + e0(c.ecart)}</span></div>`).join('')
     + `<button class="danger ${f.armH ? 'armed' : ''}" data-act="hist-clear" style="margin-top:12px">${f.armH ? "TOUCHE ENCORE : L'HISTORIQUE SERA EFFACÉ" : "VIDER L'HISTORIQUE"}</button>`;
   $('#sheetIn').innerHTML = h; lierChamps(); majSolde();
 }
@@ -3592,7 +3601,7 @@ function rendreReglages() {
     ${op('ret-go', "🏧 Retrait d'espèces", 'de la banque à ta poche', '›')}
     ${op('achats-reglages', '🛍 Achats plaisir', 'envies, petits achats, prix en heures', '›')}
     ${tg('reelon', reelOn(), 'Montant réel', "noter qu'un salaire ou un prélèvement prévu a été différent ce mois-ci")}
-    ${tg('ecartdep', ecartDepOn(), 'Écart du solde en dépense', "au contrôle du solde, noter l'argent manquant en dépense")}
+    ${tg('ecartdep', ecartDepOn(), 'Écart de solde en dépense', "noter l'argent manquant en dépense")}
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire ou revenu reçu avant le 1er : sur ton compte tout de suite, compté pour le mois suivant")}
     <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">le bouton 📅 apparaît dans la saisie les derniers jours du mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>

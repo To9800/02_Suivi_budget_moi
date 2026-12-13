@@ -41,6 +41,9 @@ Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` 
 - `lotReel` montant réel et écarts ; `lotAvance` reçu en avance ; `lotMoisSuivant` « Compter pour le mois prochain » ; `lotWrapped` bouton du bilan de l'année en janvier ; `lot120` budget annuel, ligne du Journal, Excel, livrets
 - `lot121.js` : Stats « Mes années côte à côte » (fiche d'une catégorie) et « Sur 100 € dépensés » (9.121).
 - `lot123.js` : Stats remises en ordre (9.123) : anneau « sur 100 € » Tout / Charges fixes / Courantes, boutons d'année, mois touchable, Bilans dans Stats.
+- `lot130.js` : ligne « dont X mis de côté · Y prêtés · Z sur le compte » sous NON DÉPENSÉ (9.130).
+- `lot135.js` : budgets à l'année « dépensé / total », vitrine de l'accueil en grand, livret n'importe où dans le libellé (9.135).
+- `lot136.js` : option « Écart de solde en dépense » (9.136) : bouton, ligne Divers, base inchangée, Échéancier à venir, début de mois, janvier, ordre des envois, double appui.
 - `lotF6` espèces ; `lotLivrets` livrets liés (Théo) ; `lotTirSaisie` payé avec une tirelire
 
 **Épargne, objectifs, tirelires**
