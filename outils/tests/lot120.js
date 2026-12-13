@@ -19,8 +19,8 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     memo = new Map(); const x = budgetDe('Sorties', 2027, 3); return { etat: x.etat, reste: Math.round(x.reste) }; });
   ok('B_annuelDepasse', bb.etat === 'bad' && bb.reste === -48, bb);
   // C : livret n'importe où dans le libellé
-  const c = await P.p.evaluate(() => [livretDe('Japon · LDDS'), livretDe('LDDS · Japon'), livretDe('Vacances LEP juillet'), livretDe('LEPx'), livretDe('Livret Jeune'), libSansLivret('Japon · Livret A'), libSansLivret('LDDS · Musée  Ghibli · Japon')]);
-  ok('C_livrets', JSON.stringify(c) === '["LDDS","LDDS",null,null,null,"Japon","Musée  Ghibli · Japon"]', c); // même règle que le Portefeuille : début ou fin
+  const c = await P.p.evaluate(() => [livretDe('Japon · LDDS'), livretDe('LDDS · Japon'), livretDe('Vacances LEP juillet'), livretDe('LEPx'), livretDe('Livret Jeune'), libSansLivret('Japon · Livret A'), libSansLivret('LDDS · Musée  Ghibli · Japon'), libSansLivret('Vacances LEP juillet'), libSansLivret('Vacances · LEP · juillet'), livretDe('Sapin LDDSx LEP')]);
+  ok('C_livrets', JSON.stringify(c) === '["LDDS","LDDS","LEP",null,null,"Japon","Musée  Ghibli · Japon","Vacances juillet","Vacances · juillet","LEP"]', c); // (9.135) même règle que le Portefeuille : n'importe où, mot entier, le premier l'emporte
   // F : retrait lié d'une dépense payée par la tirelire (le libellé du retrait = « LDDS · » + libellé de la dépense, gardé tel quel)
   const f = await P.p.evaluate(() => { S.data.categories.push({ ligne: 40, nom: "Retraits d'épargne", groupe: 'Épargne', type: 'Retrait', budget: null, suivi: '' }); cacheCats = null; memo = new Map();
     const T = (S.data.prefs && S.data.prefs.tirelires) || null; const r = [];

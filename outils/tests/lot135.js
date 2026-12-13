@@ -14,7 +14,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     const bloc = (t.match(/BUDGETS TENUS[\s\S]*?(?:Ne cassent|$)/) || [''])[0];
     S.tab = 'home'; S.y = 2026; S.m = 12; rendre(true); const h = document.querySelector('#view').innerText.replace(/[  ]/g, ' ');
     const lgS = (h.match(/SORTIES[\s\S]*?(?=COURSES|$)/) || [''])[0];
-    return { bloc, sorties: /SORTIES\s*330 € \/ 1 200 € EN 2026/.test(bloc), pasMois: !/SORTIES\s*\d+ MOIS TENU/.test(bloc), courses: /COURSES\s*\d+ MOIS TENU/.test(bloc), accueil: !/tenu \d/.test(lgS), lgS }; });
+    return { bloc, sorties: /SORTIES\s*330 € \/ 1 200 €/.test(bloc), pasMois: !/SORTIES\s*\d+ MOIS TENU/.test(bloc), courses: /COURSES\s*\d+ MOIS TENU/.test(bloc), accueil: !/tenu \d/.test(lgS), lgS }; });
   ok('A_annuel', a.sorties && a.pasMois && a.courses && a.accueil, a);
   // B : dépassé → en rouge
   const bb = await P.p.evaluate(() => { S.journal.push({ id: 'z1', row: 990, y: 2026, m: 12, mois: 'Décembre 2026', lib: 'Concert', cat: 'Sorties', montant: 1000, date: '2026-12-10' }); memo = new Map();

@@ -846,14 +846,15 @@ const LIVRETS = ['Livret A', 'LDDS', 'LEP'];
 // début d'abord. Exactement la règle de lbLivret_ du script du Portefeuille (LienBudget.js) : ne jamais changer l'une sans l'autre
 // (Théo voudrait aussi le milieu du libellé : à faire des deux côtés en même temps, voir IDEES.md).
 const normLiv = lib => String(lib || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-function livretPos(lib) { const t = normLiv(lib);
-  for (const n of LIVRETS) { const k = n.toLowerCase(); if (t.startsWith(k) && !/[\p{L}\p{N}]/u.test(t.charAt(k.length))) return { n, debut: true }; }
-  for (const n of LIVRETS) { const k = n.toLowerCase(); if (t.length > k.length && t.endsWith(k) && !/[\p{L}\p{N}]/u.test(t.charAt(t.length - k.length - 1))) return { n, debut: false }; }
-  return null; }
+function livretPos(lib) { const t = normLiv(lib); let best = null; // (9.135, Théo) livret reconnu n'importe où (mot entier, le premier écrit l'emporte) : même règle que lbLivret_ du Portefeuille (LienBudget.js, 13/12)
+  for (const n of LIVRETS) { const m = new RegExp('(^|[^\\p{L}\\p{N}])' + n.toLowerCase() + '(?![\\p{L}\\p{N}])', 'u').exec(t); if (m) { const i = m.index + m[1].length; if (!best || i < best.i) best = { n, i }; } }
+  if (!best) return null;
+  return { n: best.n, debut: best.i === 0, fin: best.i + best.n.length === t.length }; }
 function livretDe(lib) { const p = livretPos(lib); return p ? p.n : null; }
 function libSansLivret(lib) { const p = livretPos(lib); let r = String(lib || '').trim();
   if (p && p.debut) r = r.slice(p.n.length).replace(/^[\s·:\-–—/]+/, '');
-  else if (p) r = r.slice(0, r.length - p.n.length).replace(/[\s·:\-–—/]+$/, '');
+  else if (p && p.fin) r = r.slice(0, r.length - p.n.length).replace(/[\s·:\-–—/]+$/, '');
+  else if (p) r = r.replace(new RegExp('[\\s·:\\-–—/]*(?<![\\p{L}\\p{N}])' + p.n + '(?![\\p{L}\\p{N}])', 'iu'), ''); // au milieu : le livret et ce qui le sépare du mot d'avant
   return /^retrait livret$/i.test(r) ? '' : r; }
 const TEL_DISPO = false; // essai arrêté par Théo le 24/11 (il reste sur son fichier) ; l'option reste visible tant qu'un téléphone est en mode téléphone
 // Sauvegarde dans le Drive (sauvegarde.js) : identifiant de l'appli chez Google (public, ce n'est pas un secret).
@@ -2550,7 +2551,7 @@ function sectionsModeEmploi() {
       ['🗓', ...I('fin')], ['⏳', ...I('prelever')], ['🌱', ...I('nd')], ['📉', ...I('courbe')],
       ['🎯', ...I('budgets')],
       ['🗓', 'NOUVEAU MOIS', "Du 1er au 7, une carte en haut de l'accueil (chaque point se coche une fois fait ; ✕ la ferme) :<br>• Voir le bilan du mois passé.<br>• Budgets à ajuster tous les 2 mois (janv., mars, mai, juil., sept., nov.) : dès 2027, l'appli propose de monter un budget souvent dépassé ou baisser un budget sous-utilisé (Réglages › Conseils budgets, mis à jour chaque mois).<br>• Budgets annuels : bilan de l'année en janvier ; alerte toute l'année si l'un est déjà dépassé.<br>• En janvier : objectif d'épargne de l'année et contrôle du solde."],
-      ['🖼', 'LA VITRINE', "Autour de la jauge : 3 affiches à gauche, 3 écussons à droite. Touche-les pour les voir en grand ou les changer."],
+      ['🖼', 'LA VITRINE', "Autour de la jauge : 3 affiches à gauche, 3 écussons à droite. Touche-en un pour le voir en grand ; dessous, « Changer mes épingles »."],
       ['🛍', 'ACHATS PLAISIR', "En bas de l'accueil : tes achats plaisir du mois en heures de travail, et ta liste d'envies (une envie attend quelques jours avant l'achat).<br>• Touche une ligne : une seule fenêtre à 3 onglets, <b>Envies</b> · <b>Semaine</b> (tes plaisirs depuis lundi et ce qu'il reste) · <b>Petits achats</b>. Les réglages (seuil, taux horaire, enveloppe) sont tout en bas."]]],
     ['journal', '🧾', 'JOURNAL', 'Toutes tes lignes, mois par mois.', [
       ['🧾', 'LE JOURNAL', "Toutes tes saisies, de la plus récente à la plus ancienne.<br>• Mois avec ‹ ›, recherche d'un libellé ou d'un montant (« 42,90 » ; « 42 » trouve de 42 à 42,99 €).<br>• Filtre une catégorie (ou touche un budget) : <b>toute l'année</b> mois par mois, avec le total.<br>• <b>Touche une ligne</b> pour la corriger ou la supprimer.<br>• Objet revendu (ex. jeu de société) : sa ligne d'achat › « ♻ Revendu ? noter la revente » (catégorie de revenus « Revente » + nom de l'achat, ex. « Revente jeux de société ») ; la ligne affiche « revendu X € · coût Y € ».<br>• En bas du mois : « 📅 2 lignes datées de décembre comptent pour janvier › » : touche-la pour les voir dans janvier."]]],
@@ -3751,7 +3752,7 @@ function vueProgresSuite(y, m, d, ej, T) {
   h += blocTirelires(); // (9.49)
   // Budgets tenus (mois d'affilée depuis novembre 2026)
   if (on('series')) { const Y = now.getFullYear(), M = now.getMonth() + 1, sb = budgetsSuivis().map(c => { const an = c.suivi === 'Annuel', b = an ? budgetDe(c.nom, Y, M) : null; return { n: c.nom, an, b, s: an ? -1 : serieBudget(c.nom) }; }).sort((a, b) => b.s - a.s); // (9.135, Théo) un budget à l'année : où tu en es sur l'année, pas « X mois tenus »
-    if (sb.length) h += `<div class="sec"><span>BUDGETS TENUS</span><span>DEPUIS NOV. 2026</span></div><div class="ticket">${sb.slice(0, S.allSeries ? 99 : 4).map(x => `<div class="tl"><span>${esc(x.n.toUpperCase())}</span>${x.an ? (x.b ? `<span class="${x.b.reste < -0.5 ? 'c-bad' : 'c-ok'}">${e0(x.b.dep)} / ${e0(x.b.annuel)} EN ${Y}</span>` : '<span class="muted">—</span>') : `<span class="${x.s ? 'c-ok' : 'muted'}">${x.s ? x.s + ' MOIS TENU' + (x.s > 1 ? 'S' : '') : '—'}</span>`}</div>`).join('')}</div>${sb.length > 4 ? `<button class="chip" style="margin-top:8px" data-act="allseries">${S.allSeries ? 'Moins ▴' : 'Tous les budgets (' + sb.length + ') ▾'}</button>` : ''}`; }
+    if (sb.length) h += `<div class="sec"><span>BUDGETS TENUS</span><span>DEPUIS NOV. 2026</span></div><div class="ticket">${sb.slice(0, S.allSeries ? 99 : 4).map(x => `<div class="tl"><span>${esc(x.n.toUpperCase())}</span>${x.an ? (x.b ? `<span class="${x.b.reste < -0.5 ? 'c-bad' : 'c-ok'}" style="white-space:nowrap">${e0(x.b.dep)} / ${e0(x.b.annuel)}</span>` : '<span class="muted">—</span>') : `<span class="${x.s ? 'c-ok' : 'muted'}">${x.s ? x.s + ' MOIS TENU' + (x.s > 1 ? 'S' : '') : '—'}</span>`}</div>`).join('')}</div>${sb.length > 4 ? `<button class="chip" style="margin-top:8px" data-act="allseries">${S.allSeries ? 'Moins ▴' : 'Tous les budgets (' + sb.length + ') ▾'}</button>` : ''}`; }
   if (on('series')) h += `<button class="note" data-act="exclus" style="display:block;width:100%;text-align:left;margin-top:12px;font-size:12px">Ne cassent pas mes séries : <b>${exclusSerie().length ? esc(exclusSerie().join(', ')) : 'aucune catégorie'}</b> · modifier ›</button>`;
   if (on('series') || on('jeu')) { const L = joursAvecDep(); h += `<button class="note" data-act="jd" style="display:block;width:100%;text-align:left;margin-top:8px;font-size:12px">Jours avec dépenses non saisies (voyage, dépenses partagées) : <b>${L.length ? esc(L.map(libJD).join(' · ')) : 'aucun'}</b> · modifier ›</button>`; }
   T.defis = [h, ['saison', 'semaine', 'objectif']]; }
