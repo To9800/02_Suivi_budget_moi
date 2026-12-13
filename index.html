@@ -81,7 +81,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .tagdefi{font-family:var(--mono);font-size:9px;letter-spacing:1px;border:1.5px solid var(--ok);color:var(--okInk);border-radius:4px;padding:1px 4px;vertical-align:2px;margin-left:4px}
 .tagdefi.rate{border-color:var(--bad);color:var(--badInk)}
 .bil{display:flex;width:100%;justify-content:space-between;align-items:center;text-align:left;padding:10px 0;border-bottom:1px dashed var(--rule);font-family:var(--mono)}
-.bil b{display:block;font-size:13px;letter-spacing:1px;font-weight:600}.bil small{display:block;font-size:11px;color:var(--ink3);margin-top:2px}.bil>span{white-space:nowrap;margin-left:8px}
+.bil b{display:block;font-size:13px;letter-spacing:1px;font-weight:600}.bil small{display:block;font-size:11px;color:var(--ink3);margin-top:2px}.bil>span{white-space:nowrap;margin-left:6px}.bil small{letter-spacing:-.3px}
 .bil>span{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}.bil:active{background:var(--soft)}
 .niv{border:1.5px solid var(--ink);border-radius:12px;padding:12px;margin-top:12px;background:var(--card)}
 .nivh{display:flex;align-items:baseline;gap:10px;font-family:var(--mono)}.nivh b{font-size:20px;font-weight:700}.nivh span{flex:1;font-size:12px;letter-spacing:1.5px;color:var(--ink2)}.nivh small{font-size:12px;color:var(--ink3)}
@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.132';
+const VERSION = '9.133';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -5993,7 +5993,7 @@ function barreGagnes(dep, ep, rv, per, futur, pa = 0) { // pa (comptable) = prê
   let kd, ke, kp, kr; if (r >= 0 && e >= 0 && pR >= 0) [kd, ke, kp, kr] = centPile([d, eP, p, r]); else { kd = Math.round(d); ke = Math.round(eP); kp = Math.round(p); kr = 100 - kd - Math.round(e) - Math.round(pR); } // (comptable) toujours 100 pile
   const kE = e >= 0 ? ke : Math.round(e); // (comptable) la couleur et le 👏 suivent le chiffre affiché
   const seg = (v, c, t) => v > 0 ? `<i style="width:${v / S0 * 100}%;background:${c}" title="${t}"></i>` : '';
-  const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ok' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : Math.round(pR) <= -1 ? `<b>${-Math.round(pR)} €</b> remboursés par tes proches` : '', kr >= 1 ? `<b>${kr} €</b> restés sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
+  const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ok' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : Math.round(pR) <= -1 ? `<b>${-Math.round(pR)} €</b> remboursés par tes proches` : '', kr >= 1 ? `<b>${kr} €</b> sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
   return `<div class="sec"><span>SUR 100 € GAGNÉS ${qi('gagnes')}</span><span>REPÈRE 20 €</span></div>
     <div class="bgagn" role="img" aria-label="Sur 100 € gagnés ${per}">${seg(d, 'var(--ink)', 'dépensé')}${seg(eP, 'var(--acc,var(--ok))', 'de côté')}${seg(p, 'var(--warn)', 'prêté ou avancé')}${seg(Math.max(0, r), 'var(--ink3)', 'resté')}${d + 20 <= 100 ? `<em style="left:${(d + 20) / S0 * 100}%"></em>` : ''}</div>
     <div class="note" style="display:block;margin-top:4px;font-size:12px">${txt.join(' · ')}</div>`; // (9.132, Théo) sur une ligne : la période est déjà écrite sous l'anneau

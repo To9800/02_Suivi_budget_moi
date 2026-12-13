@@ -92,7 +92,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
     memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const tA = document.body.innerText.replace(/[\u00a0\u202f]/g, ' '), vertA = !!document.querySelector('.note b.c-ok');
     S.statsVue = 'mois'; S.m = 11; rendre(true); const tM = document.body.innerText.replace(/[\u00a0\u202f]/g, ' ');
     return { a: (tA.match(/[^\n]*dépensés · [^\n]*mis de côté[^\n]*/) || [''])[0], vertA, barre: !!document.querySelector('.bgagn'), m: (tM.match(/[^\n]*mis de côté[^\n]*/) || [''])[0], titreM: /OÙ PART L'ARGENT EN NOVEMBRE/.test(tM), entete: /\nnov\.?\s*\n?oct/i.test(tM), anneauM: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), listeM: !!document.querySelector('[data-act="fiche"]') && /EN EUROS/.test(tM) }; });
-  ok('L_epargne', /48 € dépensés · 20 € mis de côté 👏 · 32 € restés sur le compte/.test(lm.a) && lm.vertA && lm.barre && /20 € mis de côté/.test(lm.m) && !/\(novembre\)/.test(lm.m), lm);
+  ok('L_epargne', /48 € dépensés · 20 € mis de côté 👏 · 32 € sur le compte/.test(lm.a) && lm.vertA && lm.barre && /20 € mis de côté/.test(lm.m) && !/\(novembre\)/.test(lm.m), lm);
   ok('M_anneauMois', lm.titreM && lm.anneauM && !lm.listeM, lm);
   await b.close();
   for (const x in OK) console.log((OK[x] ? 'OK ' : 'NON ') + x + ' ' + JSON.stringify(R[x]).slice(0, 500));
