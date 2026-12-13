@@ -759,6 +759,7 @@ body.discret .ticket .tl span.achn{filter:none}
 [data-tampon=cire] .stamp.s-ok:not(.tprev .stamp){background:radial-gradient(circle at 35% 30%,#3FA37A,#17603F)}
 [data-tampon=cire] .stamp.s-warn:not(.tprev .stamp){background:radial-gradient(circle at 35% 30%,#E0A33A,#9A6212)}
 :root[data-amb]:not([data-amb=aucune])[data-theme=dark] .fab{box-shadow:0 0 0 2px var(--glow)}
+.optrow .msc{display:flex;align-items:center;gap:4px}.optrow .msc .chip{padding:6px 8px}.optrow:has(.msc) .chip{padding-left:6px;padding-right:6px;font-size:11px;letter-spacing:-.2px}.optrow .msc .qi{margin:0}
 .bgagn{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:2px 0 0}.bgagn i{display:block;height:100%}.bgagn em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--paper);box-shadow:0 0 0 1px var(--ink)}
 body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
 </style>
@@ -829,7 +830,8 @@ const RAPPELS_DEFAUT = ['Remboursements Spliit']; // début de libellé des lign
 const rapReel = () => { const l = LS.get('rapReel', null); return Array.isArray(l) ? l : RAPPELS_DEFAUT; };
 const aRappel = x => !!x && rapReel().some(d => String(x.lib || '').toLowerCase().startsWith(String(d).toLowerCase()));
 const SAL_AVANCE = true; // (9.100) « reçu en avance » dans la fiche d'un revenu de Prévu ; (9.106) valeur par défaut de l'interrupteur Réglages › Au quotidien › Reçu en avance (Théo : oui ; appli commune : non)
-const avanceOn = () => !!LS.get('avanceOn', SAL_AVANCE); // (9.106) allumé : bloc « reçu en avance », « 📅 Compter pour » tout le mois, avances dans « sur tes comptes »
+const avanceOn = () => !!LS.get('avanceOn', SAL_AVANCE); // (9.106) allumé : bloc « reçu en avance », avances dans « sur tes comptes »
+const msJours = () => { const v = +LS.get('msJours', 10); return [5, 10, 15, 31].includes(v) ? v : 10; }; // (9.125, Théo) « 📅 Compter pour le mois prochain » : à partir de combien de jours avant la fin du mois (31 = tout le mois). Ne change que l'affichage du bouton : les lignes déjà rangées ne bougent jamais
 const RECUP_PREFS = true; // (9.99) Théo seulement : écran « Récupérer mes réglages » (copies : false)
 const LIVRETS_LIES = true; // (9.48) Théo seulement : boutons Livret A / LDDS / LEP dans ÉPARGNE ; son fichier Portefeuille & Épargne recopie ces lignes (copies : false)
 // Livret réglementé reconnu au début du libellé (sans tenir compte des majuscules/accents) : « Livret A », « LDDS », « LEP ».
@@ -2128,7 +2130,7 @@ const INFOS = {
   restant: ["ARGENT RESTANT", "Revenus du mois − charges de l'Échéancier (même pas encore prélevées) − dépenses − épargne.<br>• C'est ce qu'il te reste pour finir le mois.<br>• Touche le chiffre : ce qu'il y a <b>sur tes comptes</b>."],
   fin: ["BILAN DU MOIS PRÉVU", "Ce que le mois te laissera si tu suis tes budgets :<br>argent restant − achats prévus + revenus prévus − budgets des <b>jours qui restent</b> (prélèvements déjà retirés).<br>• <b>Pas ton compte</b> (lui, c'est « Ton compte ») : négatif = tu dépenses plus que tu ne gagnes ce mois-ci.<br>• « Jusqu'à » : si tu ne dépenses plus rien d'ici la fin du mois."],
   budgets: ["MES BUDGETS", "• <b>En haut</b> : dépensé / total de tes budgets du mois (ex. 282 € / 769 € · 488 € restants).<br>• <b>Chaque budget</b> : « ce mois 18 / 65 € » + petite jauge (grise si « Sans alerte ») ; tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>.<br>• <b>Rythme</b> : 100 €/mois, le 15 → 50 € prévus ; dépensé 70 → « ▲ 20 € au-dessus ».<br>• <b>Annuels</b> (coiffeur, voyage…) : dépassés seulement au-delà du <b>total de l'année</b>. « ce mois 30 / 80 € » = part du mois (960 € ÷ 12), simple repère ; « ✓ au rythme de l'année » ou « ⚠ plus vite que l'année » = comparé à la part de l'année déjà écoulée.<br>• <b>Gains et reventes</b> (« Revente jeux de société »…) : déduits du budget du même nom, ex. « mises 146 € · gains 120 € · net 26 € » : seul le net compte.<br>• Touche un budget pour voir ses lignes et le bilan de l'année."],
-  moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "• La ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> : une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Déjà dans Prévu ? Ne la note pas en plus."],
+  moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "• La ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> : une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Déjà dans Prévu ? Ne la note pas en plus.<br>• Le bouton apparaît les <b>derniers jours du mois</b> : ⚙ Réglages › Au quotidien › Compter pour le mois prochain (5, 10, 15 jours ou tout le mois). Changer ce réglage ne déplace jamais une ligne déjà notée."],
   reel: ["MONTANT RÉEL", "Ligne prévue dans l'Échéancier, mais montant différent ce mois-ci ?<br>• Tape le montant <b>vraiment reçu ou payé</b> : l'écart va au Journal, ce mois-là seulement.<br>• Ex. salaire prévu 1 800,00 €, reçu 1 837,88 € → écart <b>+37,88 €</b>.<br>• Un écart ne casse jamais un jour sans dépense."],
   livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement (écrit dans le libellé, ex. « LDDS · Japon »).<br>• <b>Livret A, LDDS, LEP</b> : recopié tout seul chaque mois dans ton <b>Portefeuille &amp; Épargne</b>, le jour du virement (dans l'heure).<br>• <b>Autre placement</b> : rien n'est recopié."],
   livrets: ["SUR QUEL COMPTE", "• <b>Livret A, LDDS, LEP</b> : la ligne est recopiée toute seule dans ton <b>Portefeuille &amp; Épargne</b>, dans l'heure. Corrige-la ici, jamais là-bas.<br>• <b>Autre placement</b> : rien n'est recopié."],
@@ -2599,10 +2601,14 @@ function montantNum() { const n = parseFloat(String(S.form.montant).replace(',',
 const MS_TYPES = ['Épargne', 'Revenu', 'Dépense']; // (9.118, Théo) aussi les revenus et dépenses tapés à la main (prime reçue le 29/12, loyer de janvier payé le 30/12)
 const ymSaisie = f => moisSuivantOK(f) ? (f.m === 12 ? [f.y + 1, 1] : [f.y, f.m + 1]) : [f.y, f.m]; // (9.118) mois où la ligne comptera
 const moisSuivantOK = f => !!f && !!f.moisSuiv && f.mode === 'add' && MS_TYPES.includes(f.type) && !(f.type === 'Dépense' && (f.partage || f.tirDep)) && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj());
+// (9.125, Théo) le bouton n'apparaît que les derniers jours du mois (réglage msJours) ; pour une dépense, en petit à côté d'Espèces
+const msVisible = f => !!f && f.mode === 'add' && MS_TYPES.includes(f.type) && !(f.type === 'Dépense' && (f.partage || f.tirDep)) && statut(f.y, f.m) === 'cours' && !(f.date && f.date > auj()) && (!!f.moisSuiv || dim(f.y, f.m) - now.getDate() < msJours());
+const chipMoisSuivant = f => msVisible(f) ? `<span class="msc"><button class="chip opt ${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv" aria-pressed="${f.moisSuiv ? 'true' : 'false'}" aria-label="Compter pour ${MOIS[f.m % 12].toLowerCase()}">📅 ${MC[f.m % 12]}</button>${qi('moisSuiv')}</span>` : '';
 function blocMoisSuivant(f) {
-  if (!f || f.mode !== 'add' || !MS_TYPES.includes(f.type) || (f.type === 'Dépense' && (f.partage || f.tirDep)) || statut(f.y, f.m) !== 'cours' || (f.date && f.date > auj()) || (!avanceOn() && dim(f.y, f.m) - now.getDate() >= 10 && !f.moisSuiv)) return ''; // (9.102, Théo) chez Théo : tout le mois, sans lien avec le salaire reçu en avance (deux commandes séparées)
-  const ns = MOIS[f.m % 12].toLowerCase();
-  return `<div class="chips" style="margin:0 0 8px"><button class="chip ${f.type === 'Épargne' ? '' : 'opt '}${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${moisSuivantOK(f) ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns}, daté ${f.date && f.date !== auj() ? 'du ' + jjmm(f.date) : "d'aujourd'hui"} : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.${avanceOn() ? ' « Sur tes comptes » en tient compte dès aujourd\'hui.' : ''}</div>` : ''}`;
+  if (!msVisible(f)) return '';
+  const ns = MOIS[f.m % 12].toLowerCase(), note = moisSuivantOK(f) ? `<div class="note" style="display:block;margin:-4px 0 8px">Rangé dans ${ns}, daté ${f.date && f.date !== auj() ? 'du ' + jjmm(f.date) : "d'aujourd'hui"} : ${MOIS[f.m - 1].toLowerCase()} ne bouge pas.${avanceOn() ? ' « Sur tes comptes » en tient compte dès aujourd\'hui.' : ''}</div>` : '';
+  if (f.type === 'Dépense') return note; // le bouton est sur la ligne d'Espèces
+  return `<div class="chips" style="margin:0 0 8px;align-items:center;flex-wrap:nowrap"><button class="chip ${f.type === 'Épargne' ? '' : 'opt '}${f.moisSuiv ? 'on' : ''}" data-act="mois-suiv">📅 Compter pour ${ns}</button>${qi('moisSuiv')}</div>${note}`;
 }
 // (9.57) Saisie REVENU / DÉPENSE : si la catégorie a une ligne dans l'Échéancier ce mois-là, on peut noter le montant réel
 // (salaire différent, abonnement qui change…) : l'appli crée l'écart toute seule (même calcul que Prévu › MONTANT RÉEL).
@@ -2655,7 +2661,7 @@ function rendreForm() {
     ${estEcart(f.lib || '') ? `<div class="mrow" style="margin-top:2px"><button class="chip" data-act="sgn">± CHANGER LE SIGNE</button></div>` : ''}
     ${moisFutur && f.mode === 'add' ? `<div class="mrow" style="margin-top:2px"><button class="mbtn" data-act="fj:-1" aria-label="Jour précédent">‹</button><span>${f.jour ? 'LE ' + f.jour : 'JOUR NON PRÉCISÉ'}</span><button class="mbtn" data-act="fj:1" aria-label="Jour suivant">›</button></div>` : ''}
     ${f.type === 'Dépense' && !futur && !f.tirDep ? (() => { const pt = f.mode === 'add' && on('avances'); // (9.90, Théo) une seule ligne : Payé pour d'autres à gauche, Espèces à droite ; le retrait n'apparaît qu'avec Espèces
-      return `<div class="optrow" style="grid-template-columns:${pt ? '1fr 1fr' : '1fr'}">${pt ? `<button class="chip opt ${f.partage ? 'on' : ''}" data-act="partage" aria-pressed="${f.partage ? 'true' : 'false'}">👥 Payé pour d'autres</button>` : ''}<button class="chip opt ${f.especes ? 'on' : ''}" data-act="esp" aria-pressed="${f.especes ? 'true' : 'false'}">💶 Espèces</button></div><div class="note" id="esphint" style="display:${f.especes ? 'block' : 'none'};text-align:center;margin:-2px 0 8px"></div>`; })() : ''}
+      const ms = chipMoisSuivant(f); return `<div class="optrow" style="grid-template-columns:${ms ? (pt ? 'minmax(0,1fr) auto auto' : '1fr auto') : pt ? '1fr 1fr' : '1fr'}${ms ? ';gap:6px' : ''}">${pt ? `<button class="chip opt ${f.partage ? 'on' : ''}" data-act="partage" aria-pressed="${f.partage ? 'true' : 'false'}">👥 Payé pour d'autres</button>` : ''}<button class="chip opt ${f.especes ? 'on' : ''}" data-act="esp" aria-pressed="${f.especes ? 'true' : 'false'}">💶 Espèces</button>${ms}</div><div class="note" id="esphint" style="display:${f.especes ? 'block' : 'none'};text-align:center;margin:-2px 0 8px"></div>`; })() : ''}
     ${f.type === 'Dépense' && f.mode === 'add' && !futur && on('avances') && !f.tirDep ? `${f.partage ? `<div class="part">
       ${(() => { const N = [...new Set([...(f.noms || []), ...nomsConnus()])], MAXN = 6, vis = f.tousNoms || f.gererNoms ? N : N.slice(0, MAXN);
         return `<div class="chips" style="margin:0">${vis.map(n => f.gererNoms ? `<button class="chip" data-act="pnom-x" data-n="${esc(n)}">✕ ${esc(n)}</button>` : `<button class="chip ${(f.noms || []).includes(n) ? 'on' : ''}" data-act="pnom" data-n="${esc(n)}">${esc(n)}</button>`).join('')}${!f.gererNoms && N.length > MAXN ? `<button class="chip" data-act="pnom-tous">${f.tousNoms ? 'Moins ▴' : '+' + (N.length - MAXN) + ' ▾'}</button>` : ''}${N.length ? `<button class="lnk" data-act="pnom-gerer" style="margin-left:4px">${f.gererNoms ? 'TERMINÉ' : 'GÉRER'}</button>` : ''}</div>${f.gererNoms ? '<div class="note" style="display:block;margin-top:4px">Touche ✕ pour retirer un prénom de ta liste (tes lignes déjà saisies ne changent pas).</div>' : ''}`; })()}
@@ -2736,7 +2742,7 @@ function majHint() {
   $('#ferr').textContent = '';
   majEspHint(); majHeures();
   if (estPrevu(f) && f.mode === 'add') { h.innerHTML = '<span class="muted">Rangé dans « À venir » : tu le valideras le jour venu, sur l\'accueil</span>'; return; }
-  if (!f.cat) { h.innerHTML = '<span class="muted">Choisis une catégorie</span>'; return; }
+  if (!f.cat) { h.innerHTML = ''; return; } // (9.125, Théo) plus de « Choisis une catégorie » : les puces se suffisent (le message reste si on enregistre sans catégorie)
   const pa = partage(), z = $('#presume');
   if (z) z.innerHTML = !f.noms || !f.noms.length ? 'Choisis qui te doit' : montantNum() ? `Ta part : <b>${e2(pa.moi)} €</b> dans ton budget · ${pa.n > 1 ? 'chacun te doit' : esc(f.noms[0]) + ' te doit'} <b>${e2(pa.chacun)} €</b>${pa.auto ? ' (parts égales)' : pa.moi < 0.005 ? ' · rien ne compte dans ton budget' : ''}` : 'Tape le montant total payé';
   const [by, bm] = ymSaisie(f), ms = bm !== f.m, b = budgetDe(f.cat, by, bm), hj = ms ? '' : hintJour(f), quand = ms ? 'en ' + MOIS[bm - 1].toLowerCase() : 'ce mois-ci'; // (9.118) compté pour le mois prochain : budget de ce mois-là, pas de « par jour »
@@ -3563,7 +3569,8 @@ function rendreReglages() {
     ${op('ret-go', "🏧 Retrait d'espèces", 'de la banque à ta poche', '›')}
     ${op('achats-reglages', '🛍 Achats plaisir', 'envies, petits achats, prix en heures', '›')}
     ${tg('reelon', reelOn(), 'Montant réel', "noter qu'un salaire ou un prélèvement prévu a été différent ce mois-ci")}
-    ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire ou revenu reçu avant le 1er : sur ton compte tout de suite, compté pour le mois suivant ; et « 📅 Compter pour le mois prochain » tout le mois")}
+    ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire ou revenu reçu avant le 1er : sur ton compte tout de suite, compté pour le mois suivant")}
+    <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">le bouton apparaît dans la saisie à partir de… (tes lignes déjà rangées ne bougent pas)</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 DERN. J.'], [10, '10 DERN. J.'], [15, '15 DERN. J.'], [31, 'TOUT LE MOIS']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>
     <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, ordre des budgets, alerte, aides, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
     ${aff ? `<div class="regaff">
@@ -5990,7 +5997,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   const op = vals.map((_, i) => v !== 'tout' && i >= 4 ? 0.4 : 1);
   const stM = M ? statut(y, M.m) : '', per = M ? (stM === 'cours' ? 'ce mois-ci, Prévu compris' : MOIS[M.m - 1].toLowerCase() + (stM === 'futur' ? ', prévu' : '')) : dern < 12 ? 'janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'année ' + y;
   const ep = o.ep ? barreGagnes(o.ep.dep, o.ep.ep, o.ep.rv, per, stM === 'futur') : '';
-  let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() : y} ${qi('ouPart')}</span><span>SUR 100 € DÉPENSÉS</span></div>`;
+  let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() : y} ${qi('ouPart')}</span></div>`; // (9.125) « sur 100 € dépensés » : dans l'anneau et le « ? » (le titre tient sur une ligne)
   h += `<div class="seg" style="margin:0 0 10px">${[['tout', 'TOUT'], ['cha', 'CHARGES'], ['pla', 'PLAISIR']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (!liste.length) return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div>` + ep;
   h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total))}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span></div>` : ''}${noms.map((n, i) => `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}</div>`).join('')}</div></div>`;
@@ -6096,7 +6103,7 @@ function statsMois(y, m) {
 /* ================= VERROU ================= */
 const URL_OK = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
 function oublierCompte() {
-  ['key', 'api', 'cache', 'queue', 'effVu', 'rejets', 'prefSecours', 'prefAvant', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'avanceOn', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
+  ['key', 'api', 'cache', 'queue', 'effVu', 'rejets', 'prefSecours', 'prefAvant', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'avanceOn', 'msJours', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis'].forEach(k => LS.del(k));
   Object.assign(S, { key: '', api: '', data: null, journal: [], queue: [], lastBig: null, lastFrac: 0, mode: 'fichier' });
 }
 // Écran de connexion : chacun branche SON script et SA clé. Rien n'est stocké ailleurs que sur ce téléphone.
@@ -6472,7 +6479,9 @@ function rendreEnvies() {
   const enc = att.filter(x => !envieMure(x)).sort((a, b) => String(a.f).localeCompare(String(b.f)));
   const hist = p.l.filter(x => x.s !== 'att').sort((a, b) => String(b.x || b.d).localeCompare(String(a.x || a.d))).slice(0, 12);
   const ht = x => { const t = heuresTravail(+x.p); return t ? ` · ${t} de travail` : ''; };
-  const catsE = favoris('Dépense').filter(n => { const c = catMap()[n]; return c && VAR.includes(c.groupe); }).slice(0, 6);
+  // (9.125, Théo) seulement des choses qu'on achète (objet, place, sortie) : ni ce qui ne casse pas les séries (courses…), ni restaurants et cafés, ni cadeaux
+  const okE = (n => { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return c && VAR.includes(c.groupe) && !X.includes(n) && E && !E.has(n) && !RE_RESTO.test(n) && !/cadeau/i.test(sansAcc(n)); }), fv = favoris('Dépense');
+  const catsE = fv.concat(catsFav('Dépense').map(c => c.nom).filter(n => !fv.includes(n))).filter(okE).slice(0, 6);
   if (f.cat && !catsE.includes(f.cat)) catsE.unshift(f.cat);
   let h = enteteSheet("LISTE D'ENVIES", f.retour || null);
   h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>💚 ÉCONOMISÉS</span><span class="c-ok" style="white-space:nowrap">${e2(st.economise)} €</span></div>
@@ -6854,6 +6863,7 @@ document.addEventListener('click', ev => {
     case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(el.dataset.k + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
     case 'avanceon': LS.set('avanceOn', !avanceOn()); rendreReglages(); rendre(true); break;
+    case 'msjours': LS.set('msJours', +el.dataset.v); rendreReglages(); break; // (9.125) seulement l'affichage du bouton dans la saisie
     case 'aides': LS.set('aidesOff', !LS.get('aidesOff', false)); rendreReglages(); rendre(true); break;
     case 'regaff': LS.set('regAff', !LS.get('regAff', false)); rendreReglages(); break;
     case 'dup': { const e = trouver(S.form.id); if (e) ouvrirSaisie(e, true); break; }

@@ -9,7 +9,7 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
 (async () => {
   const b = await chromium.launch(); const errs = [];
   const J = B.journal('2026-11-01', '2026-12-15', () => false);
-  const { p, errs: e1, PRF } = await B.page(b, '2026-12-15T10:00:00', J, {}, {}, ech); errs.push(...e1);
+  const { p, errs: e1, PRF } = await B.page(b, '2026-12-15T10:00:00', J, {}, { msJours: 31 }, ech); errs.push(...e1); // (9.125) « Compter pour » tout le mois : réglage à part
   const etat = () => p.evaluate(() => { fermer(); S.tab = 'home'; S.y = 2026; S.m = 12; S.jmode = 'solde'; memo = new Map(); rendre(true); const bl = bilan(2026, 12);
     return { big: +document.querySelector('#big').dataset.v, lbl: document.querySelector('.gauge .lbl').innerText, restant: bl.restant, fin: bl.fin, sc: soldeCalcule(2026, 12), cb: (courbeSolde() || {}).pts ? courbeSolde().pts[0].s : null, cJan: calc(2027, 1).restant }; });
   const av = await etat();
@@ -110,9 +110,9 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
     const off = { on: avanceOn(), bloc: blocAvance(x), tot: avanceTotal(), chip: chip() };
     ouvrirReglages(); const tgl = !!document.querySelector('[data-act="avanceon"]');
     document.querySelector('[data-act="avanceon"]').click();
-    return { off, tgl, on: { on: avanceOn(), bloc: blocAvance(x) !== '', tot: avanceTotal(), chip: chip() } };
+    const on = { on: avanceOn(), bloc: blocAvance(x) !== '', tot: avanceTotal(), chip: chip() }; LS.set('msJours', 31); return { off, tgl, on, tout: chip() };
   }).catch(e => ({ err: String(e) })); errs.push(...q.errs); await q.ctx.close();
-  ok('Q_interrupteur', Q.off && !Q.off.on && Q.off.bloc === '' && Q.off.tot === 0 && !Q.off.chip && Q.tgl && Q.on.on && Q.on.bloc && Math.abs(Q.on.tot - 1800) < 0.01 && Q.on.chip, Q);
+  ok('Q_interrupteur', Q.off && !Q.off.on && Q.off.bloc === '' && Q.off.tot === 0 && !Q.off.chip && Q.tgl && Q.on.on && Q.on.bloc && Math.abs(Q.on.tot - 1800) < 0.01 && !Q.on.chip && Q.tout, Q); // (9.125) le bouton « Compter pour » ne dépend plus de cet interrupteur, mais du réglage msJours
   // S (audit 12/12) interrupteur coupé (défaut de l'appli commune) : une épargne « Compter pour janvier » du 24/12 est déjà partie du compte → retirée de « sur tes comptes » et du Contrôle du solde
   const sp = await B.page(b, '2026-12-26T10:00:00', J.concat([{ row: 900, mois: 'Janvier 2027', lib: 'Livret A', cat: 'Livret A', montant: 200, date: '2026-12-24' }]), {}, { avanceOn: false }, ech);
   const Sx = await sp.p.evaluate(() => { const tot = avanceTotal(); ouvrirSolde(); const txt = document.querySelector('#sheetIn').innerText; S.form.banque = '1000'; S.form.especes = '0'; const ts = totalSaisi(); fermer(); return { on: avanceOn(), tot, ts, deja: /Déjà passé/.test(txt) }; }).catch(e => ({ err: String(e) }));

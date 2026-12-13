@@ -40,7 +40,7 @@ const saisir = (p, type, cat, montant, lib, suiv) => p.evaluate(([type, cat, mon
   // F : le 31/12 → janvier 2027 (changement d'année), daté du 31/12
   const P2 = await B.page(b, '2026-12-31T20:00:00', B.journal('2026-12-01', '2026-12-31', () => false), {}, {}, []); errs.push(...P2.errs);
   const f = await saisir(P2.p, 'Dépense', 'Sorties', '30', 'Cinéma', true);
-  ok('F_finAnnee', f.bouton === '📅 Compter pour janvier' && JSON.stringify(f.e) === '["Janvier 2027",2027,1,"2026-12-31","Sorties",30]', f);
+  ok('F_finAnnee', f.bouton === '📅 janv.' && JSON.stringify(f.e) === '["Janvier 2027",2027,1,"2026-12-31","Sorties",30]', f);
   await P2.ctx.close();
   // G : jeu : la sortie de 30 € du 30/12 comptée pour janvier casse le 30/12 (vraie date), pas le 1er janvier ; elle compte dans le budget Sorties de janvier
   const JG = B.journal('2026-12-01', '2027-01-06', () => false, [['2026-12-30', 'Sorties', 30]]).map(x => x.date === '2026-12-30' && x.cat === 'Sorties' ? Object.assign(x, { mois: 'Janvier 2027' }) : x);
@@ -49,12 +49,15 @@ const saisir = (p, type, cat, montant, lib, suiv) => p.evaluate(([type, cat, mon
     return { j30: jj['2026-12-30'], j29: jj['2026-12-29'], j01: jj['2027-01-01'], janSorties: bd ? bd.dep : null, decSorties: bdD ? bdD.dep : null }; });
   ok('G_jeuVraieDate', g.j30 === false && g.j29 === true && g.j01 === true && g.janSorties === 30 && !g.decSorties, g);
   await P3.ctx.close();
-  // H : interrupteur « Reçu en avance » coupé (appli commune) : bouton seulement les 10 derniers jours ; allumé : tout le mois
+  // H (9.125, Théo) : le bouton apparaît les derniers jours du mois selon le réglage (10 par défaut ; 5, 15 ou tout le mois), quel que soit « Reçu en avance » ; changer le réglage ne déplace pas une ligne déjà rangée
   const P4 = await B.page(b, '2026-12-15T10:00:00', B.journal('2026-12-01', '2026-12-15', () => false), {}, { avanceOn: false }, []); errs.push(...P4.errs);
-  const h = await P4.p.evaluate(() => { const ch = t => blocMoisSuivant({ mode: 'add', type: t, y: 2026, m: 12 }) !== '';
-    const off15 = ['Revenu', 'Dépense', 'Épargne'].map(ch); LS.set('avanceOn', true); const on15 = ['Revenu', 'Dépense', 'Épargne'].map(ch); LS.set('avanceOn', false);
-    now = new Date('2026-12-25T10:00:00'); const off25 = ['Revenu', 'Dépense', 'Épargne'].map(ch); return { off15, on15, off25 }; });
-  ok('H_interrupteur', JSON.stringify(h) === '{"off15":[false,false,false],"on15":[true,true,true],"off25":[true,true,true]}', h);
+  const h = await P4.p.evaluate(() => { const ch = t => msVisible({ mode: 'add', type: t, y: 2026, m: 12 }), T = () => ['Revenu', 'Dépense', 'Épargne'].map(ch);
+    const d15 = T(); LS.set('avanceOn', true); const av15 = T(); LS.set('msJours', 31); const tout15 = T(); LS.set('msJours', 10); LS.set('avanceOn', false);
+    now = new Date('2026-12-25T10:00:00'); const d25 = T(); LS.set('msJours', 5); const c25 = T(); now = new Date('2026-12-27T10:00:00'); const c27 = T();
+    ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Sorties'; rendreForm(); const cols3 = getComputedStyle(document.querySelector('.optrow')).gridTemplateColumns.split(' ').length; fermer(); now = new Date('2026-12-15T10:00:00');
+    ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Sorties'; rendreForm(); const cols2 = getComputedStyle(document.querySelector('.optrow')).gridTemplateColumns.split(' ').length; fermer();
+    return { d15, av15, tout15, d25, c25, c27, cols3, cols2 }; });
+  ok('H_reglageJours', JSON.stringify(h) === '{"d15":[false,false,false],"av15":[false,false,false],"tout15":[true,true,true],"d25":[true,true,true],"c25":[false,false,false],"c27":[true,true,true],"cols3":3,"cols2":2}', h);
   await P4.ctx.close();
   // I : modifier une ligne déjà comptée pour janvier la garde en janvier (même règle que l'épargne)
   const P5 = await B.page(b, '2026-12-29T18:00:00', B.journal('2026-12-01', '2026-12-29', () => false), {}, {}, []); errs.push(...P5.errs);
@@ -74,7 +77,7 @@ const saisir = (p, type, cat, montant, lib, suiv) => p.evaluate(([type, cat, mon
   ok('K_dejaPrevu', !jk.w0 && /Loyer appart est déjà prévu en janvier \(800,00 €\)/.test(jk.w1 || ''), jk);
   await P6.ctx.close();
   // N–O–M (relecture code-donnees) : date future = pas de note « Rangé dans » ; flèche de jour sur une ligne de janvier payée le 29/12 ; mois absent du fichier
-  const P7 = await B.page(b, '2026-12-12T10:00:00', B.journal('2026-12-01', '2026-12-12', () => false), {}, {}, []); errs.push(...P7.errs);
+  const P7 = await B.page(b, '2026-12-12T10:00:00', B.journal('2026-12-01', '2026-12-12', () => false), {}, { msJours: 31 }, []); errs.push(...P7.errs);
   const n = await P7.p.evaluate(() => { ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Sorties'; rendreForm(); document.querySelector('[data-act="mois-suiv"]').click();
     document.querySelector('[data-act="fd:1"]').click(); const t = document.querySelector('#sheetIn').innerText; fermer(); return { note: /Rangé dans janvier/.test(t), bouton: /Compter pour janvier/.test(t) }; });
   ok('N_dateFuture', !n.note && !n.bouton, n);
