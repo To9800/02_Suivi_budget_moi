@@ -16,7 +16,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const acc = await p.evaluate(() => { S.tab = 'home'; rendre(); const l = document.querySelector('[data-act="semaine"]'); return l ? l.innerText.replace(/\n/g, ' ') : ''; });
   await p.click('[data-act="semaine"]'); await p.waitForTimeout(300);
   const a = { acc, on: await onglet(), t: await t(), tabs: await p.evaluate(() => [...document.querySelectorAll('#sheetIn .achtabs button')].map(x => x.textContent)) };
-  ok('A_semaine', /16\s€\s\/\s/.test(acc) && a.on === 'SEMAINE' && /DEPUIS LUNDI 7\/12/.test(a.t) && /16\s€/.test(a.t) && !/TAUX HORAIRE NET/.test(a.t) && a.tabs.join() === 'ENVIES,SEMAINE,PETITS ACHATS', a);
+  ok('A_semaine', /16\s€\s\/\s/.test(acc) && a.on === 'SEMAINE' && /DEPUIS LE 7\/12/.test(a.t) && /16\s€/.test(a.t) && !/TAUX HORAIRE NET/.test(a.t) && a.tabs.join() === 'ENVIES,SEMAINE,PETITS ACHATS', a);
   // B : la liste de la semaine (2 lignes, pas celle du 06/12 ni les courses)
   const lb = await p.evaluate(() => [...document.querySelectorAll('#sheetIn [data-act="edit"]')].map(x => x.innerText.replace(/\s+/g, ' ')));
   ok('B_lignes', lb.length === 2 && /jeu\. 10\/12/.test(lb[0]) && /mar\. 8\/12/.test(lb[1]), lb);
@@ -34,6 +34,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   await p.click('#sheetIn .back'); await p.waitForTimeout(200); const d1 = await onglet();
   await p.click('#sheetIn [data-act="achats-reglages"]'); await p.click('#sheetIn [data-act="ach-ok"]'); await p.waitForTimeout(300); const d2 = await onglet();
   ok('D_reglages', d0 && d1 === 'SEMAINE' && d2 === 'SEMAINE', { d0, d1, d2 });
+  // G (utilisateur) : retour du téléphone dans les réglages → l'onglet de départ, pas l'accueil
+  await p.evaluate(() => armerRetour()); await p.click('#sheetIn [data-act="achats-reglages"]'); await p.waitForTimeout(200);
+  await p.evaluate(() => history.back()); await p.waitForTimeout(400);
+  const g = { on: await onglet(), ouvert: await p.evaluate(() => document.querySelector('#sheet').classList.contains('on')) };
+  ok('G_retourTel', g.on === 'SEMAINE' && g.ouvert, g);
   // E : 🛒 et 💭 de l'accueil ouvrent leurs onglets
   await p.evaluate(() => fermer()); await p.click('.achb [data-act="petits"]'); await p.waitForTimeout(200); const e1 = await onglet();
   await p.evaluate(() => fermer()); await p.click('.achb [data-act="envies"]'); await p.waitForTimeout(200); const e2 = await onglet();

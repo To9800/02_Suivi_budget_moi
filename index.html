@@ -150,7 +150,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 .sheet .in{max-width:480px;margin:0 auto}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--rule);margin:0 auto 10px}
 .shead{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);letter-spacing:2px;font-size:12px;font-weight:500}
-.achregl{display:block;margin:14px auto 4px;font-size:12px}.achtabs button{letter-spacing:.4px;font-size:11.5px}.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:12px 0 4px}
+.achregl{display:block;margin:14px auto 4px;font-size:12px}.achtabs button{letter-spacing:.2px;font-size:11px}.achtabs button:last-child{flex:1.4}.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:12px 0 4px}
 .seg button{flex:1;padding:7px 0;border-radius:6px;font-family:var(--mono);font-size:12px;letter-spacing:1px}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600}
 .amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:42px;font-weight:600;text-align:center;margin:10px 0 0;letter-spacing:-1px}
@@ -6502,7 +6502,7 @@ const JSEM = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 function rendreSemaine() {
   const ev = enveloppePlaisir(), fr = ev.env > 0 ? Math.min(1, ev.dep / ev.env) : 0, col = ev.reste < 0 ? 'var(--bad)' : fr >= 0.8 ? 'var(--warn)' : 'var(--ok)';
   let h = enteteSheet('ACHATS PLAISIR', null) + ongletsAchats('semaine');
-  h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>🎈 DEPUIS LUNDI ${jjmmA(ev.lundi)}</span><span>${e0(ev.dep)} / ${e0(ev.env)}</span></div>
+  h += `<div class="ticket" style="margin-top:10px"><div class="tl tot" style="gap:10px"><span>🎈 DEPUIS LE ${jjmmA(ev.lundi)}</span><span style="white-space:nowrap">${e0(ev.dep)} / ${e0(ev.env)}</span></div>
     <div class="bar achbar"><i style="width:${fr * 100}%;background:${col}"></i></div>
     <div class="achs">${ev.reste >= 0 ? `il te reste <b class="achv">${e0(ev.reste)}</b> jusqu'à dimanche` : `<span class="c-bad">dépassé de <b class="achv">${e0(-ev.reste)}</b> cette semaine</span>`}</div></div>`;
   const L = ev.lignes.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -6664,6 +6664,7 @@ addEventListener('popstate', () => {
   const st = document.querySelector('.story'), pl = $('#plein');
   if (st) { if (st._fermer) st._fermer(); else st.remove(); }
   else if (pl && pl.classList.contains('on')) fermerPlein();
+  else if ($('#sheet').classList.contains('on') && S.form && S.form.mode === 'achats' && ONGLETS_ACH.includes(S.form.retour)) { ouvrirOngletAchats(S.form.retour, true); armerRetour(); } // (9.127, utilisateur) retour des réglages → l'onglet de départ
   else if ($('#sheet').classList.contains('on')) fermer();
   else if (S.tab === 'stats' && S.statsVue === 'mois' && S.retourAnnee) { S.retourAnnee = 0; S.statsVue = 'annee'; rendre(true); scrollTo(0, 0); } // (9.123, utilisateur)
   else if (S.tab !== 'home') { if (S.navStats) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; S.navStats = 0; } S.tab = 'home'; S.filtre.cat = null; S.filtre.grp = null; rendre(); scrollTo(0, 0); }
