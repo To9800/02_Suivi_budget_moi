@@ -28,6 +28,16 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   ok('E_restePasse', /Sorties \d+ € 10 €/.test(e) && !/ 1 €/.test(e), e);
   const vide = await P.p.evaluate(() => { S.journal = S.journal.filter(e => e.y === 2027); memo = new Map(); S.form = { mode: 'fiche', cat: 'Sorties' }; rendreForm(); ouvrirSheet(); return anneesCote('Sorties') + '|' + [...new Set(S.journal.map(e => e.y))].join(','); });
   ok('D_uneAnnee', /^\|/.test(vide), vide);
+  // F (9.122) recherche par montant : « 42,90 » exact, « 42 » = 42,00 à 42,99, « 4 » ne prend pas 42
+  const f = await P.p.evaluate(() => { S.journal.push({ id: 'm1', row: 995, y: 2027, m: 2, mois: 'Février 2027', lib: 'Fnac', cat: 'Sorties', montant: 42.9, date: '2027-02-02' }, { id: 'm2', row: 996, y: 2026, m: 5, mois: 'Mai 2026', lib: 'Gare', cat: 'Sorties', montant: 42, date: '2026-05-02' });
+    const n = q => { S.filtre = { q, cat: null, grp: null }; return lignesMois().filter(x => x.e.id === 'm1' || x.e.id === 'm2').map(x => x.e.id).sort().join(','); };
+    return [n('42,90'), n('42.9'), n('42'), n('4'), n('42,90 €'), n('fnac')]; });
+  ok('F_montant', JSON.stringify(f) === '["m1","m1","m1,m2","","m1","m1"]', f);
+  // G (9.122) abonnements dans « Sur 100 € » : Streaming 10 € par mois en 2026
+  const g = await P.p.evaluate(() => { for (let m = 1; m <= 12; m++) S.journal.push({ id: 's' + m, row: 1000 + m, y: 2026, m, mois: 'x', lib: 'Netflix', cat: 'Streaming', montant: 10, date: '2026-' + String(m).padStart(2, '0') + '-03' });
+    memo = new Map(); fermer(); S.filtre = { q: '', cat: null, grp: null }; S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); return ((document.body.innerText.match(/📺[^\n]*/) || [''])[0]).replace(/[\u00a0\u202f]/g, ' '); });
+  ok('G_abos', /abonnements : \d+ € sur 100 €, soit 120 € sur l'année/.test(g), g);
+  if (CAP) { await P.p.waitForTimeout(500); await P.p.evaluate(() => { const s = [...document.querySelectorAll('.sec')].find(x => /SUR 100/.test(x.textContent)); s && s.scrollIntoView(); }); await P.p.screenshot({ path: CAP + '/abos.png' }); }
   await b.close();
   for (const k in OK) console.log((OK[k] ? 'OK ' : 'NON ') + k + ' ' + JSON.stringify(R[k]).slice(0, 400));
   console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));

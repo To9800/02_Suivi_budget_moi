@@ -805,7 +805,7 @@ body.discret .ticket .tl span.achn{filter:none}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.121';
+const VERSION = '9.122';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2378,12 +2378,15 @@ function ligneRevendus(cat) { const r = reventeDe(cat); if (!r) return ''; let n
 function bilanDepuis(cat, lie) { let a0 = S.y, n = 0; S.journal.forEach(x => { if (!x.deleted && x.y && x.y <= S.y && (x.cat === cat || x.cat === lie)) { if (x.y < a0) a0 = x.y; n += (x.cat === lie ? x.montant : -x.montant); } });
   if (a0 >= S.y) return ''; return `<div class="tl tot"><span>DEPUIS ${a0} (${S.y - a0 + 1} ANS)</span><span class="${n >= 0 ? 'c-ok' : ''}">${n > 0 ? '+' + e2(n) : n < 0 ? '−' + e2(-n) : '0,00'}</span></div>`; }
 const recapAn = () => !S.filtre.q && !!(S.filtre.cat || S.filtre.grp);
+// (9.121, Théo) recherche par montant : « 42,90 » = ce montant exact ; « 42 » = de 42,00 à 42,99 (pour pointer un relevé de banque)
+function okMontantQ(v) { const t = String(S.filtre.q || '').replace(/[\s\u00a0\u202f€]/g, '').replace(/^[-−+]/, ''), m = /^(\d+)(?:[.,](\d{1,2}))?$/.exec(t); if (!m) return false;
+  const a = Math.abs(+v || 0); if (m[2] == null) return Math.floor(a + 1e-9) === +m[1]; return Math.abs(a - +(m[1] + '.' + m[2])) < 0.005; }
 function lignesMois() {
   const cm = catMap(), q = norm(S.filtre.q || '');
   // (9.27) Une recherche porte sur TOUTES les années (sauf si on choisit « cette année »)
   return S.journal.filter(e => !e.deleted && (q ? (S.filtre.anSeul ? e.y === S.y : true) : recapAn() ? e.y === S.y : e.y === S.y && e.m === S.m))
     .filter(e => okFiltre(e.cat))
-    .filter(e => !q || norm(e.lib + ' ' + e.cat).includes(q))
+    .filter(e => !q || norm(e.lib + ' ' + e.cat).includes(q) || okMontantQ(e.montant))
     .sort((a, b) => ((b.y || 0) - (a.y || 0)) || (b.m - a.m) || dTri(b).localeCompare(dTri(a)) || ((b.row == null ? 1e9 : b.row) - (a.row == null ? 1e9 : a.row))) // (9.87) dans un mois : par date (la plus récente en haut ; sans date en bas), puis ordre de saisie ; (9.88) ligne datée du mois d'avant (« compter pour le mois prochain ») rangée au 1er
     .map(e => ({ e, c: cm[e.cat] }));
 }
@@ -2430,7 +2433,7 @@ function ligneRangeesSuivant() {
 }
 function majListe() { const z = $('#liste'); if (z) z.innerHTML = htmlListe(); }
 function vueJournal() {
-  let h = `<div class="search">${ico.search}<input id="q" placeholder="Rechercher (toutes les années)" value="${esc(S.filtre.q)}" autocomplete="off"></div>`;
+  let h = `<div class="search">${ico.search}<input id="q" placeholder="Un mot ou un montant (toutes les années)" value="${esc(S.filtre.q)}" autocomplete="off"></div>`;
   if (S.filtre.cat || S.filtre.grp) h += `<div class="chips" style="margin-top:10px"><button class="chip on" data-act="clearcat">${esc(S.filtre.cat || GRPS[S.filtre.grp][0])} ✕</button></div>`;
   if (S.filtre.cat && !S.filtre.q) h += histoBudget(S.filtre.cat);
   const cm = catMap(), av = avenirMois(S.y, S.m).filter(a => okFiltre(a.cat));
@@ -2526,7 +2529,7 @@ function sectionsModeEmploi() {
       ['🖼', 'LA VITRINE', "Autour de la jauge : 3 affiches à gauche, 3 écussons à droite. Touche-les pour les voir en grand ou les changer."],
       ['🛍', 'ACHATS PLAISIR', "En bas de l'accueil : tes achats plaisir du mois en heures de travail, et ta liste d'envies (une envie attend quelques jours avant l'achat)."]]],
     ['journal', '🧾', 'JOURNAL', 'Toutes tes lignes, mois par mois.', [
-      ['🧾', 'LE JOURNAL', "Toutes tes saisies, de la plus récente à la plus ancienne.<br>• Mois avec ‹ ›, recherche d'un libellé.<br>• Filtre une catégorie (ou touche un budget) : <b>toute l'année</b> mois par mois, avec le total.<br>• <b>Touche une ligne</b> pour la corriger ou la supprimer.<br>• Objet revendu (ex. jeu de société) : sa ligne d'achat › « ♻ Revendu ? noter la revente » (catégorie de revenus « Revente » + nom de l'achat, ex. « Revente jeux de société ») ; la ligne affiche « revendu X € · coût Y € ».<br>• En bas du mois : « 📅 2 lignes datées de décembre comptent pour janvier › » : touche-la pour les voir dans janvier."]]],
+      ['🧾', 'LE JOURNAL', "Toutes tes saisies, de la plus récente à la plus ancienne.<br>• Mois avec ‹ ›, recherche d'un libellé ou d'un montant (« 42,90 » ; « 42 » trouve de 42 à 42,99 €).<br>• Filtre une catégorie (ou touche un budget) : <b>toute l'année</b> mois par mois, avec le total.<br>• <b>Touche une ligne</b> pour la corriger ou la supprimer.<br>• Objet revendu (ex. jeu de société) : sa ligne d'achat › « ♻ Revendu ? noter la revente » (catégorie de revenus « Revente » + nom de l'achat, ex. « Revente jeux de société ») ; la ligne affiche « revendu X € · coût Y € ».<br>• En bas du mois : « 📅 2 lignes datées de décembre comptent pour janvier › » : touche-la pour les voir dans janvier."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
       ['🔁', "L'ÉCHÉANCIER", "Loyer, abonnements, salaire, virement d'épargne automatique : saisis <b>une fois</b>, comptés tout seuls chaque mois (ou trimestre, année…).<br>• Touche une ligne : modifier, mettre en pause, montant réel du mois, nouveau montant à partir d'un mois.<br>• Abonnement partagé : ta part sous MA PART ; Stats › Mes abonnements montre ce que toi tu paies."],
       ...(avanceOn() ? [['💶', 'SALAIRE REÇU AVANT LE 1er', "Salaire de janvier reçu le 20 décembre ? Prévu › ligne du salaire › « Salaire de janvier déjà reçu ? » : choisis le jour (et le montant s'il diffère).<br>• Ex. 1 800 € le 20/12 → « sur tes comptes » dès le 20 ; ton budget le compte toujours en janvier."]] : []),
@@ -5926,6 +5929,8 @@ function surCent(cl, tot, prev, y, dern) {
   h += `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 6px;background:var(--track)">${C.map((c, i) => `<i style="width:${c}%;background:var(--ink);opacity:${op[i]};border-right:1px solid var(--paper)"></i>`).join('')}</div>`;
   noms.forEach((n, i) => { const a = CP ? CP[i] : null;
     h += `<div class="tl" style="display:flex;justify-content:space-between;padding:3px 0;font-size:14px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ink);opacity:${op[i]};margin-right:6px"></i>${esc(n)}</span><span><b>${C[i]} €</b>${a == null ? '' : ` <small class="muted" style="font-size:12px;display:inline-block;width:44px;text-align:right">${a} €</small>`}</span></div>`; });
+  const cmA = catMap(), abo = Object.keys(tot).filter(n => cmA[n] && cmA[n].groupe === 'Abonnements' && cmA[n].type === 'Dépense' && tot[n] > 0).reduce((t, n) => t + tot[n], 0), sT = cl.reduce((t, n) => t + tot[n], 0); // (9.121, Théo) le poids des abonnements, en € réels
+  if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:6px">📺 Dont <b>abonnements : ${Math.round(abo / sT * 100)} € sur 100 €</b>, soit ${e0(abo)} ${dern < 12 ? 'de janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'sur l\'année'}.</div>`;
   return h + `<div class="note" style="display:block;margin-top:4px">Sur chaque 100 € de dépenses${dern < 12 ? ' (janvier à fin ' + MOIS[dern - 1].toLowerCase() + ')' : ''}, voici où ils sont partis${sP > 0 ? ` ; à droite, la même chose en ${y - 1} sur la même période` : ''}.</div>`;
 }
 function statsAnnee(y) {
