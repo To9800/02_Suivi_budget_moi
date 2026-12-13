@@ -39,6 +39,7 @@ Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` 
 - `lotH2`, `lotL`, `lotQ`, `lotR`, `lotS` saisie compacte, bouton retour, libellés, recherche
 - `lotN` épargne Mettre de côté / Retirer ; `lotN3`, `lotP`, `lotT` Payé pour d'autres
 - `lotReel` montant réel et écarts ; `lotAvance` reçu en avance ; `lotMoisSuivant` « Compter pour le mois prochain » ; `lotWrapped` bouton du bilan de l'année en janvier ; `lot120` budget annuel, ligne du Journal, Excel, livrets
+- `lot121.js` : Stats « Mes années côte à côte » (fiche d'une catégorie) et « Sur 100 € dépensés » (9.121).
 - `lotF6` espèces ; `lotLivrets` livrets liés (Théo) ; `lotTirSaisie` payé avec une tirelire
 
 **Épargne, objectifs, tirelires**

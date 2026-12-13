@@ -805,7 +805,7 @@ body.discret .ticket .tl span.achn{filter:none}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.120';
+const VERSION = '9.121';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -3594,6 +3594,19 @@ function soldeCalcule(y, m, base) {
 
 /* ---- fiche catégorie ---- */
 function montantCat(cat, y, m) { const p = calc(y, m).par[cat]; return p ? p.j + p.e : 0; }
+// (9.121, Théo) fiche d'une catégorie : « Mes années côte à côte » (Journal + Prévu, comme le reste de la fiche), dès 2 années
+function anneesCote(cat) {
+  const ys = S.journal.filter(e => !e.deleted && e.y && e.cat === cat).map(e => e.y), cy = now.getFullYear(), cm = now.getMonth() + 1;
+  if (!ys.length) return ''; const a0 = Math.min(...ys); if (a0 >= cy) return '';
+  const tAn = (a, k1) => { let t = 0; for (let k = 1; k <= k1; k++) t += montantCat(cat, a, k); return t; };
+  const L = []; for (let a = a0; a <= cy; a++) L.push({ a, v: tAn(a, a < cy ? 12 : cm), cours: a === cy });
+  const mx = Math.max(1, ...L.map(o => Math.abs(o.v)));
+  let h = `<div class="sec"><span>MES ANNÉES CÔTE À CÔTE</span><span>TOTAL</span></div>`;
+  L.forEach(o => h += `<div class="sbar"><span class="n">${o.a}${o.cours ? ' <small class="muted">en cours</small>' : ''}</span><span class="b"><i style="width:${Math.max(0, o.v) / mx * 100}%;opacity:${o.cours ? 0.5 : 1}"></i></span><span class="v">${o.v < 0 ? '−' + e0(-o.v) : e0(o.v)}</span><span class="d"></span></div>`);
+  if (cm > 1) { const n = tAn(cy, cm - 1), p = tAn(cy - 1, cm - 1), d = pct(n, p);
+    h += `<div class="note" style="display:block;margin-top:6px">De janvier à fin ${MOIS[cm - 2].toLowerCase()} : <b>${e0(n)}</b> en ${cy}, ${e0(p)} en ${cy - 1} à la même période${d == null ? '' : ' (' + (d > 0 ? '+' : '') + d + ' %)'}.</div>`; }
+  return h;
+}
 function rendreFiche() {
   const f = S.form, c = catMap()[f.cat]; if (!c) return fermer();
   const pts = []; for (let k = 11; k >= 0; k--) { const t = S.y * 12 + S.m - 1 - k, y = Math.floor(t / 12), m = (t % 12) + 1; pts.push({ y, m, v: montantCat(f.cat, y, m), fut: y * 12 + m > nowYM() }); }
@@ -3605,7 +3618,7 @@ function rendreFiche() {
   $('#sheetIn').innerHTML = enteteSheet(esc(c.nom.toUpperCase())) + `
     <div class="mono muted" style="font-size:11px;letter-spacing:1px;margin-top:4px">${esc(c.groupe.toUpperCase())}${c.budget > 0 ? ' · BUDGET ' + e0(c.budget) + '/MOIS · ' + esc((c.suivi || '').toUpperCase()) : ''}</div>
     <svg viewBox="0 0 ${W} ${H}" style="width:100%;margin-top:12px" role="img" aria-label="12 derniers mois">${bars}<line x1="0" x2="${W}" y1="${ym}" y2="${ym}" stroke="var(--bad)" stroke-dasharray="4 3" stroke-width="1.2"/></svg>
-    <div class="ticket" style="margin-top:10px"><div class="tl"><span>MOYENNE (${mc ? mc.k + ' MOIS' : 'PAS ENCORE'})</span><span>${e2(moy)}</span></div><div class="tl"><span>TOTAL ${S.y} À CE JOUR</span><span>${e2(anT)}</span></div><div class="tl"><span>${esc(MC[S.m - 1].toUpperCase())} ${S.y}</span><span>${e2(montantCat(f.cat, S.y, S.m))}</span></div>${(L => L ? bilanAnLie(f.cat, L) + bilanDepuis(f.cat, L) : '')(lieDe(f.cat))}</div>${ligneRevendus(f.cat)}
+    <div class="ticket" style="margin-top:10px"><div class="tl"><span>MOYENNE (${mc ? mc.k + ' MOIS' : 'PAS ENCORE'})</span><span>${e2(moy)}</span></div><div class="tl"><span>TOTAL ${S.y} À CE JOUR</span><span>${e2(anT)}</span></div><div class="tl"><span>${esc(MC[S.m - 1].toUpperCase())} ${S.y}</span><span>${e2(montantCat(f.cat, S.y, S.m))}</span></div>${(L => L ? bilanAnLie(f.cat, L) + bilanDepuis(f.cat, L) : '')(lieDe(f.cat))}</div>${ligneRevendus(f.cat)}${anneesCote(f.cat)}
     <button class="go" data-act="fiche-journal" style="margin-top:16px">VOIR TOUTES LES LIGNES DE ${S.y}</button>
     <p class="muted" style="font-size:12px;text-align:center">Pointillés : ta moyenne des derniers mois terminés</p>`;
 }
@@ -5901,6 +5914,20 @@ function graphEpargne(l) {
   pts.forEach((p, i) => s += `<text x="${i * bw + bw / 2}" y="${H - 3}" text-anchor="middle" font-size="9" font-family="IBM Plex Mono,monospace" fill="var(--ink3)">${MC[p.x.m - 1][0].toUpperCase()}</text>`);
   return s + `</g></svg><div class="legende"><span><i style="background:var(--ok)"></i>non dépensé du mois</span><span><i style="background:var(--ink);height:2px"></i>cumul</span></div>`;
 }
+// (9.121, Théo) « Sur 100 € dépensés » : les 4 plus grosses catégories + le reste, arrondis pour faire 100 pile, comparés à l'an passé
+function centPile(v) { const T = v.reduce((a, b) => a + b, 0) || 1, r = v.map(x => x / T * 100), f = r.map(Math.floor); let k = 100 - f.reduce((a, b) => a + b, 0);
+  r.map((x, i) => [x - f[i], i]).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (k > 0) { f[i]++; k--; } }); return f; }
+function surCent(cl, tot, prev, y, dern) {
+  const top = cl.slice(0, 4), reste = cl.slice(4), v = top.map(n => tot[n]).concat(reste.length ? [reste.reduce((t, n) => t + tot[n], 0)] : []), C = centPile(v);
+  const cmP = catMap(), sP = Object.keys(prev).filter(n => cmP[n] && cmP[n].type === 'Dépense' && !estAv(n) && prev[n] > 0).reduce((t, n) => t + prev[n], 0);
+  const vP = top.map(n => Math.max(0, prev[n] || 0)), CP = sP > 0 ? centPile(vP.concat(reste.length ? [Math.max(0, sP - vP.reduce((t, x) => t + x, 0))] : [])) : null;
+  const noms = top.concat(reste.length ? ['Le reste (' + reste.length + ')'] : []), op = [1, 0.75, 0.55, 0.38, 0.2];
+  let h = `<div class="sec"><span>SUR 100 € DÉPENSÉS EN ${y}</span><span>${sP > 0 ? y - 1 : ''}</span></div>`;
+  h += `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 6px;background:var(--track)">${C.map((c, i) => `<i style="width:${c}%;background:var(--ink);opacity:${op[i]};border-right:1px solid var(--paper)"></i>`).join('')}</div>`;
+  noms.forEach((n, i) => { const a = CP ? CP[i] : null;
+    h += `<div class="tl" style="display:flex;justify-content:space-between;padding:3px 0;font-size:14px"><span><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--ink);opacity:${op[i]};margin-right:6px"></i>${esc(n)}</span><span><b>${C[i]} €</b>${a == null ? '' : ` <small class="muted" style="font-size:12px;display:inline-block;width:44px;text-align:right">${a} €</small>`}</span></div>`; });
+  return h + `<div class="note" style="display:block;margin-top:4px">Sur chaque 100 € de dépenses${dern < 12 ? ' (janvier à fin ' + MOIS[dern - 1].toLowerCase() + ')' : ''}, voici où ils sont partis${sP > 0 ? ` ; à droite, la même chose en ${y - 1} sur la même période` : ''}.</div>`;
+}
 function statsAnnee(y) {
   const l = moisAnnee(y), r = l.filter(x => x.reel), cm = catMap();
   const rev = r.reduce((s, x) => s + x.rev, 0), dep = r.reduce((s, x) => s + x.dep, 0), nd = rev - dep;
@@ -5930,6 +5957,7 @@ function statsAnnee(y) {
     cl.slice(0, S.allCat ? 99 : 8).forEach(n => h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))}</span></button>`);
     if (cl.length > 8) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + cl.length + ') ▾'}</button>`;
   }
+  if (cl.length) h += surCent(cl, tot, prev, y, dern);
   // abonnements actifs
   const abos = S.data.echeancier.filter(e => !e.deleted && !e.pause && cm[e.cat] && cm[e.cat].groupe === 'Abonnements')
     .map(e => { let an = 0; for (let k = 1; k <= 12; k++) an += echMontant(e, y, k, true); return { e, an }; }).filter(a => a.an > 0).sort((a, b) => b.an - a.an);
