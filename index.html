@@ -697,7 +697,7 @@ textarea.libin{height:auto;min-height:90px;font-family:var(--mono);font-size:12p
 .badge2{display:inline-block;flex:none;line-height:0;vertical-align:middle;filter:drop-shadow(0 2px 2px rgba(0,0,0,.28))}.badge2 svg{display:block;overflow:visible}
 .badge2.n2{filter:drop-shadow(0 0 5px rgba(255,214,110,.55)) drop-shadow(0 2px 2px rgba(0,0,0,.3))}.badge2.n3{filter:drop-shadow(0 0 8px rgba(177,140,255,.7))}.badge2.bl{filter:none}
 .vitr{gap:8px}
-.vitr.vitrd{left:auto;right:0}.masc~.vitr.vitrd{top:54px;gap:5px}
+.vitr.vitrd{left:auto;right:0}.vitb{display:block;padding:0;border:0;background:none;line-height:0}.plchg{display:block;margin:10px auto 0;font-family:var(--mono);font-size:11px;letter-spacing:.6px;color:#fff;opacity:.85;text-decoration:underline;background:none;border:0;padding:6px}.masc~.vitr.vitrd{top:54px;gap:5px}
 .vidban{display:block;width:100%;text-align:left;border:1.5px solid var(--rule);border-radius:12px;padding:10px 12px;margin-top:12px;background:linear-gradient(135deg,#141210,#2A2420);color:#F1EFE8}
 .vidh{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--mono);font-size:11px;letter-spacing:1.2px}.vidh span{color:#C9C6BC;font-size:10px;letter-spacing:.4px}
 .vidrow{display:flex;gap:10px;margin-top:10px;justify-content:space-between}
@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.134';
+const VERSION = '9.135';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1664,6 +1664,7 @@ function defiTxt(x) {
 }
 function serieTxt(x) {
   if (!on('series') || x.sa || statut(S.y, S.m) !== 'cours') return '';
+  if (x.an) return ''; // (9.135) un budget à l'année montre déjà où il en est sur l'année
   const n = serieBudget(x.c.nom); return n >= 1 ? ` · <span class="c-ok">tenu ${n === 1 ? '1 mois' : n + " mois d'affilée"}</span>` : '';
 }
 // (9.10) Budget annuel : où tu en es sur l'année (part du budget utilisée / part de l'année écoulée)
@@ -3749,8 +3750,8 @@ function vueProgresSuite(y, m, d, ej, T) {
   if (ouvert('objectif')) h += `<div id="objectif"></div>` + blocObjectif();
   h += blocTirelires(); // (9.49)
   // Budgets tenus (mois d'affilée depuis novembre 2026)
-  if (on('series')) { const sb = budgetsSuivis().map(c => ({ n: c.nom, s: serieBudget(c.nom) })).sort((a, b) => b.s - a.s);
-    if (sb.length) h += `<div class="sec"><span>BUDGETS TENUS</span><span>DEPUIS NOV. 2026</span></div><div class="ticket">${sb.slice(0, S.allSeries ? 99 : 4).map(x => `<div class="tl"><span>${esc(x.n.toUpperCase())}</span><span class="${x.s ? 'c-ok' : 'muted'}">${x.s ? x.s + ' MOIS TENU' + (x.s > 1 ? 'S' : '') : '—'}</span></div>`).join('')}</div>${sb.length > 4 ? `<button class="chip" style="margin-top:8px" data-act="allseries">${S.allSeries ? 'Moins ▴' : 'Tous les budgets (' + sb.length + ') ▾'}</button>` : ''}`; }
+  if (on('series')) { const Y = now.getFullYear(), M = now.getMonth() + 1, sb = budgetsSuivis().map(c => { const an = c.suivi === 'Annuel', b = an ? budgetDe(c.nom, Y, M) : null; return { n: c.nom, an, b, s: an ? -1 : serieBudget(c.nom) }; }).sort((a, b) => b.s - a.s); // (9.135, Théo) un budget à l'année : où tu en es sur l'année, pas « X mois tenus »
+    if (sb.length) h += `<div class="sec"><span>BUDGETS TENUS</span><span>DEPUIS NOV. 2026</span></div><div class="ticket">${sb.slice(0, S.allSeries ? 99 : 4).map(x => `<div class="tl"><span>${esc(x.n.toUpperCase())}</span>${x.an ? (x.b ? `<span class="${x.b.reste < -0.5 ? 'c-bad' : 'c-ok'}">${e0(x.b.dep)} / ${e0(x.b.annuel)} EN ${Y}</span>` : '<span class="muted">—</span>') : `<span class="${x.s ? 'c-ok' : 'muted'}">${x.s ? x.s + ' MOIS TENU' + (x.s > 1 ? 'S' : '') : '—'}</span>`}</div>`).join('')}</div>${sb.length > 4 ? `<button class="chip" style="margin-top:8px" data-act="allseries">${S.allSeries ? 'Moins ▴' : 'Tous les budgets (' + sb.length + ') ▾'}</button>` : ''}`; }
   if (on('series')) h += `<button class="note" data-act="exclus" style="display:block;width:100%;text-align:left;margin-top:12px;font-size:12px">Ne cassent pas mes séries : <b>${exclusSerie().length ? esc(exclusSerie().join(', ')) : 'aucune catégorie'}</b> · modifier ›</button>`;
   if (on('series') || on('jeu')) { const L = joursAvecDep(); h += `<button class="note" data-act="jd" style="display:block;width:100%;text-align:left;margin-top:8px;font-size:12px">Jours avec dépenses non saisies (voyage, dépenses partagées) : <b>${L.length ? esc(L.map(libJD).join(' · ')) : 'aucun'}</b> · modifier ›</button>`; }
   T.defis = [h, ['saison', 'semaine', 'objectif']]; }
@@ -4817,6 +4818,7 @@ function ouvrirPlein(id) {
       <div class="plaf">${b.r(Math.min(300, Math.round(innerWidth * .72)))}</div>
       <h3>${esc(b.nom)}</h3>
       <button class="plpin ${ep ? 'on' : ''}" data-act="plein-pin" data-id="${esc(id)}">${ep ? '📌 ÉPINGLÉ AU PROFIL · RETIRER' : n >= VIT_MAX ? '📌 ÉCUSSONS COMPLETS (3/3, À DROITE) · TOUCHE POUR GÉRER' : '📌 ÉPINGLER À DROITE DE LA JAUGE (' + n + '/3)'}</button>
+      ${ep ? '<button class="plchg" data-act="plein-vit">🔁 CHANGER MES ÉPINGLES</button>' : ''}
       ${inst ? `<p>${esc(inst.txt)}</p>` : sx && sx.txt ? `<p>${esc(sx.txt)}</p>` : ''}
       <div class="plmeta">${b.ed ? 'ÉDITION ' + nomEdition(b.ed) + ' · ' + b.ed + ' ANNÉE' + (b.ed > 1 ? 'S' : '') + ' RÉUSSIE' + (b.ed > 1 ? 'S' : '') : 'ÉCUSSON ' + CADRES.e[rar.n] + ' · ' + rar.l + (b.n > 1 ? ' · ×' + b.n : '')}</div></div>`;
     o.classList.add('on'); return;
@@ -4826,7 +4828,7 @@ function ouvrirPlein(id) {
   o.innerHTML = `<div class="plbox"><button class="plx" data-act="plein-x" aria-label="Fermer">✕</button>
     <div class="plaf">${affiche(s.id, DN[s.d], Math.min(300, Math.round(innerWidth * .72)), !s.ok)}</div>
     <h3>${esc(s.nom)}</h3>
-    ${s.ok ? `<button class="plpin ${ep ? 'on' : ''}" data-act="plein-pin" data-id="${s.id}">${ep ? '📌 ÉPINGLÉE AU PROFIL · RETIRER' : n >= VIT_MAX ? '📌 AFFICHES COMPLÈTES (3/3, À GAUCHE) · TOUCHE POUR GÉRER' : '📌 ÉPINGLER À GAUCHE DE LA JAUGE (' + n + '/3)'}</button>`
+    ${s.ok ? `<button class="plpin ${ep ? 'on' : ''}" data-act="plein-pin" data-id="${s.id}">${ep ? '📌 ÉPINGLÉE AU PROFIL · RETIRER' : n >= VIT_MAX ? '📌 AFFICHES COMPLÈTES (3/3, À GAUCHE) · TOUCHE POUR GÉRER' : '📌 ÉPINGLER À GAUCHE DE LA JAUGE (' + n + '/3)'}</button>${ep ? '<button class="plchg" data-act="plein-vit">🔁 CHANGER MES ÉPINGLES</button>' : ''}`
       : `<div class="plinfo">🔒 À débloquer · une fois gagnée, tu pourras l'épingler au profil</div><p class="indice">💡 ${esc(indice(s.id))}</p>`}
     <p>${esc(s.txt)}</p>
     <div class="plmeta">${s.ok ? 'FORMAT ' + fmt + ' · DÉBLOQUÉE' : 'PROGRESSION ' + s.cur + '/' + s.max + ' · FORMAT ' + fmt}</div>
@@ -4850,7 +4852,7 @@ function rendreVitrine() {
   pauserHorsEcran($('#sheetIn'));
 }
 function blocVitrine() {
-  const V = vitrineAffichee(), col = (L, c) => L.length ? `<button class="vitr ${c === 'd' ? 'vitrd' : ''}" data-act="vitrine" aria-label="${c === 'd' ? 'Mes écussons affichés' : 'Mes affiches affichées'}">${L.map(b => b.r(38)).join('')}</button>` : '';
+  const V = vitrineAffichee(), col = (L, c) => L.length ? `<div class="vitr ${c === 'd' ? 'vitrd' : ''}">${L.map(b => `<button class="vitb" data-act="plein" data-id="${esc(b.id.startsWith('s:') ? b.id.slice(2) : b.id)}" aria-label="${esc(b.nom)} : voir en grand">${b.r(38)}</button>`).join('')}</div>` : ''; // (9.135, Théo) chaque badge s'ouvre en grand, « changer mes épingles » dessous
   return col(V.g, 'g') + col(V.d, 'd');
 }
 
@@ -6772,6 +6774,7 @@ document.addEventListener('click', ev => {
     case 'ecussons-go': S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'succes'; rendre(); { const z = document.getElementById('ecussons'); if (z) scrollTo(0, z.getBoundingClientRect().top + scrollY - 70); } break; // sous les onglets collants
     case 'plein': ouvrirPlein(el.dataset.id); break;
     case 'plein-x': fermerPlein(); break;
+    case 'plein-vit': fermerPlein(); S.form = { mode: 'vitrine' }; rendreForm(); ouvrirSheet(); break; // (9.135)
     case 'plein-pin': { const id = el.dataset.id.startsWith('e:') ? el.dataset.id : 's:' + el.dataset.id; if (!epingle(id) && nVit(coteVit(id)) >= VIT_MAX) { fermerPlein(); S.form = { mode: 'vitrine' }; rendreForm(); ouvrirSheet(); break; }
       basculerVitrine(id); ouvrirPlein(el.dataset.id); if (S.form && S.form.mode === 'videotheque') rendreVideotheque(); break; }
     case 'dmsg': if (el.dataset.m) toast(el.dataset.m); break;
