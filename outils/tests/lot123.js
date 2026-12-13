@@ -62,7 +62,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   // N (9.125) : flèches du mois dans Stats ; en quittant Stats, retour au mois en cours
   const nn = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; rendre(true); const a = [...document.querySelectorAll('[data-act="mo-y"]')].map(x => x.textContent.trim());
     document.querySelector('[data-act="mo-y"][data-d="-1"]').click(); const m1 = S.m, t = /NOVEMBRE 2026/.test(document.querySelector('#view').innerText); document.querySelector('[data-act="tab:journal"]').click(); return { a, m1, t, y: S.y, m: S.m }; });
-  ok('N_flechesMois', nn.a.join() === '‹ nov.,janv. 2027 ›' && nn.m1 === 11 && nn.t && nn.y === 2026 && nn.m === 12, nn);
+  ok('N_flechesMois', nn.a.join() === '‹ Nov.,Janv. 2027 ›' && nn.m1 === 11 && nn.t && nn.y === 2026 && nn.m === 12, nn);
   // I (avocat) : après un saut en 2025 dans Stats, « + » saisit au mois en cours et l'Accueil revient au mois en cours
   const i = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="an-y"]').click(); ouvrirSaisie(null); const f = { y: S.form && S.form.y, m: S.form && S.form.m }; fermer();
     document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m, tab: S.tab }; });

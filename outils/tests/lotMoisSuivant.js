@@ -40,7 +40,7 @@ const saisir = (p, type, cat, montant, lib, suiv) => p.evaluate(([type, cat, mon
   // F : le 31/12 → janvier 2027 (changement d'année), daté du 31/12
   const P2 = await B.page(b, '2026-12-31T20:00:00', B.journal('2026-12-01', '2026-12-31', () => false), {}, {}, []); errs.push(...P2.errs);
   const f = await saisir(P2.p, 'Dépense', 'Sorties', '30', 'Cinéma', true);
-  ok('F_finAnnee', f.bouton === '📅 janv.' && JSON.stringify(f.e) === '["Janvier 2027",2027,1,"2026-12-31","Sorties",30]', f);
+  ok('F_finAnnee', f.bouton === '📅 Janv.' && JSON.stringify(f.e) === '["Janvier 2027",2027,1,"2026-12-31","Sorties",30]', f);
   await P2.ctx.close();
   // G : jeu : la sortie de 30 € du 30/12 comptée pour janvier casse le 30/12 (vraie date), pas le 1er janvier ; elle compte dans le budget Sorties de janvier
   const JG = B.journal('2026-12-01', '2027-01-06', () => false, [['2026-12-30', 'Sorties', 30]]).map(x => x.date === '2026-12-30' && x.cat === 'Sorties' ? Object.assign(x, { mois: 'Janvier 2027' }) : x);
@@ -54,7 +54,7 @@ const saisir = (p, type, cat, montant, lib, suiv) => p.evaluate(([type, cat, mon
   const h = await P4.p.evaluate(() => { const ch = t => msVisible({ mode: 'add', type: t, y: 2026, m: 12 }), T = () => ['Revenu', 'Dépense', 'Épargne'].map(ch);
     const d15 = T(); LS.set('avanceOn', true); const av15 = T(); LS.set('msJours', 31); const tout15 = T(); LS.set('msJours', 10); LS.set('avanceOn', false);
     now = new Date('2026-12-25T10:00:00'); const d25 = T(); LS.set('msJours', 5); const c25 = T(); now = new Date('2026-12-27T10:00:00'); const c27 = T();
-    ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Sorties'; rendreForm(); const cols3 = getComputedStyle(document.querySelector('.optrow')).gridTemplateColumns.split(' ').length; fermer(); now = new Date('2026-12-15T10:00:00');
+    ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Sorties'; rendreForm(); const o3 = document.querySelector('.optrow'), cols3 = getComputedStyle(o3).display === 'flex' && o3.querySelector('.msc') ? o3.children.length : 0; fermer(); now = new Date('2026-12-15T10:00:00');
     ouvrirSaisie(null); S.form.type = 'Dépense'; S.form.cat = 'Sorties'; rendreForm(); const cols2 = getComputedStyle(document.querySelector('.optrow')).gridTemplateColumns.split(' ').length; fermer();
     return { d15, av15, tout15, d25, c25, c27, cols3, cols2 }; });
   ok('H_reglageJours', JSON.stringify(h) === '{"d15":[false,false,false],"av15":[false,false,false],"tout15":[true,true,true],"d25":[true,true,true],"c25":[false,false,false],"c27":[true,true,true],"cols3":3,"cols2":2}', h);
