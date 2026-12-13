@@ -5988,11 +5988,12 @@ function anneauSVG(C, op, coul, total, acts = []) { // (9.126, Théo) chaque par
 // (9.125, Théo) « Sur 100 € gagnés » : une barre dépensé · de côté · resté (repère : 20 € de côté). On ne mélange pas avec l'anneau (100 € dépensés).
 function barreGagnes(dep, ep, rv, per, futur, pa = 0) { // pa (comptable) = prêts à des proches + avances « payé pour d'autres » : sortis du compte, ni dépense ni épargne
   if (!(rv > 0.5)) return '';
-  const d = Math.max(0, dep / rv * 100), e = ep / rv * 100, eP = Math.max(0, e), p = Math.max(0, pa / rv * 100), r = 100 - d - eP - p, S0 = Math.max(100, d + eP + p);
-  let kd, ke, kp, kr; if (r >= 0) [kd, ke, kp, kr] = centPile([d, eP, p, r]); else { kd = Math.round(d); ke = Math.round(eP); kp = Math.round(p); kr = 100 - kd - ke - kp; } // (comptable) toujours 100 pile
+  // (9.130, comptable) le reste sur le compte se calcule avec les vrais chiffres : un retrait d'épargne ou un prêt remboursé y revient
+  const d = Math.max(0, dep / rv * 100), e = ep / rv * 100, eP = Math.max(0, e), pR = pa / rv * 100, p = Math.max(0, pR), r = 100 - d - e - pR, S0 = Math.max(100, d + eP + p + Math.max(0, r));
+  let kd, ke, kp, kr; if (r >= 0 && e >= 0 && pR >= 0) [kd, ke, kp, kr] = centPile([d, eP, p, r]); else { kd = Math.round(d); ke = Math.round(eP); kp = Math.round(p); kr = 100 - kd - Math.round(e) - Math.round(pR); } // (comptable) toujours 100 pile
   const kE = e >= 0 ? ke : Math.round(e); // (comptable) la couleur et le 👏 suivent le chiffre affiché
   const seg = (v, c, t) => v > 0 ? `<i style="width:${v / S0 * 100}%;background:${c}" title="${t}"></i>` : '';
-  const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ok' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : '', kr >= 1 ? `<b>${kr} €</b> restés sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
+  const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ok' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : Math.round(pR) <= -1 ? `<b>${-Math.round(pR)} €</b> remboursés par tes proches` : '', kr >= 1 ? `<b>${kr} €</b> restés sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
   return `<div class="sec"><span>SUR 100 € GAGNÉS ${qi('gagnes')}</span><span>REPÈRE 20 €</span></div>
     <div class="bgagn" role="img" aria-label="Sur 100 € gagnés ${per}">${seg(d, 'var(--ink)', 'dépensé')}${seg(eP, 'var(--acc,var(--ok))', 'de côté')}${seg(p, 'var(--warn)', 'prêté ou avancé')}${seg(Math.max(0, r), 'var(--ink3)', 'resté')}${d + 20 <= 100 ? `<em style="left:${(d + 20) / S0 * 100}%"></em>` : ''}</div>
     <div class="note" style="display:block;margin-top:4px">${txt.join(' · ')} <span class="muted">(${per})</span></div>`;
@@ -6055,9 +6056,10 @@ function statsAnnee(y) {
     ${r.length ? (() => { // (9.130, Théo) où est passé le non dépensé : mis de côté (épargne nette) · prêté ou avancé · resté sur (ou pris sur) le compte courant ; mêmes chiffres que la barre « sur 100 € gagnés »
       const epA = r.reduce((t, x) => t + x.ep, 0), paA = r.reduce((t, x) => { const c = calc(y, x.m); return t + (c.ep - c.epN) + c.av; }, 0), cpt = nd - epA - paA, P = [];
       if (Math.abs(epA) >= 0.5) P.push(epA >= 0 ? `<b>${e0(epA)}</b> mis de côté` : `<b class="c-bad">${e0(-epA)}</b> retirés de l'épargne`);
-      if (paA >= 0.5) P.push(`<b>${e0(paA)}</b> prêtés ou avancés`);
+      if (paA >= 0.5) P.push(`<b>${e0(paA)}</b> prêtés ou avancés`); else if (paA <= -0.5) P.push(`<b>${e0(-paA)}</b> remboursés par tes proches`);
       if (Math.abs(cpt) >= 0.5) P.push(cpt >= 0 ? `<b>${e0(cpt)}</b> restés sur ton compte courant` : `<b class="c-bad">${e0(-cpt)}</b> pris sur ton compte courant`);
-      return P.length ? `<div class="achs ndou" style="margin:-2px 0 6px">dont ${P.join(' · ')}</div>` : ''; })() : ''}
+      const per = r.length >= 12 ? '' : ` <span class="muted">(${r.length === 1 ? 'janvier' : 'janvier à fin ' + MOIS[r[r.length - 1].m - 1]})</span>`; // (comptable) mois terminés seulement : l'objectif d'épargne compte aussi le mois en cours
+      return P.length ? `<div class="achs ndou" style="margin:-2px 0 6px">dont ${P.join(' · ')}${per}</div>` : ''; })() : ''}
     ${r.length < 12 ? `<div class="tl"><span>FIN D'ANNÉE PRÉVUE ${qi('finAn')}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`; // (9.129, Théo) résumé allégé : plus de « avec décembre déjà noté » ni de ligne « part des revenus » à part
   // (9.123) catégories de l'année vs même période de l'année précédente : juste sous le ticket
   const dern = r.length ? r[r.length - 1].m : 0, tot = {}, prev = {};
