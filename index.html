@@ -150,7 +150,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 .sheet .in{max-width:480px;margin:0 auto}
 .grab{width:40px;height:4px;border-radius:2px;background:var(--rule);margin:0 auto 10px}
 .shead{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);letter-spacing:2px;font-size:12px;font-weight:500}
-.achregl{display:block;margin:14px auto 4px;font-size:12px}.achtabs button{letter-spacing:.2px;font-size:11px}.achtabs button:last-child{flex:1.4}.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:12px 0 4px}
+.anpills{display:flex;gap:6px;margin:-2px 0 10px}.anpills button{font-family:var(--mono);font-size:11px;letter-spacing:1px;padding:5px 12px;border-radius:14px;border:1.5px solid var(--rule);color:var(--ink2);background:none}.anpills button.on{background:var(--ink);color:var(--paper);border-color:var(--ink);font-weight:700}.achregl{display:block;margin:14px auto 4px;font-size:12px}.achtabs button{letter-spacing:.2px;font-size:11px}.achtabs button:last-child{flex:1.4}.seg{display:flex;background:var(--soft);border-radius:8px;padding:3px;margin:12px 0 4px}
 .seg button{flex:1;padding:7px 0;border-radius:6px;font-family:var(--mono);font-size:12px;letter-spacing:1px}
 .seg button.on{background:var(--card);color:var(--ink);font-weight:600}
 .amt{font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:42px;font-weight:600;text-align:center;margin:10px 0 0;letter-spacing:-1px}
@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.130';
+const VERSION = '9.131';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2148,7 +2148,7 @@ const INFOS = {
   projet: ["POUR UN PROJET", "La <b>tirelire</b> que cet argent remplit (ou dont il sort si tu retires) : une <b>partie</b> de ton épargne, pas de l'argent en plus.<br>• Ex. 120 € pour 🗾 Japon → 620 € → 740 €."],
   objectif: ["OBJECTIF D'ÉPARGNE", "Ton <b>épargne nette</b> de l'année : mis de côté <b>moins</b> retiré.<br>• Ex. 300 € versés, 2 661 € retirés → <b>−2 361 €</b>.<br>• Livret → PEA (retrait + versement) : ne change rien. Prêt à un proche : ne compte pas.<br>• Touche la jauge : le détail."],
   prelever: ["À PRÉLEVER", "Charges de l'Échéancier pas encore passées ce mois-ci + achats prévus : de l'argent déjà « réservé »."],
-  ouPart: ["OÙ PART L'ARGENT", "Sur 100 € dépensés, combien vont où.<br>• <b>Tout</b> : <b>charges fixes</b> (loyer, abonnements, assurances… : le même montant chaque mois), <b>charges du quotidien</b> (ce qui ne casse pas tes séries et les budgets « Sans alerte » : courses, transport, santé… : chaque mois, mais le montant varie) et <b>plaisir</b> (tout le reste : ce que tu peux piloter).<br>• <b>Charges</b> et <b>Plaisir</b> : le détail par catégorie.<br>• Touche une part ou une ligne : dans Tout, le détail de la famille ; dans Charges ou Plaisir, la fiche de la catégorie.<br>• En petit à droite : l'an passé à la même période (ou le mois d'avant).<br>• Ex. 1 500 € dépensés dont 300 € de restaurants → <b>20 €</b> sur 100.<br>• Ce qui compte en charges du quotidien : Stats › Progrès › Défis › « Ne cassent pas mes séries »."],
+  ouPart: ["OÙ PART L'ARGENT", "Sur 100 € dépensés, combien vont où.<br>• <b>Tout</b> : <b>charges fixes</b> (loyer, abonnements, assurances… : le même montant chaque mois), <b>charges du quotidien</b> (ce qui ne casse pas tes séries et les budgets « Sans alerte » : courses, transport, santé… : chaque mois, mais le montant varie) et <b>plaisir</b> (tout le reste : ce que tu peux piloter).<br>• <b>Charges</b> et <b>Plaisir</b> : le détail par catégorie. Touche une pastille ou glisse le doigt sur l'anneau : Tout › Charges › Plaisir.<br>• Touche une part ou une ligne : dans Tout, le détail de la famille ; dans Charges ou Plaisir, la fiche de la catégorie.<br>• En petit à droite : l'an passé à la même période (ou le mois d'avant).<br>• Ex. 1 500 € dépensés dont 300 € de restaurants → <b>20 €</b> sur 100.<br>• Ce qui compte en charges du quotidien : Stats › Progrès › Défis › « Ne cassent pas mes séries »."],
   gagnes: ["SUR 100 € GAGNÉS", "Ce que deviennent tes revenus : <b>dépensés</b>, <b>mis de côté</b> (épargne nette : versé − retiré) et <b>restés sur le compte</b>.<br>• Ex. 2 000 € gagnés, 1 700 € dépensés, 240 € mis de côté → <b>85 €</b> dépensés, <b>12 €</b> de côté, <b>3 €</b> restés, sur 100.<br>• <b>Repère : 20 € de côté sur 100</b> (le petit trait), en vert dès 20.<br>• Rouge : tu as retiré de l'épargne, ou dépensé plus que gagné."],
   finAn: ["FIN D'ANNÉE PRÉVUE", "Ce qui devrait te rester au 31 décembre\xa0: le non dépensé des mois terminés, plus le mois en cours tel qu'il devrait finir (ce que tu as déjà noté, les prélèvements encore à venir et tes budgets des jours qui restent), plus les mois à venir (revenus et charges prévus).<br>• Ex. +236\xa0€ fin novembre, décembre prévu à +88\xa0€ → <b>+324\xa0€</b>."],
   ndMois: ["NON DÉPENSÉ CHAQUE MOIS", "• <b>Barres</b> : revenus − dépenses de chaque mois (ce qui est resté sur ton compte ou parti sur un livret). Rouge = dépensé plus que gagné. Pâle = prévu.<br>• <b>Courbe</b> : le cumul depuis janvier, sa valeur écrite au bout (pointillés = prévu). Elle est réduite pour tenir dans le cadre : lis sa valeur, pas l'échelle de gauche.<br>• Ex. +300, −100, +200 → courbe à 300, 200, 400."],
@@ -2559,7 +2559,7 @@ function sectionsModeEmploi() {
       ['💶', 'SALAIRE (OU PRÉLÈVEMENT) DIFFÉRENT CE MOIS-CI', "Prévu 1 800,00 €, touché <b>1 762,12 €</b> (retenue, prime, transport…) ? Ne change pas l'Échéancier :<br>• <b>Prévu</b> › mois concerné (flèches) › ligne du salaire › « MONTANT RÉEL EN … » › <b>1762,12</b> › <b>OK</b> (absent ? ⚙ › Au quotidien › Montant réel).<br>• L'appli ajoute au Journal une ligne « Écart … » de <b>−37,88 €</b>, même jour que l'Échéancier : ce mois est juste, les suivants restent à 1 800,00 €.<br>• <b>Quel mois ?</b> Celui de l'Échéancier : réglé « le 1 » mais reçu vers le 28 → le salaire de fin novembre compte pour <b>décembre</b>. Possible à l'avance (« CONNU À L'AVANCE »).<br>• Même geste pour un loyer ou abonnement qui change un seul mois. Un écart ne casse jamais un jour sans dépense (correction, pas achat).<br>• Changement <b>pour de bon</b> : même fiche, « LE MONTANT CHANGE POUR DE BON » › nouveau montant › « À PARTIR DE » (mois passés intacts).<br>• <b>Rappel</b> : « 🔔 Me le rappeler chaque mois » → le lendemain du jour prévu, l'accueil demande le vrai montant (« Pareil que prévu ✓ » si rien n'a changé)."],
       ['🛒', 'ACHATS ET REVENUS À VENIR', "Un achat prévu compte déjà dans ta fin de mois. Le jour venu, l'accueil demande « C'est fait ? » : PAYÉ ✓ l'ajoute au Journal."]]],
     ['stats', '📊', 'STATS', 'Tes chiffres dans le temps.', [
-      ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : Année · Mois · Progrès (pas de barre du mois en haut : en bas, juste au-dessus des boutons, un plateau pour choisir l'année ou le mois).<br>• <b>Année</b> : touche une année dans le plateau du bas. « Où part l'argent » : un anneau « sur 100 € dépensés » (<b>Tout</b> = charges fixes / charges du quotidien / plaisir ; <b>Charges</b> ; <b>Plaisir</b>), en petit l'an passé, puis la barre « sur 100 € gagnés » (repère : 20 € de côté), puis la liste en € (touche une catégorie : son détail et ses années côte à côte). Ensuite mois par mois (touche un mois pour son détail), le non dépensé avec sa courbe, tes abonnements, la comparaison des années et, tout en bas, les bilans des années.<br>• <b>Mois</b> : touche un mois dans le plateau du bas, ‹ › pour aller plus loin ; le même anneau (en petit, le mois d'avant), la barre « sur 100 € gagnés », le détail par catégorie et, tout en bas, les bilans des mois et de la semaine.<br>• En quittant Stats, l'appli revient au mois en cours.<br>• Les « ? » expliquent chaque bloc.<br>• <b>Astuce</b> : glisse le doigt de côté au milieu de l'écran pour changer de vue (dans Progrès : Défis, Succès, Style). Accueil et Journal : change de mois ; Prévu : « Ce mois-ci » ↔ « Tout l'échéancier »."]]],
+      ['📊', 'ANNÉE ET MOIS', "En haut de l'onglet Stats : Année · Mois · Progrès (pas de barre du mois en haut : en bas, juste au-dessus des boutons, un plateau pour choisir l'année ou le mois).<br>• <b>Année</b> : touche une année dans le plateau du bas. En haut, « Où part l'argent » : un anneau « sur 100 € dépensés » (<b>Tout</b> = charges fixes / charges du quotidien / plaisir ; <b>Charges</b> ; <b>Plaisir</b> : touche une pastille ou glisse le doigt sur l'anneau), en petit l'an passé, puis la barre « sur 100 € gagnés » (repère : 20 € de côté) et la liste en € (touche une catégorie : son détail et ses années côte à côte). Ensuite mois par mois (touche un mois pour son détail), le non dépensé avec sa courbe, tes abonnements, puis l'année en chiffres (revenus, dépenses, non dépensé et où il est passé, fin d'année prévue), la comparaison des années et, tout en bas, les bilans des années.<br>• <b>Mois</b> : touche un mois dans le plateau du bas, ‹ › pour aller plus loin ; le même anneau en haut (en petit, le mois d'avant) avec la barre « sur 100 € gagnés », le détail par catégorie, le mois en chiffres et, tout en bas, les bilans des mois et de la semaine.<br>• En quittant Stats, l'appli revient au mois en cours.<br>• Les « ? » expliquent chaque bloc.<br>• <b>Astuce</b> : glisse le doigt de côté au milieu de l'écran pour changer de vue (dans Progrès : Défis, Succès, Style). Accueil et Journal : change de mois ; Prévu : « Ce mois-ci » ↔ « Tout l'échéancier »."]]],
     ['progres', '🏆', 'PROGRÈS ET DÉFIS', 'Dans Stats › PROGRÈS : défis, succès et collection (les bilans sont en bas de Stats › Année et de Stats › Mois). Pour rendre le budget un peu plus amusant.', [
       ['📜', 'BILANS', "Tout en bas de Stats › Mois : le bilan de chaque mois (il s'ouvre aussi tout seul du 1er au 5) et celui de la semaine. Tout en bas de Stats › Année : le bilan de chaque année."],
       ['🐷', 'MES TIRELIRES', "Une tirelire par projet (ex. « Japon », 2 000 € pour juin) : une <b>partie</b> de ton épargne, pas de l'argent en plus.<br>• <b>Créer</b> : Stats › Progrès › Défis › MES TIRELIRES › + NOUVELLE (objectif et date facultatifs), ou + › ÉPARGNE.<br>• <b>Remplir</b> : en mettant de côté (ou retirant), touche <b>🐷 Japon</b> sous « POUR UN PROJET ». Plus vite : ouvre-la › <b>↓ METTRE DE CÔTÉ</b> (ou ↑ RETIRER), tape le montant, regarde la pièce tomber.<br>• <b>Virement programmé</b> (ex. 50 € le 5) : dans <b>Prévu</b>, ligne d'épargne › tirelire sous « POUR UN PROJET » ; elle grossit seule.<br>• <b>Accueil</b> : ce qu'elle contient, ce qu'il manque et combien mettre par mois (rappelé du 1er au 7 par « Nouveau mois »).<br>• <b>Cochon en verre</b> : une pièce tombe à chaque versement (son à couper dans le détail) ; message à 25, 50, 75 %. Image, « Aucune » ou ton emoji. Touche-le pour rejouer.<br>• « En avance / Il manque … » : ton rythme jusqu'à la date.<br>• <b>Objectif atteint</b> (au plus tôt le mois après la création) : <b>+25 XP</b> de 200 à 499 €, <b>+60 XP</b> de 500 à 1 499 €, <b>+150 XP</b> dès 1 500 € ; une fois par tirelire, une par mois au plus (la plus grosse), si tu as plus versé que retiré ce mois-là.<br>• <b>💸 Dépenser</b> (musée, hôtel…) : ouvre-la › 💸 Dépenser › montant, libellé. Dépense dans « Ses dépenses vont dans » (Voyages par défaut), même montant retiré de la tirelire et de l'épargne : ton mois ne bouge pas.<br>• <b>Virement programmé</b> + budget pour ces dépenses (Voyages) : choisis ce budget sous « Ses dépenses vont dans », il ne compte plus 2 fois (« 🐷 payé par ta tirelire »).<br>• Saisie Voyages ou Biens personnels : puce « 🐷 Payé avec une tirelire ? ».<br>• Projet fini : ouvre-la › TERMINER."],
@@ -6025,14 +6025,15 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   const stM = M ? statut(y, M.m) : '', per = M ? (stM === 'cours' ? 'ce mois-ci, Prévu compris' : MOIS[M.m - 1].toLowerCase() + (stM === 'futur' ? ', prévu' : '')) : dern < 12 ? 'janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'année ' + y;
   const ep = o.ep ? barreGagnes(o.ep.dep, o.ep.ep, o.ep.rv, per, stM === 'futur', o.ep.pa || 0) : '';
   let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() + (y !== now.getFullYear() ? ' ' + y : '') : y} ${qi('ouPart')}</span></div>`; // (9.125) « sur 100 € dépensés » : dans l'anneau et le « ? » (le titre tient sur une ligne)
-  h += `<div class="seg" style="margin:0 0 10px">${[['tout', 'TOUT'], ['cha', 'CHARGES'], ['pla', 'PLAISIR']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
-  if (!liste.length) return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div>` + ep;
+  // (9.131, Théo) TOUT · CHARGES · PLAISIR en pastilles discrètes (plus une 2e rangée d'onglets) ; glisser sur ce bloc change de vue
+  h += `<div class="oupz"><div class="anpills">${[['tout', 'TOUT'], ['cha', 'CHARGES'], ['pla', 'PLAISIR']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
+  if (!liste.length) return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div></div>` + ep;
   h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total), acts)}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span>${acts.length ? '<span style="width:8px"></span>' : ''}</div>` : ''}${noms.map((n, i) => `<${acts[i] ? 'button ' + acts[i] : 'div'} class="lgann" style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px;width:100%;text-align:left"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}${acts.length ? `<span class="muted" style="flex:none;width:8px;font-size:12px">${acts[i] ? '›' : ''}</span>` : ''}</${acts[i] ? 'button' : 'div'}>`).join('')}</div></div>`;
   const gn = Object.keys(tot).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tot[n] < -0.5 && (v === 'tout' || dsV(n))), gnT = gn.reduce((t, n) => t + tot[n], 0); // (comptable) catégories en gain net : hors anneau, dites en clair
   h += `<div class="note muted" style="display:block;margin-top:4px;font-size:12px">Sur ${e0(total)} · ${per}${gn.length ? ` · sans ${esc(gn.join(', '))} (gain net ${e0(-gnT)})` : ''}</div>`; // (9.125, Théo) l'explication passe dans le « ? »
   if (v === 'cha') { const abo = cl.filter(n => cm[n] && cm[n].groupe === 'Abonnements').reduce((t, n) => t + tot[n], 0), sT = somme(cl, tot); // (9.122) le poids des abonnements
     if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:4px">📺 Abonnements : <b>${e0(abo)}</b>, soit ${Math.round(abo / sT * 100)} € sur 100 € de toutes tes dépenses.</div>`; }
-  h += ep;
+  h += '</div>' + ep;
   if (M) return h;
   // la liste en € (touche une ligne pour sa fiche)
   const mx = tot[liste[0]];
@@ -6049,7 +6050,7 @@ function statsAnnee(y) {
   const cy = now.getFullYear(), enC = y === cy; // (9.93)
   // (9.93) le mois en cours n'est pas compté comme terminé
   if (!r.length) h += `<div class="note" style="margin-top:12px">${y > cy ? `${y} n'a pas encore commencé : tout ce qui suit est prévu.` : `Aucun mois terminé en ${y} : ${MOIS[now.getMonth()]} est en cours (en pâle ci-dessous).`}</div>`;
-  h += `<div class="ticket" style="margin-top:12px">
+  let T = `<div class="sec"><span>${y} EN CHIFFRES${enC ? ' (EN COURS)' : ''}</span></div><div class="ticket" style="margin-top:0">
     <div class="tl"><span>REVENUS${r.length < 12 ? ' (' + r.length + ' MOIS)' : ''}</span><span>${e2(rev)}</span></div>
     <div class="tl"><span>DÉPENSES</span><span>${neg2(dep)}</span></div>
     <hr class="dash"><div class="tl tot"><span>NON DÉPENSÉ${rev ? `<small class="muted" style="display:block;font-size:11px;font-weight:400;letter-spacing:.5px">${Math.round(nd / rev * 100)} % des revenus</small>` : ''}</span><span class="${nd < 0 ? 'c-bad' : 'c-ok'}">${nd >= 0 ? '+' : ''}${e2(nd)}</span></div>
@@ -6060,7 +6061,7 @@ function statsAnnee(y) {
       if (Math.abs(cpt) >= 0.5) P.push(cpt >= 0 ? `<b>${e0(cpt)}</b> restés sur ton compte courant` : `<b class="c-bad">${e0(-cpt)}</b> pris sur ton compte courant`);
       const per = r.length >= 12 ? '' : ` <span class="muted">(${r.length === 1 ? 'janvier' : 'janvier à fin ' + MOIS[r[r.length - 1].m - 1]})</span>`; // (comptable) mois terminés seulement : l'objectif d'épargne compte aussi le mois en cours
       return P.length ? `<div class="achs ndou" style="margin:-2px 0 6px">dont ${P.join(' · ')}${per}</div>` : ''; })() : ''}
-    ${r.length < 12 ? `<div class="tl"><span>FIN D'ANNÉE PRÉVUE ${qi('finAn')}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`; // (9.129, Théo) résumé allégé : plus de « avec décembre déjà noté » ni de ligne « part des revenus » à part
+    ${r.length < 12 ? `<div class="tl"><span>FIN D'ANNÉE PRÉVUE ${qi('finAn')}</span><span>${proj >= 0 ? '+' : ''}${e2(proj)}</span></div>` : ''}</div>`; // (9.131, Théo) le bilan descend avant la comparaison des années // (9.129, Théo) résumé allégé : plus de « avec décembre déjà noté » ni de ligne « part des revenus » à part
   // (9.123) catégories de l'année vs même période de l'année précédente : juste sous le ticket
   const dern = r.length ? r[r.length - 1].m : 0, tot = {}, prev = {};
   for (let k = 1; k <= dern; k++) { const a = calc(y, k).par, b = calc(y - 1, k).par; Object.keys(a).forEach(n => tot[n] = (tot[n] || 0) + a[n].j + a[n].e); Object.keys(b).forEach(n => prev[n] = (prev[n] || 0) + b[n].j + b[n].e); }
@@ -6088,6 +6089,7 @@ function statsAnnee(y) {
       if (S.aboFinis) finis.sort((a, b) => b.anP - a.anP).forEach(a => h += ligne(a).replace('class="up"', 'class="up" style="opacity:.6"'));
     }
   }
+  h += T;
   // comparaison des années
   const ans = [...new Set(S.journal.filter(e => e.y).map(e => e.y))].filter(a => a <= y).sort();
   if (ans.length > 1) {
@@ -6111,10 +6113,11 @@ function statsMois(y, m) {
   const GLs = gainsLies(), depAu = (yy, mm, d) => S.journal.filter(e => !e.deleted && e.y === yy && e.m === mm && cm[e.cat] && (cm[e.cat].type === 'Dépense' || GLs[e.cat]) && !estAv(e.cat) && (e.date ? (dTri(e).slice(0, 7) === e.date.slice(0, 7) ? +e.date.slice(8, 10) : 1) : 1) <= d).reduce((t, e) => t + (GLs[e.cat] ? -e.montant : e.montant), 0)
     + occurrences(yy, mm).filter(o => cm[o.cat] && cm[o.cat].type === 'Dépense' && !estAv(o.cat) && (o.jour || 1) <= d).reduce((t, o) => t + o.v, 0);
   const tm = nAct >= 3 ? act.reduce((t, o) => t + o.d, 0) / nAct : 0;
-  let h = `<div class="ticket" style="margin-top:12px"><div class="tl tot"><span>DÉPENSES DU MOIS</span><span>${e2(tot)}</span></div>
+  const T = `<div class="sec"><span>${esc(MOIS[m - 1].toUpperCase())} EN CHIFFRES</span></div><div class="ticket" style="margin-top:0"><div class="tl tot"><span>DÉPENSES DU MOIS</span><span>${e2(tot)}</span></div>
     ${enCours ? `<div class="tl"><span>VS ${esc(MOIS[pmm - 1].toUpperCase())} AU ${jp}</span><span>${delta(pct(depAu(y, m, jj), depAu(py, pmm, jp))) || '—'}</span></div>` : `<div class="tl"><span>VS MOIS PRÉCÉDENT</span><span>${delta(pct(tot, pm.dep)) || '—'}</span></div>`}
     <div class="tl"><span>VS TA MOYENNE (${nAct >= 3 ? nAct + ' MOIS' : 'PAS ENCORE'})</span><span>${y * 12 + m < nowYM() ? delta(pct(tot, tm)) || '—' : 'mois pas fini'}</span></div></div>`;
-  if (!l.length) return h + '<div class="empty">Aucune dépense ce mois-ci.</div>';
+  let h = ''; // (9.131, Théo) comme Année : le camembert en haut, le bilan du mois plus bas
+  if (!l.length) return T + '<div class="empty">Aucune dépense ce mois-ci.</div>';
   { const tM = {}, pM = {}; Object.keys(c.par).forEach(n => tM[n] = c.par[n].j + c.par[n].e); Object.keys(pm.par).forEach(n => pM[n] = pm.par[n].j + pm.par[n].e); // (9.124, Théo) l'anneau du mois, comparé au mois d'avant
     const clM = Object.keys(tM).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tM[n] > 0).sort((a, b) => tM[b] - tM[a]);
     if (clM.length) h += blocOuPart(clM, tM, pM, y, 12, { mois: { m }, ep: { ep: c.epN || 0, rv: c.rev || 0, dep: c.dep || 0, pa: (c.ep - c.epN) + (c.av || 0) } }); }
@@ -6128,7 +6131,7 @@ function statsMois(y, m) {
     h += `<button class="sbar" data-act="mois-fix" style="width:100%;margin-top:6px"><span class="n" style="width:auto;flex:1">CHARGES FIXES ET ABONNEMENTS ${S.moisFix ? '▴' : '▾'}</span><span class="v">${e0(LF.reduce((t, x) => t + x.v, 0))}</span><span class="d"></span></button>`;
     if (S.moisFix) { const mxF = echelle(LF); LF.forEach(x => h += barre(x, mxF)); }
   }
-  return h;
+  return h + T;
 }
 
 /* ================= VERROU ================= */
@@ -7001,18 +7004,19 @@ document.addEventListener('click', ev => {
 // Stats → Année ‹ › Mois ‹ › Progrès (9.125), puis Défis ‹ › Succès ‹ › Style.
 // Pas depuis les bords (geste « retour » du téléphone), seulement un geste franchement horizontal, jamais fenêtre ouverte.
 (function glisserOnglets() {
-  let x0 = null, y0 = null;
-  document.addEventListener('touchstart', e => { const t = e.touches[0], W = window.innerWidth;
+  let x0 = null, y0 = null, zone = null;
+  document.addEventListener('touchstart', e => { const t = e.touches[0], W = window.innerWidth; zone = e.target.closest ? e.target.closest('.oupz') : null;
     x0 = e.touches.length === 1 && !$('#sheet').classList.contains('on') && t.clientX > 30 && t.clientX < W - 30 && !(e.target.closest && e.target.closest('input,textarea,select,.pbg,.plateau')) ? t.clientX : null; y0 = t.clientY; }, { passive: true });
   document.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
-    glisserVers(dx < 0 ? 1 : -1); }, { passive: true });
+    glisserVers(dx < 0 ? 1 : -1, zone); }, { passive: true });
 })();
-function glisserVers(sens) {
+function glisserVers(sens, zone) {
   const voisin = L => { const i = L.findIndex(b => b.classList.contains('on')) + sens; return i >= 0 && i < L.length ? L[i] : null; };
   if (S.tab === 'home' || S.tab === 'journal') { const b = document.querySelector(`[data-act="${sens > 0 ? 'next' : 'prev'}"]`); if (b) b.click(); return; }
   if (S.tab === 'prevu') { const b = voisin([...document.querySelectorAll('#view .seg [data-act^="pv:"]')]); if (b) b.click(); return; }
   if (S.tab !== 'stats') return;
+  if (zone) { const b = voisin([...zone.querySelectorAll('.anpills [data-act="anvue"]')]); if (b) b.click(); return; } // (9.131, Théo) glisser sur le camembert : Tout ↔ Charges ↔ Plaisir
   const V = [...document.querySelectorAll('#view [data-act^="sv:"]')];
   if (S.statsVue === 'progres' && progresVisible()) {
     const P = [...document.querySelectorAll('#view .ptabs button')], b = voisin(P);

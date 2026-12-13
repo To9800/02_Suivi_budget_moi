@@ -17,7 +17,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const vue = v => P.p.evaluate(v => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = v; rendre(true);
     const t = document.body.innerText.replace(/[  ]/g, ' '), bloc = (t.match(/OÙ PART L'ARGENT EN 2026[\s\S]*?(?:SUR 100 € GAGNÉS|EN EUROS)/) || [''])[0];
     const lignes = [...bloc.matchAll(/\n([^\n]+?)(?: essentiel)?\n(\d+) €(?:\n(\d+) €)?/g)].map(m => [m[1], +m[2], m[3] == null ? null : +m[3]]).filter(l => !/^[A-ZÉÈ ]+$/.test(l[0]));
-    return { bloc, lignes, anneau: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), seg: [...document.querySelectorAll('.seg [data-act="anvue"]')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')) }; }, v);
+    return { bloc, lignes, anneau: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), seg: [...document.querySelectorAll('.anpills [data-act="anvue"]')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')) }; }, v);
   // A : vue Tout = 3 familles qui font 100 ; plaisir = Sorties (150 / 960 = 16 %), l'an passé 80 / 940 ≈ 9 %
   const t = await vue('tout');
   const fam = Object.fromEntries(t.lignes.map(l => [l[0], l]));
@@ -72,6 +72,12 @@ const somme = a => a.reduce((t, x) => t + x, 0);
     document.querySelector('[data-act="sv:annee"]').click(); document.querySelector('[data-act="an-y"][data-d="-1"]').click(); document.querySelector('[data-act="an-y"][data-d="1"]').click();
     ouvrirSaisie(null); const f = { y: S.form.y, m: S.form.m }; fermer(); document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m }; });
   ok('I2_flechesPuisSaisie', i2.f.y === 2026 && i2.f.m === 12 && i2.y === 2026 && i2.m === 12, i2);
+  // Q (9.131, Théo) le camembert en haut d'Année et de Mois, le bilan plus bas ; glisser sur le camembert : Tout → Charges → Plaisir, ailleurs : change d'onglet
+  const qq = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const t = document.querySelector('#view').innerText, iO = t.indexOf("OÙ PART L'ARGENT"), iB = t.indexOf('2026 EN CHIFFRES'), iC = t.indexOf('COMPARAISON DES ANNÉES'), iG = t.indexOf('SUR 100 € GAGNÉS');
+    S.statsVue = 'mois'; rendre(true); const tm = document.querySelector('#view').innerText, mO = tm.indexOf("OÙ PART L'ARGENT"), mB = tm.indexOf('DÉCEMBRE EN CHIFFRES'), mP = tm.indexOf('PAR CATÉGORIE');
+    S.statsVue = 'annee'; rendre(true); glisserVers(1, document.querySelector('.oupz')); const g1 = S.anVue; glisserVers(1, document.querySelector('.oupz')); const g2 = S.anVue; glisserVers(-1, document.querySelector('.oupz')); const g3 = S.anVue; glisserVers(1, null); const g4 = S.statsVue; S.anVue = 'tout';
+    return { an: iO >= 0 && iO < iG && iG < iB && iB < iC, mo: mO >= 0 && mO < mP && mP < mB, g: [g1, g2, g3, g4].join() }; });
+  ok('Q_ordreGlisser', qq.an && qq.mo && qq.g === 'cha,pla,cha,mois', qq);
   // P (9.126, Théo) plateau : saut de 2 mois, seulement dans Année et Mois, jamais ailleurs ni sous la saisie ; bas de page dégagé
   const pp = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; S.navStats = 0; rendre(true); document.querySelector('#plateau [data-act="mo-y"][data-d="-2"]').click(); const r = { ym: S.y + '-' + S.m, nav: !!S.navStats, pad: document.body.classList.contains('avecplateau') };
     S.statsVue = 'progres'; rendre(true); r.prog = document.querySelector('#plateau').innerHTML; S.statsVue = 'mois'; rendre(true); ouvrirSaisie(null); r.sheet = getComputedStyle(document.querySelector('#plateau')).display; fermer();
