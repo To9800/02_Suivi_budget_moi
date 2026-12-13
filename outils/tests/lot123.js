@@ -26,7 +26,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   // B (9.125) : vue Charges = Loyer + Courses (ne casse pas les séries) + Streaming (100), abonnements écrits
   const f = await vue('cha');
   const tf = await P.p.evaluate(() => document.body.innerText.replace(/[\u00a0\u202f]/g, ' '));
-  ok('B_charges', f.lignes.map(l => l[0]).join() === 'Loyer,Courses,Streaming' && somme(f.lignes.map(l => l[1])) === 100 && /Abonnements : 110 €, soit 1 € sur 100 € de toutes/.test(tf.replace(/\n/g, ' ')), f);
+  ok('B_charges', f.lignes.map(l => l[0]).join() === 'Loyer,Courses,Streaming' && somme(f.lignes.map(l => l[1])) === 100 && /Abonnements : 110 € · 1 € sur 100 € dépensés/.test(tf.replace(/\n/g, ' ')), f);
   // C (9.125) : départ = Tout ; vue Plaisir = Sorties ; l'an passé compte aussi Bricoles (reste de l'an passé) ; plus de mot « essentiel »
   const c0 = await vue(undefined), c = await vue('pla');
   ok('C_plaisir', c0.seg.join() === 'TOUT*,CHARGES,PLAISIR' && c.lignes.map(l => l[0]).join() === 'Sorties,Autres' && somme(c.lignes.map(l => l[2])) === 100 && somme(c.lignes.map(l => l[1])) === 100 && !/essentiel/i.test(c.bloc + c0.bloc), { c0, c });
@@ -75,9 +75,9 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   // Q (9.131, Théo) le camembert en haut d'Année et de Mois, le bilan plus bas ; glisser sur le camembert : Tout → Charges → Plaisir, ailleurs : change d'onglet
   const qq = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const t = document.querySelector('#view').innerText, iO = t.indexOf("OÙ PART L'ARGENT"), iB = t.indexOf('2026 EN CHIFFRES'), iC = t.indexOf('COMPARAISON DES ANNÉES'), iG = t.indexOf('SUR 100 € GAGNÉS');
     S.statsVue = 'mois'; rendre(true); const tm = document.querySelector('#view').innerText, mO = tm.indexOf("OÙ PART L'ARGENT"), mB = tm.indexOf('DÉCEMBRE EN CHIFFRES'), mP = tm.indexOf('PAR CATÉGORIE');
-    S.statsVue = 'annee'; rendre(true); glisserVers(1, document.querySelector('.oupz')); const g1 = S.anVue; glisserVers(1, document.querySelector('.oupz')); const g2 = S.anVue; glisserVers(-1, document.querySelector('.oupz')); const g3 = S.anVue; glisserVers(1, null); const g4 = S.statsVue; S.anVue = 'tout';
-    return { an: iO >= 0 && iO < iG && iG < iB && iB < iC, mo: mO >= 0 && mO < mP && mP < mB, g: [g1, g2, g3, g4].join() }; });
-  ok('Q_ordreGlisser', qq.an && qq.mo && qq.g === 'cha,pla,cha,mois', qq);
+    S.statsVue = 'annee'; S.anVue = 'tout'; rendre(true); const g = []; for (const k of [1, 1, 1, -1, 1, 1, 1, 1, -1, -1]) { glisserVers(k); g.push(S.statsVue[0] + ':' + S.anVue); } S.statsVue = 'annee'; S.anVue = 'tout';
+    return { an: iO >= 0 && iO < iG && iG < iB && iB < iC, mo: mO >= 0 && mO < mP && mP < mB, g: g.join() }; });
+  ok('Q_ordreGlisser', qq.an && qq.mo && qq.g === 'a:cha,a:pla,m:tout,a:pla,m:tout,m:cha,m:pla,p:tout,m:pla,m:cha', qq);
   // P (9.126, Théo) plateau : saut de 2 mois, seulement dans Année et Mois, jamais ailleurs ni sous la saisie ; bas de page dégagé
   const pp = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; S.navStats = 0; rendre(true); document.querySelector('#plateau [data-act="mo-y"][data-d="-2"]').click(); const r = { ym: S.y + '-' + S.m, nav: !!S.navStats, pad: document.body.classList.contains('avecplateau') };
     S.statsVue = 'progres'; rendre(true); r.prog = document.querySelector('#plateau').innerHTML; S.statsVue = 'mois'; rendre(true); ouvrirSaisie(null); r.sheet = getComputedStyle(document.querySelector('#plateau')).display; fermer();
@@ -92,7 +92,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
     memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const tA = document.body.innerText.replace(/[\u00a0\u202f]/g, ' '), vertA = !!document.querySelector('.note b.c-ok');
     S.statsVue = 'mois'; S.m = 11; rendre(true); const tM = document.body.innerText.replace(/[\u00a0\u202f]/g, ' ');
     return { a: (tA.match(/[^\n]*dépensés · [^\n]*mis de côté[^\n]*/) || [''])[0], vertA, barre: !!document.querySelector('.bgagn'), m: (tM.match(/[^\n]*mis de côté[^\n]*/) || [''])[0], titreM: /OÙ PART L'ARGENT EN NOVEMBRE/.test(tM), entete: /\nnov\.?\s*\n?oct/i.test(tM), anneauM: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), listeM: !!document.querySelector('[data-act="fiche"]') && /EN EUROS/.test(tM) }; });
-  ok('L_epargne', /48 € dépensés · 20 € mis de côté 👏 · 32 € restés sur le compte/.test(lm.a) && lm.vertA && lm.barre && /20 € mis de côté.*\(novembre\)/.test(lm.m), lm);
+  ok('L_epargne', /48 € dépensés · 20 € mis de côté 👏 · 32 € restés sur le compte/.test(lm.a) && lm.vertA && lm.barre && /20 € mis de côté/.test(lm.m) && !/\(novembre\)/.test(lm.m), lm);
   ok('M_anneauMois', lm.titreM && lm.anneauM && !lm.listeM, lm);
   await b.close();
   for (const x in OK) console.log((OK[x] ? 'OK ' : 'NON ') + x + ' ' + JSON.stringify(R[x]).slice(0, 500));
