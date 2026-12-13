@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.127';
+const VERSION = '9.128';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6446,9 +6446,14 @@ function majHeures() {
   z.textContent = t ? t + ' de travail' : ''; z.style.display = t ? 'block' : 'none';
 }
 // --- B · petits achats : dépenses courantes (Vie courante, Loisirs, Divers) sous le seuil ---
+// (9.128, Théo) un « achat » = une chose physique qu'on achète (biens personnels, jeux, vêtements…) : ni ce qui ne casse pas les séries (courses, cantine…), ni les essentiels,
+// ni restos et cafés, ni cadeaux, ni sorties, cinéma, voyages et autres moments (pas un objet), ni une catégorie payée par une tirelire
+const RE_NON_PHYS = /cadeau|sortie|cinema|voyage|vacance|escape|concert|spectacle|theatre|musee|festival|parc|bowling|soiree|abonn|streaming|sport|coiff|beaute|soin|massage|transport|essence|carbur|parking|peage|train|avion|hotel|sante|pharma|medec|don\b|dons\b|frais|banque|cotis|amende|impot/;
+function estCatAchat(n) { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return !!c && VAR.includes(c.groupe) && !X.includes(n) && !!E && !E.has(n) && !RE_RESTO.test(n) && !RE_NON_PHYS.test(sansAcc(n).toLowerCase()) && !catsPayeesTir(now.getFullYear(), now.getMonth() + 1)[n]; }
+const rangAchat = n => /bien|perso/i.test(sansAcc(n)) ? 0 : 1; // (Théo) Biens personnels en premier
 function estPetitAchat(e, seuil) {
   const c = catMap()[e.cat];
-  return !e.deleted && !!c && c.type === 'Dépense' && VAR.includes(c.groupe) && !estAv(e.cat) && !estEcart(e.lib || '') && e.montant > 0 && e.montant < seuil;
+  return !e.deleted && !!c && c.type === 'Dépense' && estCatAchat(e.cat) && !estAv(e.cat) && !estEcart(e.lib || '') && e.montant > 0 && e.montant < seuil;
 }
 // jusquAuJour : seules les lignes datées jusqu'à ce jour comptent (une ligne sans date ne compte que pour le mois entier)
 function petitsAchats(y, m, jusquAuJour) {
@@ -6526,8 +6531,8 @@ function rendreEnvies() {
   const hist = p.l.filter(x => x.s !== 'att').sort((a, b) => String(b.x || b.d).localeCompare(String(a.x || a.d))).slice(0, 12);
   const ht = x => { const t = heuresTravail(+x.p); return t ? ` · ${t} de travail` : ''; };
   // (9.125, Théo) seulement des choses qu'on achète (objet, place, sortie) : ni ce qui ne casse pas les séries (courses…), ni restaurants et cafés, ni cadeaux
-  const okE = (n => { const c = catMap()[n], X = exclusSerie(), E = essentiels(); return c && VAR.includes(c.groupe) && !X.includes(n) && E && !E.has(n) && !RE_RESTO.test(n) && !/cadeau/i.test(sansAcc(n)); }), fv = favoris('Dépense');
-  const catsE = fv.concat(catsFav('Dépense').map(c => c.nom).filter(n => !fv.includes(n))).filter(okE).slice(0, 6);
+  const okE = estCatAchat, fv = favoris('Dépense');
+  const catsE = fv.concat(catsFav('Dépense').map(c => c.nom).filter(n => !fv.includes(n))).filter(okE).sort((a, b) => rangAchat(a) - rangAchat(b)).slice(0, 6);
   if (f.cat && !catsE.includes(f.cat)) catsE.unshift(f.cat);
   let h = enteteSheet('ACHATS PLAISIR', f.retour || null) + ongletsAchats('envies');
   h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>💚 ÉCONOMISÉS</span><span class="c-ok" style="white-space:nowrap">${e2(st.economise)} €</span></div>
@@ -6558,7 +6563,7 @@ function rendrePetits() {
   const c = comparePetits(), pa = c.a, mo = MOIS[now.getMonth()];
   let h = enteteSheet('ACHATS PLAISIR', null) + ongletsAchats('petits');
   h += `<div class="ticket" style="margin-top:10px"><div class="tl tot"><span>🛒 ${esc(mo.toUpperCase())} · ${pa.n} ACHAT${pa.n > 1 ? 'S' : ''}</span><span>${e2(pa.total)} €</span></div>
-    <div class="achs">dépenses courantes sous ${e0(pa.seuil)} · ${esc(c.txt)} à la même date (${c.b.n} · ${e0(c.b.total)})</div></div>`;
+    <div class="achs">achats sous ${e0(pa.seuil)} (seulement des objets : ni courses, ni restos, ni cadeaux, ni sorties) · ${esc(c.txt)} à la même date (${c.b.n} · ${e0(c.b.total)})</div></div>`;
   h += pa.lignes.length ? `<div style="margin-top:14px">` + pa.lignes.map(e => `<button class="up" data-act="edit" data-id="${esc(e.id)}"><span>${jjmmA(e.date) || '—'}</span><span>${esc(e.lib || e.cat)}${e.lib && e.lib !== e.cat ? ' <small class="muted">' + esc(e.cat) + '</small>' : ''}${e.especes ? ' 💶' : ''}</span><span class="achv">−${e2(e.montant)}</span></button>`).join('') + '</div>'
     : `<div class="empty">Aucun petit achat ce mois-ci 👏</div>`;
   h += `<div class="note" style="display:block;margin-top:12px">Ces petits montants passent inaperçus un par un, mais s'additionnent vite. Une envie ? Note-la plutôt dans la liste d'envies et attends quelques jours.</div>

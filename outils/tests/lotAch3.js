@@ -46,6 +46,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // F : enveloppe à 0 € → pas d'onglet SEMAINE
   const f = await p.evaluate(() => { const pe = prefEnvies(); pe.r = Object.assign({}, pe.r, { env: 0 }); const ev0 = enveloppePlaisir; enveloppePlaisir = () => Object.assign(ev0(), { env: 0 }); ouvrirOngletAchats('envies', true); const r = [...document.querySelectorAll('#sheetIn .achtabs button')].map(x => x.textContent).join(); enveloppePlaisir = ev0; return r; });
   ok('F_sansEnveloppe', f === 'ENVIES,PETITS ACHATS', f);
+  // H (9.128, Théo) petits achats et envies : seulement des objets (ni courses, restos, sorties, voyages, cadeaux, cinéma)
+  const hh = await p.evaluate(() => { const c = catMap(), add = (nom, groupe) => { c[nom] = { nom, groupe, type: 'Dépense' }; };
+    add('Biens personnels', 'Divers'); add('Voyages', 'Loisirs'); add('Sorties & cinéma', 'Loisirs'); add('Jeux vidéo', 'Loisirs'); add('Cadeaux', 'Divers'); add('Restaurants & cafés', 'Vie courante');
+    return ['Bricoles', 'Biens personnels', 'Jeux vidéo', 'Sorties', 'Sorties & cinéma', 'Voyages', 'Cadeaux', 'Courses', 'Restaurants & cafés'].filter(estCatAchat).join(); });
+  ok('H_physique', hh === 'Bricoles,Biens personnels,Jeux vidéo', hh);
   for (const k in OK) console.log((OK[k] ? 'OK ' : 'KO ') + k, JSON.stringify(R[k]).slice(0, 400));
   console.log('VERDICT:', Object.values(OK).every(Boolean) ? 'OK' : 'KO'); console.log('ERREURS JS:', errs.length ? errs.join(' | ') : 'aucune'); await b.close();
 })();

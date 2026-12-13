@@ -66,14 +66,15 @@ function donnees() {
   // ---------- B · petits achats, E · enveloppe ----------
   R.accueil = await accueil();
   R.B = await p.evaluate(() => { const a = petitsAchats(2026, 11, 18), o = petitsAchats(2026, 10, 18); return { n: a.n, total: a.total, oct: o.n, octTotal: o.total, txt: comparePetits().txt }; });
-  ok.B = R.B.n === 4 && R.B.total === 37 && R.B.oct === 4 && R.B.txt === "autant qu'en octobre" && /PETITS ACHATS CE MOIS 4 · 37 €/.test(R.accueil) && /autant qu'en octobre/.test(R.accueil);
+  // (9.128, Théo) les courses ne sont plus des petits achats : novembre 12 + 12 + 10 = 34 € (3 achats), octobre jusqu'au 18 : BD 12 + Gadget 8 (2)
+  ok.B = R.B.n === 3 && R.B.total === 34 && R.B.oct === 2 && R.B.txt === "1 de plus qu'en octobre" && /PETITS ACHATS CE MOIS 3 · 34 €/.test(R.accueil) && /1 de plus qu'en octobre/.test(R.accueil);
   R.E = await p.evaluate(() => enveloppePlaisir());
   ok.E = R.E.env === 30 && R.E.auto === 30 && R.E.dep === 22 && R.E.reste === 8 && R.E.lundi === '2026-11-16' && /il te reste 8 € cette semaine/.test(R.accueil);
   await p.evaluate(() => { const e = document.querySelector('.achb'); e.previousElementSibling.scrollIntoView(); scrollBy(0, -90); }); await p.waitForTimeout(900);
   await p.screenshot({ path: path.join(SHOTS, 'accueil.png') });
   await p.click('[data-act=petits]'); await p.waitForTimeout(300);
   R.feuillePetits = await p.$$eval('#sheetIn .up', l => l.map(x => x.innerText.replace(/\s+/g, ' ').trim()));
-  ok.Bliste = R.feuillePetits.length === 4;
+  ok.Bliste = R.feuillePetits.length === 3; // (9.128) sans les courses
   await p.screenshot({ path: path.join(SHOTS, 'feuille-petits.png') });
   // ---------- D · taux horaire 15 €/h ----------
   await p.click('#sheetIn [data-act=achats-reglages]'); await p.waitForTimeout(300);
@@ -104,7 +105,7 @@ function donnees() {
     && R.Cupdate.some(u => u.especes === true && !u.aEnLigne);
   await p.waitForTimeout(1800); // remet la ligne en carte bancaire (comme l'original remettait « en ligne »)
   await p.evaluate(() => { ouvrirSaisie(S.journal.find(x => x.montant === 12.5)); }); await p.click('#sheetIn [data-act=esp]'); await tic(); await p.click('#sheetIn [data-act=save]'); await attendre();
-  R.accueilC = await accueil(); ok.Ccarte = /5 · 50 €/.test(R.accueilC) && !/en ligne/.test(R.accueilC);
+  R.accueilC = await accueil(); ok.Ccarte = /3 · 34 €/.test(R.accueilC) /* (9.128) la ligne de 12,50 € en Courses n'est plus un petit achat */ && !/en ligne/.test(R.accueilC);
   // ---------- A · liste d'envies ----------
   await p.click('[data-act=envies]'); await p.waitForTimeout(300);
   await p.fill('#sheetIn [data-f=lib]', 'Casque Bluetooth'); await p.fill('#sheetIn [data-f=prix]', '45');
