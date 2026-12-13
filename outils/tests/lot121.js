@@ -22,8 +22,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   const vals = c.v.slice(1, -1); const m26 = vals.filter((_, i) => i % 2 === 0), m25 = vals.filter((_, i) => i % 2 === 1);
   ok('C_cent', somme(m26) === 100 && (m25.length === 0 || somme(m25) === 100) && /2025/.test(c.bloc), c);
   if (CAP) { await P.p.evaluate(() => { const s = [...document.querySelectorAll('.sec')].find(x => /SUR 100/.test(x.textContent)); s && s.scrollIntoView(); }); await P.p.screenshot({ path: CAP + '/cent.png' }); }
-  const vide = await P.p.evaluate(() => { S.journal = S.journal.filter(e => e.y === 2027); memo = new Map(); S.form = { mode: 'fiche', cat: 'Sorties' }; rendreForm(); ouvrirSheet(); return /MES ANNÉES/.test($('#sheetIn').innerText); });
-  ok('D_uneAnnee', !vide, vide);
+  // E (relecture) : l'an passé avait aussi du Loyer (900 €) absent cette année → à droite Sorties ≈ 10 €, pas 100 €
+  const e = await P.p.evaluate(() => { S.journal = S.journal.filter(x => !(x.y === 2025)); S.journal.push({ id: 'l1', row: 990, y: 2025, m: 1, mois: 'Janvier 2025', lib: 'Sorties', cat: 'Sorties', montant: 100, date: '2025-01-05' }, { id: 'l2', row: 991, y: 2025, m: 1, mois: 'Janvier 2025', lib: 'Loyer', cat: 'Loyer', montant: 900, date: '2025-01-05' });
+    memo = new Map(); S.y = 2026; rendre(true); const t = (document.body.innerText.match(/SUR 100 € DÉPENSÉS[\s\S]*?voici/) || [''])[0]; return t.replace(/\n/g, ' '); });
+  ok('E_restePasse', /Sorties \d+ € 10 €/.test(e) && !/ 1 €/.test(e), e);
+  const vide = await P.p.evaluate(() => { S.journal = S.journal.filter(e => e.y === 2027); memo = new Map(); S.form = { mode: 'fiche', cat: 'Sorties' }; rendreForm(); ouvrirSheet(); return anneesCote('Sorties') + '|' + [...new Set(S.journal.map(e => e.y))].join(','); });
+  ok('D_uneAnnee', /^\|/.test(vide), vide);
   await b.close();
   for (const k in OK) console.log((OK[k] ? 'OK ' : 'NON ') + k + ' ' + JSON.stringify(R[k]).slice(0, 400));
   console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune'));

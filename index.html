@@ -3597,7 +3597,7 @@ function montantCat(cat, y, m) { const p = calc(y, m).par[cat]; return p ? p.j +
 // (9.121, Théo) fiche d'une catégorie : « Mes années côte à côte » (Journal + Prévu, comme le reste de la fiche), dès 2 années
 function anneesCote(cat) {
   const ys = S.journal.filter(e => !e.deleted && e.y && e.cat === cat).map(e => e.y), cy = now.getFullYear(), cm = now.getMonth() + 1;
-  if (!ys.length) return ''; const a0 = Math.min(...ys); if (a0 >= cy) return '';
+  if (!ys.length) return ''; const a0 = Math.max(cy - 30, Math.min(...ys)); if (a0 >= cy) return ''; // borne : une année erronée (1900) ne fait pas calculer un siècle
   const tAn = (a, k1) => { let t = 0; for (let k = 1; k <= k1; k++) t += montantCat(cat, a, k); return t; };
   const L = []; for (let a = a0; a <= cy; a++) L.push({ a, v: tAn(a, a < cy ? 12 : cm), cours: a === cy });
   const mx = Math.max(1, ...L.map(o => Math.abs(o.v)));
@@ -5920,7 +5920,7 @@ function centPile(v) { const T = v.reduce((a, b) => a + b, 0) || 1, r = v.map(x 
 function surCent(cl, tot, prev, y, dern) {
   const top = cl.slice(0, 4), reste = cl.slice(4), v = top.map(n => tot[n]).concat(reste.length ? [reste.reduce((t, n) => t + tot[n], 0)] : []), C = centPile(v);
   const cmP = catMap(), sP = Object.keys(prev).filter(n => cmP[n] && cmP[n].type === 'Dépense' && !estAv(n) && prev[n] > 0).reduce((t, n) => t + prev[n], 0);
-  const vP = top.map(n => Math.max(0, prev[n] || 0)), CP = sP > 0 ? centPile(vP.concat(reste.length ? [Math.max(0, sP - vP.reduce((t, x) => t + x, 0))] : [])) : null;
+  const vP = top.map(n => Math.max(0, prev[n] || 0)), CP = sP > 0 ? centPile(vP.concat([Math.max(0, sP - vP.reduce((t, x) => t + x, 0))])) : null; // (relecture) le reste de l'an passé compte toujours, même sans ligne « Le reste » cette année
   const noms = top.concat(reste.length ? ['Le reste (' + reste.length + ')'] : []), op = [1, 0.75, 0.55, 0.38, 0.2];
   let h = `<div class="sec"><span>SUR 100 € DÉPENSÉS EN ${y}</span><span>${sP > 0 ? y - 1 : ''}</span></div>`;
   h += `<div style="display:flex;height:14px;border-radius:7px;overflow:hidden;margin:4px 0 6px;background:var(--track)">${C.map((c, i) => `<i style="width:${c}%;background:var(--ink);opacity:${op[i]};border-right:1px solid var(--paper)"></i>`).join('')}</div>`;
