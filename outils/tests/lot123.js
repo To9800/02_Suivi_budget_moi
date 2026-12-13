@@ -1,5 +1,5 @@
 // (9.123) Stats remises en ordre : anneau « sur 100 € » (Tout / Charges fixes / Courantes), abonnements, liste en € touchable,
-// boutons d'année, mois touchable → Stats › Mois, graphique du non dépensé sans courbe, Bilans dans Stats (plus dans Progrès)
+// boutons d'année, mois touchable → Stats › Mois ; (9.125) vues Tout / Charges / Plaisir, barre « sur 100 € gagnés », courbe du cumul, bilans en bas d'Année et de Mois, Stats sans barre du haut
 // Usage : node outils/tests/lot123.js <dossier de l'appli> [dossier captures]
 const path = require('path'); const DIR = path.resolve(process.argv[2] || '.'), CAP = process.argv[3];
 process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
@@ -15,20 +15,21 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const J = B.journal('2025-01-01', '2026-12-14', () => false, ex);
   const P = await B.page(b, '2026-12-15T12:00:00', J, {}, {}, []); errs.push(...P.errs);
   const vue = v => P.p.evaluate(v => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = v; rendre(true);
-    const t = document.body.innerText.replace(/[  ]/g, ' '), bloc = (t.match(/OÙ PART L'ARGENT EN 2026[\s\S]*?EN EUROS/) || [''])[0];
-    const lignes = [...bloc.matchAll(/\n([^\n]+?)(?: essentiel)?\n(\d+) €(?:\n(\d+) €)?/g)].map(m => [m[1], +m[2], m[3] == null ? null : +m[3]]).filter(l => l[0] !== 'COURANTES');
+    const t = document.body.innerText.replace(/[  ]/g, ' '), bloc = (t.match(/OÙ PART L'ARGENT EN 2026[\s\S]*?(?:SUR 100 € GAGNÉS|EN EUROS)/) || [''])[0];
+    const lignes = [...bloc.matchAll(/\n([^\n]+?)(?: essentiel)?\n(\d+) €(?:\n(\d+) €)?/g)].map(m => [m[1], +m[2], m[3] == null ? null : +m[3]]).filter(l => !/^[A-ZÉÈ ]+$/.test(l[0]));
     return { bloc, lignes, anneau: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), seg: [...document.querySelectorAll('[data-act="anvue"]')].map(x => x.textContent + (x.classList.contains('on') ? '*' : '')) }; }, v);
   // A : vue Tout = 3 familles qui font 100 ; plaisir = Sorties (150 / 960 = 16 %), l'an passé 80 / 940 ≈ 9 %
   const t = await vue('tout');
   const fam = Object.fromEntries(t.lignes.map(l => [l[0], l]));
-  ok('A_tout', t.anneau && fam['Charges fixes'] && fam['Essentiels'] && fam['Plaisir'] && somme(t.lignes.map(l => l[1])) === 100 && fam['Plaisir'][1] === 16 && somme(t.lignes.map(l => l[2])) === 100, t.lignes);
+  ok('A_tout', t.anneau && fam['Charges fixes'] && fam['Charges du quotidien'] && fam['Plaisir'] && somme(t.lignes.map(l => l[1])) === 100 && fam['Plaisir'][1] === 16 && somme(t.lignes.map(l => l[2])) === 100, t.lignes);
   if (CAP) { await P.p.evaluate(() => { const s = [...document.querySelectorAll('.sec')].find(x => /OÙ PART/.test(x.textContent)); s && s.scrollIntoView(); }); await P.p.screenshot({ path: CAP + '/tout.png' }); }
-  // B : vue Charges fixes = Loyer + Streaming (100), abonnements écrits
-  const f = await vue('fix');
-  ok('B_fixes', f.lignes.map(l => l[0]).join() === 'Loyer,Streaming' && somme(f.lignes.map(l => l[1])) === 100 && /Abonnements : 110 € de janvier à fin novembre, soit 1 € sur 100 € de toutes/.test(f.bloc.replace(/\n/g, ' ')), f);
-  // C : vue Courantes (départ) = Courses (essentiel) + Sorties ; l'an passé compte aussi Bricoles (reste de l'an passé)
-  const c = await vue(undefined);
-  ok('C_courantes', c.seg.join() === 'TOUT,CHARGES FIXES,COURANTES*' && c.lignes.map(l => l[0]).join() === 'Courses,Sorties,Autres' && somme(c.lignes.map(l => l[2])) === 100 && somme(c.lignes.map(l => l[1])) === 100 && /essentiel/.test(c.bloc), c);
+  // B (9.125) : vue Charges = Loyer + Courses (ne casse pas les séries) + Streaming (100), abonnements écrits
+  const f = await vue('cha');
+  const tf = await P.p.evaluate(() => document.body.innerText.replace(/[\u00a0\u202f]/g, ' '));
+  ok('B_charges', f.lignes.map(l => l[0]).join() === 'Loyer,Courses,Streaming' && somme(f.lignes.map(l => l[1])) === 100 && /Abonnements : 110 €, soit 1 € sur 100 € de toutes/.test(tf.replace(/\n/g, ' ')), f);
+  // C (9.125) : départ = Tout ; vue Plaisir = Sorties ; l'an passé compte aussi Bricoles (reste de l'an passé) ; plus de mot « essentiel »
+  const c0 = await vue(undefined), c = await vue('pla');
+  ok('C_plaisir', c0.seg.join() === 'TOUT*,CHARGES,PLAISIR' && c.lignes.map(l => l[0]).join() === 'Sorties,Autres' && somme(c.lignes.map(l => l[2])) === 100 && somme(c.lignes.map(l => l[1])) === 100 && !/essentiel/i.test(c.bloc + c0.bloc), { c0, c });
   if (CAP) { await P.p.evaluate(() => { const s = [...document.querySelectorAll('.sec')].find(x => /OÙ PART/.test(x.textContent)); s && s.scrollIntoView(); }); await P.p.screenshot({ path: CAP + '/courantes.png' }); }
   // D : liste en € touchable (›), ouvre la fiche
   const d = await P.p.evaluate(() => { const bt = document.querySelector('.sbar[data-act="fiche"]'); const fl = /›/.test(bt.textContent); bt.click(); return fl && S.form && S.form.mode === 'fiche'; });
@@ -39,9 +40,10 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   // F : toucher un mois du graphique → Stats › Mois de ce mois (on reste dans Stats)
   const g = await P.p.evaluate(() => { S.y = 2026; rendre(true); document.querySelector('[data-act="gomois"][data-m="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return { tab: S.tab, v: S.statsVue, m: S.m }; });
   ok('F_mois', g.tab === 'stats' && g.v === 'mois' && g.m === 3, g);
-  // G : graphique du non dépensé sans courbe du cumul
-  const h = await P.p.evaluate(() => { S.statsVue = 'annee'; rendre(true); const sv = document.querySelector('svg[aria-label="Non dépensé par mois"]'); return sv ? sv.querySelectorAll('path').length : -1; });
-  ok('G_sansCourbe', h === 0, h);
+  // G (9.125) : la courbe du cumul revient, sa valeur écrite au bout ; « ? » à la place des textes d'explication
+  const h = await P.p.evaluate(() => { S.statsVue = 'annee'; S.y = 2026; S.anVue = 'tout'; rendre(true); const sv = document.querySelector('svg[aria-label="Non dépensé par mois et cumul depuis janvier"]'), t = document.querySelector('#view').innerText;
+    return { p: sv ? sv.querySelectorAll('path').length : -1, val: sv ? [...sv.querySelectorAll('text')].map(x => x.textContent).filter(x => /^[+−]/.test(x)) : [], q: document.querySelectorAll('#view .qi').length, txt: /Non dépensé » =|À passer en revue|Trait : ta moyenne|Exemple 20/.test(t) }; });
+  ok('G_courbe', h.p >= 1 && h.val.length === 1 && h.q >= 4 && !h.txt, h);
   // J (utilisateur) : retour depuis Stats › Mois ouvert par le graphique → Stats › Année
   await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="gomois"][data-m="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); armerRetour(); });
   await P.p.evaluate(() => history.back()); await P.p.waitForTimeout(400);
@@ -52,10 +54,15 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   await P.p.evaluate(() => history.back()); await P.p.waitForTimeout(400);
   const kk = await P.p.evaluate(() => { const a = { tab: S.tab, y: S.y, m: S.m, nav: !!S.navStats }; document.querySelector('[data-act="prev"]').click(); ouvrirSaisie(null); a.saisie = S.form.y + '-' + S.form.m; fermer(); return a; });
   ok('K_retourTel', kk.tab === 'home' && kk.y === 2026 && kk.m === 12 && !kk.nav && kk.saisie === '2026-11', kk);
-  // H : Bilans dans Stats, plus dans Progrès
-  const k = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; rendre(true); const seg = [...document.querySelectorAll('[data-act^="sv:"]')].map(x => x.textContent); S.statsVue = 'bilans'; rendre(true); const bil = /BILANS/.test(document.querySelector('#view').innerText);
-    S.statsVue = 'progres'; rendre(true); const pt = [...document.querySelectorAll('.ptabs button')].map(x => x.textContent); return { seg, bil, pt }; });
-  ok('H_bilans', k.seg.includes('BILANS') && k.bil && !k.pt.includes('BILANS'), k);
+  // H (9.125) : 3 onglets, bilans des années en bas d'Année, bilans des mois en bas de Mois, rien dans Progrès ; pas de barre du haut dans Stats
+  const k = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; rendre(true); const seg = [...document.querySelectorAll('[data-act^="sv:"]')].map(x => x.textContent), tA = document.querySelector('#view').innerText, hd = getComputedStyle(document.querySelector('header')).display;
+    S.statsVue = 'mois'; rendre(true); const tM = document.querySelector('#view').innerText;
+    S.statsVue = 'progres'; rendre(true); const pt = [...document.querySelectorAll('.ptabs button')].map(x => x.textContent); S.tab = 'home'; rendre(); const hh = getComputedStyle(document.querySelector('header')).display; return { seg, an: /BILANS DES ANNÉES/.test(tA), mo: /BILANS DES MOIS/.test(tM), pt, hd, hh }; });
+  ok('H_bilans', k.seg.join() === 'ANNÉE,MOIS,PROGRÈS' && k.an && k.mo && !k.pt.includes('BILANS') && k.hd === 'none' && k.hh !== 'none', k);
+  // N (9.125) : flèches du mois dans Stats ; en quittant Stats, retour au mois en cours
+  const nn = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; rendre(true); const a = [...document.querySelectorAll('[data-act="mo-y"]')].map(x => x.textContent.trim());
+    document.querySelector('[data-act="mo-y"][data-d="-1"]').click(); const m1 = S.m, t = /NOVEMBRE 2026/.test(document.querySelector('#view').innerText); document.querySelector('[data-act="tab:journal"]').click(); return { a, m1, t, y: S.y, m: S.m }; });
+  ok('N_flechesMois', nn.a.join() === '‹ nov.,janv. 2027 ›' && nn.m1 === 11 && nn.t && nn.y === 2026 && nn.m === 12, nn);
   // I (avocat) : après un saut en 2025 dans Stats, « + » saisit au mois en cours et l'Accueil revient au mois en cours
   const i = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="an-y"]').click(); ouvrirSaisie(null); const f = { y: S.form && S.form.y, m: S.form && S.form.m }; fermer();
     document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m, tab: S.tab }; });
@@ -64,8 +71,8 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const lm = await P.p.evaluate(() => { for (let m = 1; m <= 11; m++) S.journal.push({ id: 'ep' + m, row: 2000 + m, y: 2026, m, mois: 'x', lib: 'Livret A', cat: 'Livret A', montant: 400, date: '2026-' + String(m).padStart(2, '0') + '-02' });
     memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const tA = document.body.innerText.replace(/[\u00a0\u202f]/g, ' '), vertA = !!document.querySelector('.note b.c-ok');
     S.statsVue = 'mois'; S.m = 11; rendre(true); const tM = document.body.innerText.replace(/[\u00a0\u202f]/g, ' ');
-    return { a: (tA.match(/🐷 Sur 100 € gagnés[^\n]*/) || [''])[0], vertA, m: (tM.match(/🐷 Sur 100 € gagnés[^\n]*/) || [''])[0], titreM: /OÙ PART L'ARGENT EN NOVEMBRE/.test(tM), entete: /\nnov\.?\s*\n?oct/i.test(tM), anneauM: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), listeM: !!document.querySelector('[data-act="fiche"]') && /EN EUROS/.test(tM) }; });
-  ok('L_epargne', /tu en as mis 20 € de côté \(repère : 20 €\)/.test(lm.a) && lm.vertA && /en novembre, tu en as mis 20 € de côté/.test(lm.m), lm);
+    return { a: (tA.match(/[^\n]*mis de côté[^\n]*/) || [''])[0], vertA, barre: !!document.querySelector('.bgagn'), m: (tM.match(/[^\n]*mis de côté[^\n]*/) || [''])[0], titreM: /OÙ PART L'ARGENT EN NOVEMBRE/.test(tM), entete: /\nnov\.?\s*\n?oct/i.test(tM), anneauM: !!document.querySelector('svg[aria-label="Sur 100 € dépensés"]'), listeM: !!document.querySelector('[data-act="fiche"]') && /EN EUROS/.test(tM) }; });
+  ok('L_epargne', /48 € dépensés · 20 € mis de côté 👏 · 32 € restés sur le compte/.test(lm.a) && lm.vertA && lm.barre && /20 € mis de côté.*\(novembre\)/.test(lm.m), lm);
   ok('M_anneauMois', lm.titreM && lm.anneauM && !lm.listeM, lm);
   await b.close();
   for (const x in OK) console.log((OK[x] ? 'OK ' : 'NON ') + x + ' ' + JSON.stringify(R[x]).slice(0, 500));
