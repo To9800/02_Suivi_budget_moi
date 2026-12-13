@@ -4358,7 +4358,7 @@ function bilanAnnee(y) {
   const defis = R.filter(x => { const d = etatDefi(y, x.m); return d && d.ok; }).length;
   return { y, n: L.length, enCours: y === now.getFullYear(), rev, dep, ep, nd, taux: rev ? nd / rev : 0, best, worst, top, abos, champion, defis, verts: R.filter(x => vertSansRetraits(x.c)).length, serie: maxSerie(R.map(x => vertSansRetraits(x.c))) };
 }
-function blocBilans(v = S.bilVue || 'mois') { // (9.125, Théo) bilans des années en bas de Stats › Année, bilans des mois en bas de Stats › Mois
+function blocBilans(v = 'mois') { // (9.125, Théo) bilans des années en bas de Stats › Année, bilans des mois en bas de Stats › Mois
   const all = !!S.bilAll, y0 = now.getFullYear(), m0 = now.getMonth() + 1;
   let h = `<div class="sec"><span>${v === 'mois' ? 'BILANS DES MOIS' : 'BILANS DES ANNÉES'}</span></div>`;
   if (v === 'mois') {
@@ -6795,7 +6795,6 @@ document.addEventListener('click', ev => {
     case 'skin': LS.set('skin', el.dataset.id); rendre(true); toast('Jauge « ' + (SKINS.find(o => o.id === el.dataset.id) || {}).nom + ' » activée'); break;
     case 'accent': LS.set('accent', el.dataset.id); appliquerAccent(); rendre(true); break;
     case 'lock': { const t = el.dataset.t, sc = el.dataset.suc; if (['ui', 'texte', 'theme', 'ambiance'].includes(t)) essayerUI(t, el.dataset.id); toast((['ui', 'texte', 'theme', 'ambiance'].includes(t) ? 'Aperçu · ' : '') + (el.dataset.sais ? 'se débloque en réussissant l\'événement « ' + nomSaison(el.dataset.sais) + ' »' + (el.dataset.ed ? ' ' + el.dataset.ed + ' années (édition or)' : '') : sc ? 'se débloque avec le succès « ' + nomSucces(sc) + ' »' : el.dataset.df ? 'se débloque en réussissant : ' + el.dataset.df : el.dataset.prest ? 'se débloque à l\'étoile de prestige ' + el.dataset.prest : 'se débloque au niveau ' + el.dataset.niv)); break; }
-    case 'bilvue': S.bilVue = el.dataset.t; S.bilAll = false; rendre(true); break;
     case 'bilall': S.bilAll = !S.bilAll; rendre(true); break;
     case 'wrapped': S.form = { mode: 'wrapped', y: +el.dataset.y }; rendreForm(); ouvrirSheet(); break;
     case 'partage': S.form.partage = !S.form.partage; if (S.form.partage) S.form.moisSuiv = false; rendreForm(); break; // (9.118) les parts restent dans le mois en cours
@@ -6852,7 +6851,7 @@ document.addEventListener('click', ev => {
     case 'defi-ok': okDefi(); break;
     case 'defi-del': if (!S.form.arm) { S.form.arm = true; rendreDefi(); } else retirerDefi(); break;
     case 'gomois': S.retourAnnee = 1; S.m = +el.dataset.m; S.navStats = S.navStats || S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; S.statsVue = 'mois'; rendre(true); scrollTo(0, 0); break; // (9.123, ergonome) reste dans Stats
-    case 'an-y': S.y += +el.dataset.d; S.navStats = S.y !== now.getFullYear(); rendre(true); break;
+    case 'an-y': S.y += +el.dataset.d; S.navStats = S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; rendre(true); break; // (code-donnees) même règle que mo-y
     case 'mo-y': S.m += +el.dataset.d; if (S.m < 1) { S.m = 12; S.y--; } if (S.m > 12) { S.m = 1; S.y++; } S.retourAnnee = 0; S.navStats = S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; rendre(true); break; // (9.125) les flèches du mois, dans Stats ; en quittant Stats, retour au mois en cours
     case 'anvue': S.anVue = el.dataset.v; rendre(true); break;
     case 'fiche': S.form = { mode: 'fiche', cat: el.dataset.cat }; rendreForm(); ouvrirSheet(); break;
@@ -6941,7 +6940,7 @@ document.addEventListener('click', ev => {
 })();
 // 9.41 (Théo) : glisser le doigt de côté = « suivant / précédent » partout où l'on va à droite ou à gauche :
 // Accueil et Journal → mois suivant / précédent ; Prévu → Ce mois-ci ‹ › Tout l'échéancier ;
-// Stats → Année ‹ › Mois ‹ › Bilans ‹ › Progrès, puis Défis ‹ › Succès ‹ › Style.
+// Stats → Année ‹ › Mois ‹ › Progrès (9.125), puis Défis ‹ › Succès ‹ › Style.
 // Pas depuis les bords (geste « retour » du téléphone), seulement un geste franchement horizontal, jamais fenêtre ouverte.
 (function glisserOnglets() {
   let x0 = null, y0 = null;
@@ -6960,7 +6959,7 @@ function glisserVers(sens) {
   if (S.statsVue === 'progres' && progresVisible()) {
     const P = [...document.querySelectorAll('#view .ptabs button')], b = voisin(P);
     if (b) { b.click(); scrollTo(0, 0); return; }
-    if (sens < 0) { const m = voisin(V); if (m) { m.click(); scrollTo(0, 0); } } // (9.123) l'onglet d'avant (Bilans ou Mois)
+    if (sens < 0) { const m = voisin(V); if (m) { m.click(); scrollTo(0, 0); } } // (9.125) l'onglet d'avant
     return;
   }
   const b = voisin(V); if (b) { b.click(); scrollTo(0, 0); }

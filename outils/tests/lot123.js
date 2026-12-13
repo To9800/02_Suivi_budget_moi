@@ -67,6 +67,11 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const i = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="an-y"]').click(); ouvrirSaisie(null); const f = { y: S.form && S.form.y, m: S.form && S.form.m }; fermer();
     document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m, tab: S.tab }; });
   ok('I_retourMois', i.y === 2026 && i.m === 12 && i.tab === 'home', i);
+  // I2 (code-donnees 9.125) : Mois ‹ (novembre), Année ‹ 2025 puis › 2026, « + » → saisie au mois en cours et Accueil en décembre
+  const i2 = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; S.navStats = 0; rendre(true); document.querySelector('[data-act="mo-y"][data-d="-1"]').click();
+    document.querySelector('[data-act="sv:annee"]').click(); document.querySelector('[data-act="an-y"][data-d="-1"]').click(); document.querySelector('[data-act="an-y"][data-d="1"]').click();
+    ouvrirSaisie(null); const f = { y: S.form.y, m: S.form.m }; fermer(); document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m }; });
+  ok('I2_flechesPuisSaisie', i2.f.y === 2026 && i2.f.m === 12 && i2.y === 2026 && i2.m === 12, i2);
   // L (9.124) épargne sur 100 € gagnés (repère 20 €) : Livret A 400 € par mois de 2026 pour 2 000 € de salaire → 20 €, en vert
   const lm = await P.p.evaluate(() => { for (let m = 1; m <= 11; m++) S.journal.push({ id: 'ep' + m, row: 2000 + m, y: 2026, m, mois: 'x', lib: 'Livret A', cat: 'Livret A', montant: 400, date: '2026-' + String(m).padStart(2, '0') + '-02' });
     memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; S.anVue = 'tout'; rendre(true); const tA = document.body.innerText.replace(/[\u00a0\u202f]/g, ' '), vertA = !!document.querySelector('.note b.c-ok');
