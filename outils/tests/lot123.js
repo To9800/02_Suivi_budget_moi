@@ -34,9 +34,9 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   // D : liste en € touchable (›), ouvre la fiche
   const d = await P.p.evaluate(() => { const bt = document.querySelector('.sbar[data-act="fiche"]'); const fl = /›/.test(bt.textContent); bt.click(); return fl && S.form && S.form.mode === 'fiche'; });
   ok('D_liste', d, d);
-  // E : boutons d'année ‹ 2025 et pas de › (année en cours)
-  const e = await P.p.evaluate(() => { fermer(); S.anVue = 'cour'; rendre(true); const a = [...document.querySelectorAll('[data-act="an-y"]')].map(x => x.textContent); document.querySelector('[data-act="an-y"]').click(); const y1 = S.y; const a2 = [...document.querySelectorAll('[data-act="an-y"]')].map(x => x.textContent); return { a, y1, a2 }; });
-  ok('E_annees', e.a.join() === '‹ 2025' && e.y1 === 2025 && e.a2.join() === '2026 ›', e);
+  // E (9.126) : plateau flottant des années 2025 · 2026 (rien après l'année en cours)
+  const e = await P.p.evaluate(() => { fermer(); S.anVue = 'cour'; rendre(true); const a = [...document.querySelectorAll('#plateau [data-act="an-y"]')].map(x => x.textContent); document.querySelector('[data-act="an-y"]').click(); const y1 = S.y; const a2 = [...document.querySelectorAll('#plateau [data-act="an-y"]')].map(x => x.textContent); return { a, y1, a2 }; });
+  ok('E_annees', e.a.join() === '2025,2026' && e.y1 === 2025 && e.a2.join() === '2025,2026', e);
   // F : toucher un mois du graphique → Stats › Mois de ce mois (on reste dans Stats)
   const g = await P.p.evaluate(() => { S.y = 2026; rendre(true); document.querySelector('[data-act="gomois"][data-m="3"]').dispatchEvent(new MouseEvent('click', { bubbles: true })); return { tab: S.tab, v: S.statsVue, m: S.m }; });
   ok('F_mois', g.tab === 'stats' && g.v === 'mois' && g.m === 3, g);
@@ -59,10 +59,10 @@ const somme = a => a.reduce((t, x) => t + x, 0);
     S.statsVue = 'mois'; rendre(true); const tM = document.querySelector('#view').innerText;
     S.statsVue = 'progres'; rendre(true); const pt = [...document.querySelectorAll('.ptabs button')].map(x => x.textContent); S.tab = 'home'; rendre(); const hh = getComputedStyle(document.querySelector('header')).display; return { seg, an: /BILANS DES ANNÉES/.test(tA), mo: /BILANS DES MOIS/.test(tM), pt, hd, hh }; });
   ok('H_bilans', k.seg.join() === 'ANNÉE,MOIS,PROGRÈS' && k.an && k.mo && !k.pt.includes('BILANS') && k.hd === 'none' && k.hh !== 'none', k);
-  // N (9.125) : flèches du mois dans Stats ; en quittant Stats, retour au mois en cours
+  // N (9.126) : plateau des mois (5 autour du mois choisi) dans Stats ; en quittant Stats, retour au mois en cours
   const nn = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; rendre(true); const a = [...document.querySelectorAll('[data-act="mo-y"]')].map(x => x.textContent.trim());
     document.querySelector('[data-act="mo-y"][data-d="-1"]').click(); const m1 = S.m, t = /NOVEMBRE 2026/.test(document.querySelector('#view').innerText); document.querySelector('[data-act="tab:journal"]').click(); return { a, m1, t, y: S.y, m: S.m }; });
-  ok('N_flechesMois', nn.a.join() === '‹ Nov.,Janv. 2027 ›' && nn.m1 === 11 && nn.t && nn.y === 2026 && nn.m === 12, nn);
+  ok('N_flechesMois', nn.a.join() === '‹,Oct.,Nov.,Déc.,Janv.27,Févr.27,›' && nn.m1 === 11 && nn.t && nn.y === 2026 && nn.m === 12, nn);
   // I (avocat) : après un saut en 2025 dans Stats, « + » saisit au mois en cours et l'Accueil revient au mois en cours
   const i = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; rendre(true); document.querySelector('[data-act="an-y"]').click(); ouvrirSaisie(null); const f = { y: S.form && S.form.y, m: S.form && S.form.m }; fermer();
     document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m, tab: S.tab }; });
@@ -72,6 +72,11 @@ const somme = a => a.reduce((t, x) => t + x, 0);
     document.querySelector('[data-act="sv:annee"]').click(); document.querySelector('[data-act="an-y"][data-d="-1"]').click(); document.querySelector('[data-act="an-y"][data-d="1"]').click();
     ouvrirSaisie(null); const f = { y: S.form.y, m: S.form.m }; fermer(); document.querySelector('[data-act="tab:home"]').click(); return { f, y: S.y, m: S.m }; });
   ok('I2_flechesPuisSaisie', i2.f.y === 2026 && i2.f.m === 12 && i2.y === 2026 && i2.m === 12, i2);
+  // P (9.126, Théo) plateau : saut de 2 mois, seulement dans Année et Mois, jamais ailleurs ni sous la saisie ; bas de page dégagé
+  const pp = await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'mois'; S.y = 2026; S.m = 12; S.navStats = 0; rendre(true); document.querySelector('#plateau [data-act="mo-y"][data-d="-2"]').click(); const r = { ym: S.y + '-' + S.m, nav: !!S.navStats, pad: document.body.classList.contains('avecplateau') };
+    S.statsVue = 'progres'; rendre(true); r.prog = document.querySelector('#plateau').innerHTML; S.statsVue = 'mois'; rendre(true); ouvrirSaisie(null); r.sheet = getComputedStyle(document.querySelector('#plateau')).display; fermer();
+    S.y = 2026; S.m = 12; S.tab = 'home'; rendre(); r.home = document.querySelector('#plateau').innerHTML; r.pad2 = document.body.classList.contains('avecplateau'); return r; });
+  ok('P_plateau', pp.ym === '2026-10' && pp.nav && pp.pad && pp.prog === '' && pp.sheet === 'none' && pp.home === '' && !pp.pad2, pp);
   // O (9.126, Théo) toucher une part de l'anneau : dans TOUT, Plaisir ouvre la vue Plaisir ; dans Plaisir, une catégorie ouvre sa fiche
   const oo = await P.p.evaluate(() => { fermer(); S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.anVue = 'tout'; rendre(true); const b = [...document.querySelectorAll('button.lgann')].find(x => /Plaisir/.test(x.textContent)); b.click(); const v = S.anVue;
     const arc = document.querySelector('svg[aria-label="Sur 100 € dépensés"] circle[data-act="fiche"]'); arc.dispatchEvent(new MouseEvent('click', { bubbles: true })); const r = { v, fiche: S.form && S.form.mode === 'fiche' && S.form.cat }; fermer(); return r; });

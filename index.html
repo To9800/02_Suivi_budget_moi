@@ -761,9 +761,10 @@ body.discret .ticket .tl span.achn{filter:none}
 :root[data-amb]:not([data-amb=aucune])[data-theme=dark] .fab{box-shadow:0 0 0 2px var(--glow)}
 .optrow .msc{display:flex;align-items:center;gap:4px}.optrow:has(.msc)>*{flex:1 0 auto}.optrow:has(.msc)>[data-act="partage"]{flex:1 1 auto;min-width:0}.optrow .msc .chip{flex:1 0 auto}.optrow:has(.msc) .chip{width:auto}.optrow .msc .chip{padding:6px 8px}.optrow:has(.msc) .chip{padding-left:6px;padding-right:6px;font-size:11px;letter-spacing:-.2px}.optrow .msc .qi{margin:0}
 .envbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 10px;padding:8px 12px;border:1.5px dashed var(--rule);border-radius:12px;text-align:left;background:none;color:var(--ink)}.envbtn .ei{font-size:20px}.envbtn span:nth-child(2){flex:1;min-width:0}.envbtn b{display:block;font-size:14px}.envbtn small{display:block;font-size:12px;color:var(--ink3)}.envbtn .ea{color:var(--ink3);font-size:18px}
-header{padding:6px 0 4px}header .mlabel{font-size:11.5px;letter-spacing:1.6px}header .mlabel small{font-size:8.5px;letter-spacing:1.2px;margin-top:1px}header .mbtn svg,header .ibtn svg{transform:scale(.85)}
+header{padding:6px 0 4px}header .mlabel{font-size:11.5px;letter-spacing:1.6px;color:var(--acc,var(--ok))}header .mlabel small{font-size:9.5px;letter-spacing:1.2px;margin-top:1px}header .mbtn svg,header .ibtn svg{transform:scale(.85)}
 :root header .mlabel.cours{color:var(--ink2)!important;text-shadow:none!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important} /* (9.126, Théo) mois plus discret ; un autre mois garde sa couleur (repère) */
 .bgagn{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:2px 0 0}.bgagn i{display:block;height:100%}.bgagn em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--paper);box-shadow:0 0 0 1px var(--ink)}
+.plateau{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--safeB));z-index:7;display:flex;align-items:center;gap:3px;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--card,var(--soft));border:1.5px solid var(--rule);border-radius:22px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.3);font-family:var(--mono)}.plateau:empty{display:none}.plateau .pdef{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;min-width:0}.plateau .pdef::-webkit-scrollbar{display:none}.plateau button{flex:0 0 auto;border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;padding:7px 7px;border-radius:18px;white-space:nowrap;cursor:pointer}.plateau button.on{background:var(--ink);color:var(--paper);font-weight:700}.plateau button.pfl{color:var(--ink);font-size:15px;padding:5px 6px}.plateau button:disabled{opacity:.25}.plateau button small{font-size:9px;opacity:.75;margin-left:2px}[data-ui=verre] .plateau{bottom:calc(100px + var(--safeB))}body.avecplateau .app{padding-bottom:calc(160px + var(--safeB))}body:has(#sheet.on) .plateau{display:none}
 body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
 </style>
 </head>
@@ -788,6 +789,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
   <button class="tab" data-act="tab:stats"><svg class="i" viewBox="0 0 24 24"><path d="M5 20V10M12 20V4M19 20v-7"/></svg>STATS</button>
 </div></nav>
 
+<div class="plateau" id="plateau"></div>
 <div class="ptr" id="ptr">↓ RELÂCHE POUR ACTUALISER</div>
 <div class="veil" id="veil" data-act="close"></div>
 <div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
@@ -1809,6 +1811,7 @@ function rendre(silencieux) {
   if (silencieux && v.dataset.tab === S.tab) { const sy = scrollY; v.innerHTML = html; scrollTo(0, sy); }
   else { v.className = ''; void v.offsetWidth; v.className = 'view'; v.innerHTML = html; v.dataset.tab = S.tab; }
   if (silencieux) v.querySelectorAll('.ctabs,.ptabs').forEach((e, i) => { if (hx[i]) e.scrollLeft = hx[i]; });
+  { const pz = $('#plateau'), ph = S.tab === 'stats' ? S._plateau || '' : ''; if (pz.innerHTML !== ph) pz.innerHTML = ph; document.body.classList.toggle('avecplateau', !!ph); const o = pz.querySelector('.pdef .on'), d = o && o.parentNode; if (d) d.scrollLeft = o.offsetLeft - d.offsetLeft - d.clientWidth / 2 + o.offsetWidth / 2; } // (9.126) plateau flottant de Stats
   if (S.tab === 'home') animerJauge();
   pauserHorsEcran(v);
   if (S.tab === 'journal') { const q = $('#q'); if (q) q.addEventListener('input', ev => { S.filtre.q = ev.target.value; majListe(); const z = $('#prelev'); if (z) z.hidden = !!S.filtre.q; }); }
@@ -2145,7 +2148,7 @@ const INFOS = {
   projet: ["POUR UN PROJET", "La <b>tirelire</b> que cet argent remplit (ou dont il sort si tu retires) : une <b>partie</b> de ton épargne, pas de l'argent en plus.<br>• Ex. 120 € pour 🗾 Japon → 620 € → 740 €."],
   objectif: ["OBJECTIF D'ÉPARGNE", "Ton <b>épargne nette</b> de l'année : mis de côté <b>moins</b> retiré.<br>• Ex. 300 € versés, 2 661 € retirés → <b>−2 361 €</b>.<br>• Livret → PEA (retrait + versement) : ne change rien. Prêt à un proche : ne compte pas.<br>• Touche la jauge : le détail."],
   prelever: ["À PRÉLEVER", "Charges de l'Échéancier pas encore passées ce mois-ci + achats prévus : de l'argent déjà « réservé »."],
-  ouPart: ["OÙ PART L'ARGENT", "Sur 100 € dépensés, combien vont où.<br>• <b>Tout</b> : <b>charges fixes</b> (loyer, abonnements, assurances… : le même montant chaque mois), <b>charges du quotidien</b> (ce qui ne casse pas tes séries et les budgets « Sans alerte » : courses, transport, santé… : chaque mois, mais le montant varie) et <b>plaisir</b> (tout le reste : ce que tu peux piloter).<br>• <b>Charges</b> et <b>Plaisir</b> : le détail par catégorie.<br>• En petit à droite : l'an passé à la même période (ou le mois d'avant).<br>• Ex. 1 500 € dépensés dont 300 € de restaurants → <b>20 €</b> sur 100.<br>• Ce qui compte en charges du quotidien : Stats › Progrès › Défis › « Ne cassent pas mes séries »."],
+  ouPart: ["OÙ PART L'ARGENT", "Sur 100 € dépensés, combien vont où.<br>• <b>Tout</b> : <b>charges fixes</b> (loyer, abonnements, assurances… : le même montant chaque mois), <b>charges du quotidien</b> (ce qui ne casse pas tes séries et les budgets « Sans alerte » : courses, transport, santé… : chaque mois, mais le montant varie) et <b>plaisir</b> (tout le reste : ce que tu peux piloter).<br>• <b>Charges</b> et <b>Plaisir</b> : le détail par catégorie.<br>• Touche une part ou une ligne : dans Tout, le détail de la famille ; dans Charges ou Plaisir, la fiche de la catégorie.<br>• En petit à droite : l'an passé à la même période (ou le mois d'avant).<br>• Ex. 1 500 € dépensés dont 300 € de restaurants → <b>20 €</b> sur 100.<br>• Ce qui compte en charges du quotidien : Stats › Progrès › Défis › « Ne cassent pas mes séries »."],
   gagnes: ["SUR 100 € GAGNÉS", "Ce que deviennent tes revenus : <b>dépensés</b>, <b>mis de côté</b> (épargne nette : versé − retiré) et <b>restés sur le compte</b>.<br>• Ex. 2 000 € gagnés, 1 700 € dépensés, 240 € mis de côté → <b>85 €</b> dépensés, <b>12 €</b> de côté, <b>3 €</b> restés, sur 100.<br>• <b>Repère : 20 € de côté sur 100</b> (le petit trait), en vert dès 20.<br>• Rouge : tu as retiré de l'épargne, ou dépensé plus que gagné."],
   ndMois: ["NON DÉPENSÉ CHAQUE MOIS", "• <b>Barres</b> : revenus − dépenses de chaque mois (ce qui est resté sur ton compte ou parti sur un livret). Rouge = dépensé plus que gagné. Pâle = prévu.<br>• <b>Courbe</b> : le cumul depuis janvier, sa valeur écrite au bout (pointillés = prévu). Elle est réduite pour tenir dans le cadre : lis sa valeur, pas l'échelle de gauche.<br>• Ex. +300, −100, +200 → courbe à 300, 200, 400."],
   abos: ["MES ABONNEMENTS", "Tes abonnements de Prévu en cours, ta part s'ils sont partagés.<br>• À passer en revue tous les 3 mois : touche un abonnement pour l'arrêter, le modifier ou noter ta part."],
@@ -5896,12 +5899,23 @@ function vueStats() {
   const pr = progresVisible() ? vueProgres() : '';
   let v = S.statsVue || 'annee'; if ((v === 'progres' && !pr) || !['annee', 'mois', 'progres'].includes(v)) v = 'annee';
   let h = `<div class="seg" style="margin-top:10px">${[['annee', 'ANNÉE'], ['mois', 'MOIS'], ...(pr ? [['progres', 'PROGRÈS']] : [])].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="sv:${k}">${l}</button>`).join('')}</div>`;
+  S._plateau = v === 'progres' ? '' : plateauStats(v); // (9.126, Théo) plateau flottant en bas : années ou mois
   if (v === 'progres') return h + pr;
   const bil = vb => { const [c, fk] = contenuBilans(vb); return c || fk.some(f => !dispo(f)) ? `<div style="margin-top:18px">${c}${blocProchainement(fk)}</div>` : ''; };
   if (v === 'annee') return h + statsAnnee(S.y) + bil('annees');
-  { const cy = now.getFullYear(), a0 = Math.max(cy - 40, S.journal.reduce((a, e) => !e.deleted && e.y ? Math.min(a, e.y) : a, cy)), z = S.y * 12 + S.m, zP = z - 1, zN = z + 1, nom = zz => { const yy = Math.floor((zz - 1) / 12), mm = (zz - 1) % 12 + 1; return MC[mm - 1][0].toUpperCase() + MC[mm - 1].slice(1) + (yy !== S.y ? ' ' + yy : ''); };
-    h += `<div class="anav" style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">${zP >= a0 * 12 + 1 ? `<button class="chip" data-act="mo-y" data-d="-1">‹ ${esc(nom(zP))}</button>` : '<span></span>'}<b class="mono" style="letter-spacing:1px;text-align:center">${esc(MOIS[S.m - 1].toUpperCase())} ${S.y}<small class="muted" style="display:block;font-size:10px;font-weight:400">${{ cours: 'EN COURS', passe: 'TERMINÉ', futur: 'PRÉVISION' }[statut(S.y, S.m)] || ''}</small></b>${zN <= (cy + 1) * 12 + 12 ? `<button class="chip" data-act="mo-y" data-d="1">${esc(nom(zN))} ›</button>` : '<span></span>'}</div>`; }
   return h + statsMois(S.y, S.m) + bil('mois');
+}
+function plateauStats(v) { // (9.126, Théo) années avec des données (jamais après l'année en cours, sauf si on y est déjà) ; 5 mois autour du mois choisi
+  const cy = now.getFullYear(), a0 = Math.max(cy - 40, S.journal.reduce((a, e) => !e.deleted && e.y ? Math.min(a, e.y) : a, cy)), a1 = Math.max(cy, S.y);
+  if (v === 'annee') {
+    if (a0 >= a1) return '';
+    let b = ''; for (let a = a0; a <= a1; a++) b += `<button class="${a === S.y ? 'on' : ''}" data-act="an-y" data-d="${a - S.y}">${a}</button>`;
+    return `<div class="pdef">${b}</div>`;
+  }
+  const z = S.y * 12 + S.m - 1, zMin = a0 * 12, zMax = (cy + 1) * 12 + 11;
+  let d0 = Math.max(zMin, Math.min(z - 2, zMax - 4)), b = '';
+  for (let k = d0; k <= Math.min(zMax, d0 + 4); k++) { const yy = Math.floor(k / 12), mm = k % 12; b += `<button class="${k === z ? 'on' : ''}" data-act="mo-y" data-d="${k - z}">${esc(MC[mm][0].toUpperCase() + MC[mm].slice(1))}${yy !== cy ? `<small>${String(yy).slice(2)}</small>` : ''}</button>`; }
+  return `<button class="pfl" data-act="mo-y" data-d="-1" aria-label="Mois d'avant"${z <= zMin ? ' disabled' : ''}>‹</button><div class="pdef">${b}</div><button class="pfl" data-act="mo-y" data-d="1" aria-label="Mois d'après"${z >= zMax ? ' disabled' : ''}>›</button>`;
 }
 function moisAnnee(y) {
   const cm = catMap();
@@ -6031,8 +6045,7 @@ function statsAnnee(y) {
   const proj = l.reduce((s, x) => s + x.nd, 0);
   let h = '';
   const cy = now.getFullYear(), enC = y === cy; // (9.93)
-  { const a0 = Math.max(cy - 40, S.journal.reduce((a, e) => !e.deleted && e.y ? Math.min(a, e.y) : a, cy)); // reduce : pas de Math.min(...) sur un très long Journal (limite de Safari) // (9.123, ergonome) changer d'année sans 12 appuis sur ‹
-    if (a0 < cy || y !== cy) h += `<div class="anav" style="display:flex;align-items:center;justify-content:space-between;margin-top:10px">${y > a0 ? `<button class="chip" data-act="an-y" data-d="-1">‹ ${y - 1}</button>` : '<span></span>'}<b class="mono" style="letter-spacing:1px">${y}</b>${y < cy ? `<button class="chip" data-act="an-y" data-d="1">${y + 1} ›</button>` : '<span></span>'}</div>`; } // (9.93) le mois en cours n'est pas compté comme terminé
+  // (9.93) le mois en cours n'est pas compté comme terminé
   if (!r.length) h += `<div class="note" style="margin-top:12px">${y > cy ? `${y} n'a pas encore commencé : tout ce qui suit est prévu.` : `Aucun mois terminé en ${y} : ${MOIS[now.getMonth()]} est en cours (en pâle ci-dessous).`}</div>`;
   h += `<div class="ticket" style="margin-top:12px">
     <div class="tl"><span>REVENUS${r.length < 12 ? ' (' + r.length + ' MOIS)' : ''}</span><span>${e2(rev)}</span></div>
@@ -6856,7 +6869,7 @@ document.addEventListener('click', ev => {
     case 'defi-del': if (!S.form.arm) { S.form.arm = true; rendreDefi(); } else retirerDefi(); break;
     case 'gomois': S.retourAnnee = 1; S.m = +el.dataset.m; S.navStats = S.navStats || S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; S.statsVue = 'mois'; rendre(true); scrollTo(0, 0); break; // (9.123, ergonome) reste dans Stats
     case 'an-y': S.y += +el.dataset.d; S.navStats = S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; rendre(true); break; // (code-donnees) même règle que mo-y
-    case 'mo-y': S.m += +el.dataset.d; if (S.m < 1) { S.m = 12; S.y--; } if (S.m > 12) { S.m = 1; S.y++; } S.retourAnnee = 0; S.navStats = S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; rendre(true); break; // (9.125) les flèches du mois, dans Stats ; en quittant Stats, retour au mois en cours
+    case 'mo-y': { const z = S.y * 12 + S.m - 1 + +el.dataset.d; S.y = Math.floor(z / 12); S.m = z % 12 + 1; } S.retourAnnee = 0; S.navStats = S.y !== now.getFullYear() || S.m !== now.getMonth() + 1; rendre(true); break; // (9.125) les flèches du mois, dans Stats ; en quittant Stats, retour au mois en cours
     case 'anvue': S.anVue = el.dataset.v; rendre(true); break;
     case 'fiche': S.form = { mode: 'fiche', cat: el.dataset.cat }; rendreForm(); ouvrirSheet(); break;
     case 'fiche-journal': { const c = el.dataset.cat || S.form.cat; fermer(); S.filtre = { cat: c, q: '', grp: null }; S.tab = 'journal'; rendre(); scrollTo(0, 0); break; }
@@ -6949,7 +6962,7 @@ document.addEventListener('click', ev => {
 (function glisserOnglets() {
   let x0 = null, y0 = null;
   document.addEventListener('touchstart', e => { const t = e.touches[0], W = window.innerWidth;
-    x0 = e.touches.length === 1 && !$('#sheet').classList.contains('on') && t.clientX > 30 && t.clientX < W - 30 && !(e.target.closest && e.target.closest('input,textarea,select,.pbg')) ? t.clientX : null; y0 = t.clientY; }, { passive: true });
+    x0 = e.touches.length === 1 && !$('#sheet').classList.contains('on') && t.clientX > 30 && t.clientX < W - 30 && !(e.target.closest && e.target.closest('input,textarea,select,.pbg,.plateau')) ? t.clientX : null; y0 = t.clientY; }, { passive: true });
   document.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
     glisserVers(dx < 0 ? 1 : -1); }, { passive: true });
