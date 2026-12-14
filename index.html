@@ -673,7 +673,7 @@ textarea.libin{height:auto;min-height:90px;font-family:var(--mono);font-size:12p
 .pbg{position:relative;margin-top:8px}.pbg svg{display:block}
 .pbleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-family:var(--mono);font-size:9.5px;color:var(--ink3)}.pbleg i{display:inline-block;width:12px;height:2px;background:var(--ink);vertical-align:middle;margin-right:4px}
 /* 6.9 · médailles vectorielles */
-.xpdet{font-family:var(--sans);font-size:11px;letter-spacing:0;text-transform:none;color:var(--ink3);line-height:1.35;padding:0 0 5px 8px;border-left:2px solid var(--rule);margin:0 0 4px}.xpcompact .ticket{font-size:11.5px;padding:8px 12px}.xpcompact .tl{padding:2px 0}.xpcompact .sec{margin:12px 0 6px}.xpcompact .note{font-size:12px}
+.xpdet{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--ink2);line-height:1.35;padding:0 0 5px 8px;border-left:2px solid var(--rule);margin:0 0 4px}.xpcompact .ticket{font-size:11.5px;padding:8px 12px}.xpcompact .tl{padding:2px 0}.xpcompact .sec{margin:12px 0 6px}.xpcompact .note{font-size:12px}
 .vitgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.vitgrid button{border:1.5px solid var(--rule);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #gains{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-10px);opacity:0;z-index:31;width:min(420px,calc(100% - 32px));background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .25s,transform .25s;pointer-events:none}
 #gains.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#gains b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:1.2px;margin-bottom:4px}
@@ -2574,7 +2574,7 @@ function sectionsModeEmploi() {
       ['⚡', 'ÉVÉNEMENTS', "Ils apparaissent certaines semaines et durent de 2 à 10 jours. Réussis, ils rapportent un badge à collectionner et de l'XP."],
       ['🍂', 'SAISONS', FEAT_DETAIL.saison],
       ['🧺', 'LES DÉPENSES ESSENTIELLES', "Les catégories « Sans alerte » et celles cochées « Ne casse pas mes séries » (courses, cantine, santé, transports…) ne servent jamais de défi : on ne se prive pas de manger pour gagner des points."],
-      ['🏅', 'SUCCÈS', "Ton niveau (jusqu'à 100), tes points d'expérience (XP) et leur journal, les succès débloqués. Chaque niveau rapporte une récompense."],
+      ['🏅', 'SUCCÈS', "Ton niveau (jusqu'à 100), tes points d'expérience (XP) et leur journal (« Voir le détail » : quels jours, quels mois), les succès débloqués. Chaque niveau rapporte une récompense."],
       ['🛡️', 'MES ÉCUSSONS', "Les écussons des événements et des saisons : Stats › Progrès › Succès, bouton « 🛡️ MES ÉCUSSONS »."],
       ['🎨', 'STYLE ET COLLECTION', "Thèmes, jauges, tampons et autres cosmétiques gagnés avec les niveaux : choisis ceux que tu veux afficher."]]],
     ['saisir', '✍️', 'SAISIR', 'Le bouton + en bas, et c\'est parti.', [
@@ -3604,9 +3604,9 @@ function rendreReglages() {
     ${av ? `${tg('reelon', reelOn(), 'Montant réel', "salaire ou prélèvement différent du prévu")}
     ${tg('ecartdep', ecartDepOn(), 'Écart de solde en dépense', "noter l'argent manquant en dépense")}
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire reçu avant le 1er, compté le mois suivant")}
-    <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">le bouton 📅 apparaît dans la saisie les derniers jours du mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
+    <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">bouton 📅 de la saisie, en fin de mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>
-    <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, ordre des budgets, alerte, aides, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
+    <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, budgets, alerte, aides, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
     ${aff ? `<div class="regaff">
     <div class="grp" style="margin:10px 0 0;letter-spacing:1px">APPARENCE</div>
     <div class="seg">${[['auto', 'AUTO'], ['light', 'CLAIR'], ['dark', 'SOMBRE']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div>
@@ -4235,7 +4235,7 @@ function datesXP(L) { const g = {}; L.forEach(k => { const c = k.slice(0, 7); (g
 function moisXP(L) { const an = now.getFullYear(); return L.map(x => MOIS[x.m - 1] + (x.y !== an ? ' ' + x.y : '')).join(', '); }
 function detailRecXP(lib, f) {
   const M = f.M || [], J = f.J || [], jour = k => { const d = new Date(k + 'T00:00:00'); return d.getDate() + ' ' + MC[d.getMonth()]; };
-  const an = (n, pre) => { const L = []; for (let y = 2026; y <= now.getFullYear(); y++) if (n(y)) L.push(pre ? pre + ' ' + y : String(y)); return L.join(', '); };
+  const an = (n, pre) => { const L = []; for (let y = 2026; y <= now.getFullYear(); y++) if (n(y)) L.push(pre ? pre + (y !== now.getFullYear() ? ' ' + y : '') : String(y)); return L.join(', '); }; // (utilisateur) l'année seulement si elle est passée, comme moisXP
   const jm = (pre, max) => J.filter(x => x[0].startsWith(pre) && (!max || +x[0].slice(8) <= max) && x[1] === true).length;
   switch (lib) {
     case 'Jours sans dépense courante': return datesXP(J.filter(x => x[1] === true).map(x => x[0]));
@@ -4251,12 +4251,12 @@ function detailRecXP(lib, f) {
     case 'Défis de la semaine réussis': { const W = semaines(), l0 = isoJ(lundi(now)), L = Object.keys(W).filter(k => k[0] !== '_' && k < l0 && k >= JEU_DEBUT.iso && !chevaucheJD(k, addJ(k, 6)) && depSemaine(W[k].cat, new Date(k + 'T00:00:00')) <= W[k].montant + 0.005 && preuvePeriode(k, addJ(k, 6)) === 'ok').sort();
       const r = (W._res && W._res.ok) || 0; return L.map(k => 'sem. du ' + jour(k)).join(', ') + (r ? (L.length ? ' + ' : '') + r + ' plus ancienne' + (r > 1 ? 's' : '') : ''); }
     case 'Novembre sobre': return an(y => jm(y + '-11') >= 10, 'novembre');
-    case "Calendrier de l'avent": return an(y => jm(y + '-12', 24) >= 15);
+    case "Calendrier de l'avent": return an(y => jm(y + '-12', 24) >= 15, 'décembre');
     case "Objectifs d'épargne annuels atteints": return an(y => (etatObjectif(y) || {}).atteint);
   }
   if (/^Événements .* réussis$/.test(lib)) { const r = { 'Événements communs réussis': 'commune', 'Événements rares réussis': 'rare', 'Événements épiques réussis': 'epique', 'Événements légendaires réussis': 'legendaire' }[lib];
     return (f.evOk || []).filter(x => x.def.rar === r).map(x => x.def.nom + ' (' + jour(x.fin) + ')').join(', '); }
-  const sd = SAISONS_EV.find(d => (d.lib || d.nom) === lib); if (sd) return (f.saisonsOk || []).filter(x => x.d.id === sd.id).map(x => String(x.y)).join(', ');
+  const sd = SAISONS_EV.find(d => (d.lib || d.nom) === lib); if (sd) return (f.saisonsOk || []).filter(x => x.d.id === sd.id).map(x => x.b ? jour(x.b) + (x.y !== now.getFullYear() ? ' ' + x.y : '') : String(x.y)).join(', ');
   return '';
 }
 function blocDetailXP(e) {
