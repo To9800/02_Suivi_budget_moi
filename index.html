@@ -673,7 +673,7 @@ textarea.libin{height:auto;min-height:90px;font-family:var(--mono);font-size:12p
 .pbg{position:relative;margin-top:8px}.pbg svg{display:block}
 .pbleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-family:var(--mono);font-size:9.5px;color:var(--ink3)}.pbleg i{display:inline-block;width:12px;height:2px;background:var(--ink);vertical-align:middle;margin-right:4px}
 /* 6.9 · médailles vectorielles */
-.xpdet{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-transform:none;color:var(--ink2);line-height:1.35;padding:0 0 5px 8px;border-left:2px solid var(--rule);margin:0 0 4px}.xpcompact .ticket{font-size:11.5px;padding:8px 12px}.xpcompact .tl{padding:2px 0}.xpcompact .sec{margin:12px 0 6px}.xpcompact .note{font-size:12px}
+.xpl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.xpcompact .ticket{font-size:11.5px;padding:8px 12px}.xpcompact .tl{padding:2px 0}.xpcompact .sec{margin:12px 0 6px}.xpcompact .note{font-size:12px}
 .vitgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.vitgrid button{border:1.5px solid var(--rule);border-radius:10px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:3px}
 #gains{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 58px);transform:translate(-50%,-10px);opacity:0;z-index:31;width:min(420px,calc(100% - 32px));background:var(--ink);color:var(--paper);border-radius:12px;padding:10px 14px;font-size:13px;line-height:1.35;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .25s,transform .25s;pointer-events:none}
 #gains.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}#gains b{display:block;font-family:var(--mono);font-size:11px;letter-spacing:1.2px;margin-bottom:4px}
@@ -813,7 +813,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.137';
+const VERSION = '9.138';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2574,7 +2574,7 @@ function sectionsModeEmploi() {
       ['⚡', 'ÉVÉNEMENTS', "Ils apparaissent certaines semaines et durent de 2 à 10 jours. Réussis, ils rapportent un badge à collectionner et de l'XP."],
       ['🍂', 'SAISONS', FEAT_DETAIL.saison],
       ['🧺', 'LES DÉPENSES ESSENTIELLES', "Les catégories « Sans alerte » et celles cochées « Ne casse pas mes séries » (courses, cantine, santé, transports…) ne servent jamais de défi : on ne se prive pas de manger pour gagner des points."],
-      ['🏅', 'SUCCÈS', "Ton niveau (jusqu'à 100), tes points d'expérience (XP) et leur journal (« Voir le détail » : quels jours, quels mois), les succès débloqués. Chaque niveau rapporte une récompense."],
+      ['🏅', 'SUCCÈS', "Ton niveau (jusqu'à 100), tes points d'expérience (XP) et leur journal (chaque gain daté, recalculé depuis ton fichier : « Voir plus » pour remonter), les succès débloqués. Chaque niveau rapporte une récompense."],
       ['🛡️', 'MES ÉCUSSONS', "Les écussons des événements et des saisons : Stats › Progrès › Succès, bouton « 🛡️ MES ÉCUSSONS »."],
       ['🎨', 'STYLE ET COLLECTION', "Thèmes, jauges, tampons et autres cosmétiques gagnés avec les niveaux : choisis ceux que tu veux afficher."]]],
     ['saisir', '✍️', 'SAISIR', 'Le bouton + en bas, et c\'est parti.', [
@@ -4229,53 +4229,59 @@ function rendreXpInfo() {
     <button class="go" data-act="xpjournal" style="margin-top:12px">📜 VOIR MON JOURNAL D'XP</button>`;
 }
 function rendreXpLog() { $('#sheetIn').innerHTML = enteteSheet("JOURNAL D'XP", null) + `<div class="xpcompact">${blocDetailXP(etatJeu())}</div>`; }
-// (9.137, Théo) « Voir le détail » du journal d'XP : d'où vient chaque gain (jours, semaines, mois, événements, succès)
-function datesXP(L) { const g = {}; L.forEach(k => { const c = k.slice(0, 7); (g[c] = g[c] || []).push(+k.slice(8)); });
-  const an = String(now.getFullYear()); return Object.keys(g).sort().map(c => `${MC[+c.slice(5) - 1]}${c.slice(0, 4) !== an ? ' ' + c.slice(2, 4) : ''} : ${g[c].join(', ')}`).join(' · '); }
-function moisXP(L) { const an = now.getFullYear(); return L.map(x => MOIS[x.m - 1] + (x.y !== an ? ' ' + x.y : '')).join(', '); }
-function detailRecXP(lib, f) {
-  const M = f.M || [], J = f.J || [], jour = k => { const d = new Date(k + 'T00:00:00'); return d.getDate() + ' ' + MC[d.getMonth()]; };
-  const an = (n, pre) => { const L = []; for (let y = 2026; y <= now.getFullYear(); y++) if (n(y)) L.push(pre ? pre + (y !== now.getFullYear() ? ' ' + y : '') : String(y)); return L.join(', '); }; // (utilisateur) l'année seulement si elle est passée, comme moisXP
-  const jm = (pre, max) => J.filter(x => x[0].startsWith(pre) && (!max || +x[0].slice(8) <= max) && x[1] === true).length;
-  switch (lib) {
-    case 'Jours sans dépense courante': return datesXP(J.filter(x => x[1] === true).map(x => x[0]));
-    case 'Mois bouclés': return moisXP(M.filter(x => x.saisi));
-    case 'Mois dans le vert': return moisXP(M.filter(x => x.vert));
-    case 'Défis réussis': return moisXP(M.filter(x => x.defiOk));
-    case 'Mois sans budget dépassé': return moisXP(M.filter(x => x.zero));
-    case 'Mois à 10 % non dépensés': return moisXP(M.filter(x => x.taux >= 0.10));
-    case 'Mois à 25 % non dépensés': return moisXP(M.filter(x => x.taux >= 0.25));
-    case 'Restes mis de côté': { const v = new Set(), L = []; S.journal.forEach(e => { if (!e.deleted && e.y && ymNum(e.y, e.m) >= ymNum(JEU_DEBUT.y, JEU_DEBUT.m) && /mis de côté/i.test(e.lib || '') && e.montant > 0 && !v.has(ymNum(e.y, e.m))) { v.add(ymNum(e.y, e.m)); L.push({ y: e.y, m: e.m }); } }); return moisXP(L.sort((a, b) => ymNum(a.y, a.m) - ymNum(b.y, b.m))); }
-    case 'Missions du mois réussies': return moisXP(moisJeu().concat([[now.getFullYear(), now.getMonth() + 1]]).filter(([y, m]) => { const x = etatMission(y, m); return x && x.ok; }).map(([y, m]) => ({ y, m })));
-    case 'Week-ends sans dépense': return J.filter((x, i) => new Date(x[0] + 'T00:00:00').getDay() === 6 && x[1] === true && J[i + 1] && J[i + 1][1] === true).map(x => 'sam. ' + jour(x[0])).join(', ');
-    case 'Défis de la semaine réussis': { const W = semaines(), l0 = isoJ(lundi(now)), L = Object.keys(W).filter(k => k[0] !== '_' && k < l0 && k >= JEU_DEBUT.iso && !chevaucheJD(k, addJ(k, 6)) && depSemaine(W[k].cat, new Date(k + 'T00:00:00')) <= W[k].montant + 0.005 && preuvePeriode(k, addJ(k, 6)) === 'ok').sort();
-      const r = (W._res && W._res.ok) || 0; return L.map(k => 'sem. du ' + jour(k)).join(', ') + (r ? (L.length ? ' + ' : '') + r + ' plus ancienne' + (r > 1 ? 's' : '') : ''); }
-    case 'Novembre sobre': return an(y => jm(y + '-11') >= 10, 'novembre');
-    case "Calendrier de l'avent": return an(y => jm(y + '-12', 24) >= 15, 'décembre');
-    case "Objectifs d'épargne annuels atteints": return an(y => (etatObjectif(y) || {}).atteint);
-  }
-  if (/^Événements .* réussis$/.test(lib)) { const r = { 'Événements communs réussis': 'commune', 'Événements rares réussis': 'rare', 'Événements épiques réussis': 'epique', 'Événements légendaires réussis': 'legendaire' }[lib];
-    return (f.evOk || []).filter(x => x.def.rar === r).map(x => x.def.nom + ' (' + jour(x.fin) + ')').join(', '); }
-  const sd = SAISONS_EV.find(d => (d.lib || d.nom) === lib); if (sd) return (f.saisonsOk || []).filter(x => x.d.id === sd.id).map(x => x.b ? jour(x.b) + (x.y !== now.getFullYear() ? ' ' + x.y : '') : String(x.y)).join(', ');
-  return '';
+// (9.138, Théo) Journal de l'XP recalculé depuis le fichier (le même sur tous les téléphones, jamais vide) : chaque gain daté du jour où il est acquis.
+// Les compteurs viennent de etatJeu().rec : s'il manque des dates pour une ligne, le reste va dans « sans date » (le total reste toujours juste).
+function journalXP(e) {
+  const f = e.f, M = f.M || [], J = f.J || [], A = auj(), an = now.getFullYear(), out = [], sd = [];
+  const u = lib => { const r = e.rec.find(x => x[0] === lib); return r ? r[2] : 0; }, nb = lib => { const r = e.rec.find(x => x[0] === lib); return r ? r[3] : 0; };
+  const jour = k => { const d = new Date(k + 'T00:00:00'); return (d.getDate() === 1 ? '1er' : d.getDate()) + ' ' + MC[d.getMonth()]; };
+  const nomM = (y, m) => MOIS[m - 1].charAt(0).toUpperCase() + MOIS[m - 1].slice(1) + (y !== an ? ' ' + y : '');
+  const finM = (y, m) => { const [y2, m2] = m === 12 ? [y + 1, 1] : [y, m + 1]; return y2 + '-' + String(m2).padStart(2, '0') + '-01'; };
+  const quand = j => j > A ? A : j;
+  const ajoute = (lib, L) => { const n = nb(lib), v = u(lib); if (!n) return; L.sort((a, b) => a.j < b.j ? -1 : 1).slice(0, n).forEach(x => out.push({ j: quand(x.j), t: x.t, v })); if (L.length < n) sd.push({ t: lib + (n - L.length > 1 ? ' × ' + (n - L.length) : ''), v: v * (n - L.length) }); };
+  ajoute('Jours sans dépense courante', J.filter(x => x[1] === true).map(x => ({ j: addJ(x[0], 1), t: 'Journée du ' + jour(x[0]) + ' sans dépense' })));
+  ajoute('Week-ends sans dépense', J.filter((x, i) => new Date(x[0] + 'T00:00:00').getDay() === 6 && x[1] === true && J[i + 1] && J[i + 1][1] === true).map(x => ({ j: addJ(x[0], 2), t: 'Week-end du ' + jour(x[0]) + ' sans dépense' })));
+  const mo = (lib, ok, t) => ajoute(lib, M.filter(ok).map(x => ({ j: finM(x.y, x.m), t: t(nomM(x.y, x.m)) })));
+  mo('Mois bouclés', x => x.saisi, n => n + ' bouclé');
+  mo('Mois dans le vert', x => x.vert, n => n + ' dans le vert');
+  mo('Défis réussis', x => x.defiOk, n => 'Défi du mois réussi (' + n.toLowerCase() + ')');
+  mo('Mois sans budget dépassé', x => x.zero, n => n + ' sans budget dépassé');
+  mo('Mois à 10 % non dépensés', x => x.taux >= 0.10, n => n + ' : 10 % non dépensés');
+  mo('Mois à 25 % non dépensés', x => x.taux >= 0.25, n => n + ' : 25 % non dépensés');
+  { const v = {}; S.journal.forEach(x => { if (!x.deleted && x.y && x.date && ymNum(x.y, x.m) >= ymNum(JEU_DEBUT.y, JEU_DEBUT.m) && /mis de côté/i.test(x.lib || '') && x.montant > 0) { const k = ymNum(x.y, x.m); if (!v[k] || x.date < v[k].j) v[k] = { j: x.date, t: 'Reste mis de côté (' + nomM(x.y, x.m).toLowerCase() + ')' }; } });
+    ajoute('Restes mis de côté', Object.values(v)); }
+  ajoute('Missions du mois réussies', moisJeu().concat([[an, now.getMonth() + 1]]).filter(([y, m]) => { const x = etatMission(y, m); return x && x.ok; }).map(([y, m]) => ({ j: finM(y, m), t: 'Mission réussie (' + nomM(y, m).toLowerCase() + ')' })));
+  { const W = semaines(), l0 = isoJ(lundi(now)); ajoute('Défis de la semaine réussis', Object.keys(W).filter(k => k[0] !== '_' && k < l0 && k >= JEU_DEBUT.iso && !chevaucheJD(k, addJ(k, 6)) && depSemaine(W[k].cat, new Date(k + 'T00:00:00')) <= W[k].montant + 0.005 && preuvePeriode(k, addJ(k, 6)) === 'ok').map(k => ({ j: addJ(k, 7), t: 'Défi de la semaine du ' + jour(k) }))); }
+  const jm = (pre, max) => J.filter(x => x[0].startsWith(pre) && (!max || +x[0].slice(8) <= max) && x[1] === true).length, ans = []; for (let y = 2026; y <= an; y++) ans.push(y);
+  ajoute('Novembre sobre', ans.filter(y => jm(y + '-11') >= 10).map(y => ({ j: y + '-12-01', t: 'Novembre sobre' + (y !== an ? ' ' + y : '') })));
+  ajoute("Calendrier de l'avent", ans.filter(y => jm(y + '-12', 24) >= 15).map(y => ({ j: y + '-12-25', t: "Calendrier de l'avent" + (y !== an ? ' ' + y : '') })));
+  ajoute("Objectifs d'épargne annuels atteints", []);
+  [['Événements communs réussis', 'commune'], ['Événements rares réussis', 'rare'], ['Événements épiques réussis', 'epique'], ['Événements légendaires réussis', 'legendaire']].forEach(([lib, r]) =>
+    ajoute(lib, (f.evOk || []).filter(x => x.def.rar === r).map(x => ({ j: addJ(x.fin, 1), t: 'Événement « ' + x.def.nom + ' »' }))));
+  SAISONS_EV.forEach(d => ajoute(d.lib || d.nom, (f.saisonsOk || []).filter(x => x.d.id === d.id && x.b).map(x => ({ j: addJ(x.b, 1), t: (d.lib || d.nom) + (x.y !== an ? ' ' + x.y : '') }))));
+  e.rec.forEach(r => { if (r[3] > 0 && /^(Envies|Tirelires)/.test(r[0])) sd.push({ t: r[0] + (r[3] > 1 ? ' × ' + r[3] : ''), v: r[2] * r[3] }); });
+  e.succes.filter(s => s.ok).forEach(s => sd.push({ t: 'Succès « ' + s.nom + ' »', v: DIFF[s.d].xp }));
+  out.sort((a, b) => a.j === b.j ? 0 : a.j < b.j ? 1 : -1); // du plus récent au plus ancien
+  return { L: out, sd };
 }
 function blocDetailXP(e) {
   const rec = e.rec.filter(r => r[3] > 0), suc = e.succes.filter(s => s.ok), totSuc = suc.reduce((t, s) => t + DIFF[s.d].xp, 0);
   let h = `<div class="sec"><span>D'OÙ VIENT TON XP</span><span>${e.xp} XP</span></div><div class="ticket">`;
-  const det = t => S.xpDet && t ? `<div class="xpdet">${esc(t)}</div>` : '';
-  h += rec.length || suc.length ? rec.map(r => `<div class="tl"><span>${esc(r[0].toUpperCase())} <small class="muted" style="letter-spacing:0">${r[3]} × ${r[2]}</small></span><span>+${r[2] * r[3]}</span></div>` + det((() => { try { return detailRecXP(r[0], e.f); } catch (err) { return ''; } })())).join('')
-    + (suc.length ? `<div class="tl"><span>SUCCÈS DÉBLOQUÉS <small class="muted" style="letter-spacing:0">${suc.length}</small></span><span>+${totSuc}</span></div>` + det(suc.map(x => x.nom + ' +' + DIFF[x.d].xp).join(', ')) : '')
+  h += rec.length || suc.length ? rec.map(r => `<div class="tl"><span>${esc(r[0].toUpperCase())} <small class="muted" style="letter-spacing:0">${r[3]} × ${r[2]}</small></span><span>+${r[2] * r[3]}</span></div>`).join('')
+    + (suc.length ? `<div class="tl"><span>SUCCÈS DÉBLOQUÉS <small class="muted" style="letter-spacing:0">${suc.length}</small></span><span>+${totSuc}</span></div>` : '')
     : `<div class="tl"><span class="muted">Encore rien : tout est compté depuis le 1er novembre 2026</span></div>`;
   h += `<hr class="dash"><div class="tl tot"><span>TOTAL</span><span>${e.xp} XP</span></div></div>`;
-  if (rec.length || suc.length) h += `<button class="chip" style="margin-top:8px" data-act="xpdet">${S.xpDet ? 'Moins de détail ▴' : 'Voir le détail ▾'}</button>`;
-  const L = (LS.get('xpLog', []) || []).filter(x => x && x.j && x.k).sort((a, b) => (b.j + (b.h || '')).localeCompare(a.j + (a.h || ''))), an = String(now.getFullYear()); // du plus récent au plus ancien
-  h += `<div class="sec" id="xpjournal"><span>JOURNAL DE L'XP</span><span>SUR CE TÉLÉPHONE</span></div>`;
-  if (!L.length) h += `<div class="note" style="display:block;margin-top:0">Ton prochain gain ou perte d'XP s'affichera ici.</div>`;
+  let jx; try { jx = journalXP(e); } catch (err) { jx = { L: [], sd: [] }; }
+  const L = jx.L, an = String(now.getFullYear()), N = 15, dt = j => `${+j.slice(8)}/${j.slice(5, 7)}${j.slice(0, 4) !== an ? '/' + j.slice(2, 4) : ''}`;
+  const ligne = (t, v, d) => `<div class="tl"><span class="xpl">${esc(t)}${d ? ` <small class="muted" style="letter-spacing:0">${d}</small>` : ''}</span><span class="c-ok">+${v}</span></div>`;
+  h += `<div class="sec" id="xpjournal"><span>JOURNAL DE L'XP</span><span>${L.length} GAIN${L.length > 1 ? 'S' : ''}</span></div>`;
+  if (!L.length && !jx.sd.length) h += `<div class="note" style="display:block;margin-top:0">Ton premier gain d'XP s'affichera ici.</div>`;
   else {
-    h += `<div class="ticket">${L.slice(0, S.allXp ? L.length : 8).map(x => `<div class="tl"><span>${esc(libXPLog(x))} <small class="muted" style="letter-spacing:0">${x.j.slice(8)}/${x.j.slice(5, 7)}${x.j.slice(0, 4) !== an ? '/' + x.j.slice(2, 4) : ''} ${esc(x.h || '')}</small></span><span class="${x.v > 0 ? 'c-ok' : 'c-bad'}">${x.v > 0 ? '+' : '−'}${Math.abs(x.v)}</span></div>`).join('')}</div>`;
-    if (L.length > 8) h += `<button class="chip" style="margin-top:8px" data-act="xplog">${S.allXp ? 'Moins ▴' : 'Tout le journal (' + L.length + ') ▾'}</button>`;
+    if (L.length) h += `<div class="ticket">${L.slice(0, S.allXp ? L.length : N).map(x => ligne(x.t, x.v, dt(x.j))).join('')}</div>`;
+    if (L.length > N) h += `<button class="chip" style="margin-top:8px" data-act="xplog">${S.allXp ? 'Moins ▴' : 'Voir plus (' + (L.length - N) + ') ▾'}</button>`;
+    if (jx.sd.length && (S.allXp || L.length <= N)) h += `<div class="sec"><span>SANS DATE</span><span>+${jx.sd.reduce((t, x) => t + x.v, 0)}</span></div><div class="ticket">${jx.sd.map(x => ligne(x.t, x.v)).join('')}</div>`;
   }
-  h += `<div class="note" style="display:block;margin-top:8px">Une perte d'XP veut dire qu'un fait a été recalculé : une ligne supprimée ou corrigée, une dépense saisie après coup sur un jour qui était « sans dépense »…</div>`;
+  h += `<div class="note" style="display:block;margin-top:8px">Tout est recalculé depuis ton fichier : si ton XP baisse, c'est qu'un fait a changé (ligne supprimée ou corrigée, dépense saisie après coup sur un jour « sans dépense »…).</div>`;
   return h;
 }
 function majBadgeProgres(e) {
@@ -6850,7 +6856,6 @@ document.addEventListener('click', ev => {
     case 'ev-ban': { const L = LS.get('evBanCaches', []); LS.set('evBanCaches', L.concat(el.dataset.k).slice(-50)); rendre(true); toast('Bannière masquée · l\'événement reste dans Défis', 'VOIR', () => { S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'defis'; rendre(); scrollTo(0, 0); }); break; }
     case 'obj-voir': { const z = document.getElementById('objectif'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'ev-voir': S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'defis'; rendre(); scrollTo(0, 0); break;
-    case 'xpdet': S.xpDet = !S.xpDet; if (S.form && S.form.mode === 'xplog') rendreXpLog(); else rendre(true); break; // (9.137)
     case 'xplog': S.allXp = !S.allXp; if (S.form && S.form.mode === 'xplog') rendreXpLog(); else rendre(true); break; // lot H : le bouton vit dans la feuille, c'est elle qu'il faut redessiner
     case 'jd': S.form = { mode: 'jd' }; rendreForm(); ouvrirSheet(); break;
     case 'jd-del': { const L = joursAvecDep().slice(); L.splice(+el.dataset.i, 1); enregistrerJD(L); toast('Période retirée · jeu recalculé'); break; }
