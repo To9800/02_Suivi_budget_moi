@@ -13,9 +13,9 @@ const nettoie = p => p.evaluate(() => { try { fermer(); } catch (e) {} document.
     await p.evaluate(() => { S.form = { mode: 'xplog' }; rendreForm(); ouvrirSheet(); });
     const avant = await p.evaluate(() => document.querySelectorAll('#sheetIn #xpjournal + .ticket .tl').length);
     await p.click('#sheetIn [data-act=xplog]'); await p.waitForTimeout(200);
-    const r = await p.evaluate(() => { const L = [...document.querySelectorAll('#sheetIn #xpjournal + .ticket .tl')].map(x => x.innerText.replace(/\n/g, ' ')); return { n: L.length, premier: L[0], dernier: L[L.length - 1], bouton: document.querySelector('#sheetIn [data-act=xplog]').innerText, garde: LS.get('xpLog').length }; });
-    ok(avant === 8 && r.n >= 150, 'journal : 8 lignes puis tout le journal dans la feuille', { avant, n: r.n });
-    ok(/01\/12|30\/11|^/.test(r.premier) && /01\/11/.test(r.dernier), 'journal : du plus récent au plus ancien', [r.premier, r.dernier]);
+    const r = await p.evaluate(() => { const L = [...document.querySelectorAll('#sheetIn #xpjournal + .ticket .tl')].map(x => x.innerText.replace(/\n/g, ' ')); return { n: L.length, premier: L[0], dernier: L[L.length - 1], bouton: (document.querySelector('#sheetIn [data-act=xplog]') || {}).innerText, garde: LS.get('xpLog').length }; });
+    ok(avant === 15 && r.n > 15, 'journal : 15 gains puis « Voir plus » (9.138 : recalculé depuis le fichier)', { avant, n: r.n });
+    ok(/14\/12/.test(r.premier) && /\/11/.test(r.dernier), 'journal : du plus récent au plus ancien', [r.premier, r.dernier]);
     await p.waitForTimeout(300); await p.screenshot({ path: SP + 'journal-xp.png' });
     // un nouveau gain s'ajoute en tête sans tronquer à 100
     const n2 = await p.evaluate(() => { const e = etatJeu(); LS.set('xpDetail', {}); journaliserXP(e); return LS.get('xpLog').length; });

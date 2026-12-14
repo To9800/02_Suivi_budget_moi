@@ -14,7 +14,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
       jours: L.filter(x => /^Journée du /.test(x.t)).length, nj: e.rec.find(r => r[0] === 'Jours sans dépense courante')[3], prem: L[0], suc: j.sd.filter(x => /^Succès/.test(x.t)).length, ns: e.succes.filter(s => s.ok).length }; });
   ok('A_journalComplet', a.xp > 0 && a.somme === a.xp && a.n > 15 && a.trie && !a.futur && a.jours === a.nj && a.suc === a.ns && a.prem.t === 'Journée du 13 déc. sans dépense' && a.prem.j === '2026-12-14', a);
   // B : écran : 15 gains, « Voir plus » montre tout, « Voir le détail » n'existe plus ; jour du 3 nov. (avec dépense) absent
-  const bb = await p.evaluate(() => { S.allXp = false; S.form = { mode: 'xplog' }; rendreForm(); ouvrirSheet(); const tk = () => document.querySelector('#xpjournal').nextElementSibling.querySelectorAll('.tl').length, n0 = tk();
+  const bb = await p.evaluate(() => { S.nXp = 15; S.form = { mode: 'xplog' }; rendreForm(); ouvrirSheet(); const tk = () => document.querySelector('#xpjournal').nextElementSibling.querySelectorAll('.tl').length, n0 = tk();
     const plus = document.querySelector('#sheetIn [data-act="xplog"]'), t0 = plus && plus.innerText; plus.click(); const t = document.querySelector('#sheetIn').innerText;
     return { n0, n1: tk(), t0, det: !!document.querySelector('[data-act="xpdet"]'), sd: /SANS DATE/.test(t), j3: /Journée du 3 nov\./.test(t), j2: /Journée du 2 nov\. sans dépense/.test(t), tel: /SUR CE TÉLÉPHONE/.test(t) }; });
   ok('B_ecran', bb.n0 === 15 && bb.n1 > 15 && /Voir plus \(\d+\)/.test(bb.t0) && !bb.det && bb.sd && !bb.j3 && bb.j2 && !bb.tel, bb);

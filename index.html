@@ -3928,7 +3928,7 @@ function faitsJeu() {
     defiLarge: M.filter(x => x.defiOk && x.defiMarge >= 0.2).length,
     saisonsOk: (() => { try { return ouvert('saison') ? saisonsGagnees() : []; } catch (err) { return []; } })(),
     evOk: (() => { try { return ouvert('saison') ? planEvenements().map(etatEv).filter(x => x.statut === 'reussi') : []; } catch (err) { return []; } })(),
-    missions: moisJeu().concat([[now.getFullYear(), now.getMonth() + 1]]).filter(([y, m]) => { const e = etatMission(y, m); return e && e.ok; }).length,
+    missionsL: moisJeu().concat([[now.getFullYear(), now.getMonth() + 1]]).filter(([y, m]) => { const e = etatMission(y, m); return e && e.ok; }), // (9.138) gardée pour le journal de l'XP
     skinChange: LS.get('skin', 'classique') !== 'classique' || LS.get('accent', 'foret') !== 'foret'
   };
   try {
@@ -3938,6 +3938,7 @@ function faitsJeu() {
     if (!ouvert('saison')) { v.novOk = 0; v.aventOk = 0; }
     v.objOk = ouvert('objectif') ? Object.keys(objectifs()).filter(y => +y >= 2026 && (etatObjectif(+y) || {}).atteint).length : 0;
   } catch (e) { Object.assign(v, { objOk: 0, semOk: 0, novOk: 0, aventOk: 0 }); }
+  v.missions = v.missionsL.length;
   Object.assign(v, faitsJeu96(M, J, v));
   S._jeu = { k: memo, q: S.journal.length, v }; return v;
 }
@@ -4238,7 +4239,7 @@ function journalXP(e) {
   const nomM = (y, m) => MOIS[m - 1].charAt(0).toUpperCase() + MOIS[m - 1].slice(1) + (y !== an ? ' ' + y : '');
   const finM = (y, m) => { const [y2, m2] = m === 12 ? [y + 1, 1] : [y, m + 1]; return y2 + '-' + String(m2).padStart(2, '0') + '-01'; };
   const quand = j => j > A ? A : j;
-  const ajoute = (lib, L) => { const n = nb(lib), v = u(lib); if (!n) return; L.sort((a, b) => a.j < b.j ? -1 : 1).slice(0, n).forEach(x => out.push({ j: quand(x.j), t: x.t, v })); if (L.length < n) sd.push({ t: lib + (n - L.length > 1 ? ' × ' + (n - L.length) : ''), v: v * (n - L.length) }); };
+  const vus = new Set(), ajoute = (lib, L) => { vus.add(lib); const n = nb(lib), v = u(lib); if (!n) return; L.sort((a, b) => a.j < b.j ? -1 : 1).slice(0, n).forEach(x => out.push({ j: quand(x.j), t: x.t, v })); if (L.length < n) sd.push({ t: lib + (n - L.length > 1 ? ' × ' + (n - L.length) : ''), v: v * (n - L.length) }); };
   ajoute('Jours sans dépense courante', J.filter(x => x[1] === true).map(x => ({ j: addJ(x[0], 1), t: 'Journée du ' + jour(x[0]) + ' sans dépense' })));
   ajoute('Week-ends sans dépense', J.filter((x, i) => new Date(x[0] + 'T00:00:00').getDay() === 6 && x[1] === true && J[i + 1] && J[i + 1][1] === true).map(x => ({ j: addJ(x[0], 2), t: 'Week-end du ' + jour(x[0]) + ' sans dépense' })));
   const mo = (lib, ok, t) => ajoute(lib, M.filter(ok).map(x => ({ j: finM(x.y, x.m), t: t(nomM(x.y, x.m)) })));
@@ -4250,7 +4251,7 @@ function journalXP(e) {
   mo('Mois à 25 % non dépensés', x => x.taux >= 0.25, n => n + ' : 25 % non dépensés');
   { const v = {}; S.journal.forEach(x => { if (!x.deleted && x.y && x.date && ymNum(x.y, x.m) >= ymNum(JEU_DEBUT.y, JEU_DEBUT.m) && /mis de côté/i.test(x.lib || '') && x.montant > 0) { const k = ymNum(x.y, x.m); if (!v[k] || x.date < v[k].j) v[k] = { j: x.date, t: 'Reste mis de côté (' + nomM(x.y, x.m).toLowerCase() + ')' }; } });
     ajoute('Restes mis de côté', Object.values(v)); }
-  ajoute('Missions du mois réussies', moisJeu().concat([[an, now.getMonth() + 1]]).filter(([y, m]) => { const x = etatMission(y, m); return x && x.ok; }).map(([y, m]) => ({ j: finM(y, m), t: 'Mission réussie (' + nomM(y, m).toLowerCase() + ')' })));
+  ajoute('Missions du mois réussies', (f.missionsL || []).map(([y, m]) => ({ j: finM(y, m), t: 'Mission réussie (' + nomM(y, m).toLowerCase() + ')' })));
   { const W = semaines(), l0 = isoJ(lundi(now)); ajoute('Défis de la semaine réussis', Object.keys(W).filter(k => k[0] !== '_' && k < l0 && k >= JEU_DEBUT.iso && !chevaucheJD(k, addJ(k, 6)) && depSemaine(W[k].cat, new Date(k + 'T00:00:00')) <= W[k].montant + 0.005 && preuvePeriode(k, addJ(k, 6)) === 'ok').map(k => ({ j: addJ(k, 7), t: 'Défi de la semaine du ' + jour(k) }))); }
   const jm = (pre, max) => J.filter(x => x[0].startsWith(pre) && (!max || +x[0].slice(8) <= max) && x[1] === true).length, ans = []; for (let y = 2026; y <= an; y++) ans.push(y);
   ajoute('Novembre sobre', ans.filter(y => jm(y + '-11') >= 10).map(y => ({ j: y + '-12-01', t: 'Novembre sobre' + (y !== an ? ' ' + y : '') })));
@@ -4259,7 +4260,7 @@ function journalXP(e) {
   [['Événements communs réussis', 'commune'], ['Événements rares réussis', 'rare'], ['Événements épiques réussis', 'epique'], ['Événements légendaires réussis', 'legendaire']].forEach(([lib, r]) =>
     ajoute(lib, (f.evOk || []).filter(x => x.def.rar === r).map(x => ({ j: addJ(x.fin, 1), t: 'Événement « ' + x.def.nom + ' »' }))));
   SAISONS_EV.forEach(d => ajoute(d.lib || d.nom, (f.saisonsOk || []).filter(x => x.d.id === d.id && x.b).map(x => ({ j: addJ(x.b, 1), t: (d.lib || d.nom) + (x.y !== an ? ' ' + x.y : '') }))));
-  e.rec.forEach(r => { if (r[3] > 0 && /^(Envies|Tirelires)/.test(r[0])) sd.push({ t: r[0] + (r[3] > 1 ? ' × ' + r[3] : ''), v: r[2] * r[3] }); });
+  e.rec.forEach(r => { if (r[3] > 0 && !vus.has(r[0])) sd.push({ t: r[0] + (r[3] > 1 ? ' × ' + r[3] : ''), v: r[2] * r[3] }); });
   e.succes.filter(s => s.ok).forEach(s => sd.push({ t: 'Succès « ' + s.nom + ' »', v: DIFF[s.d].xp }));
   out.sort((a, b) => a.j === b.j ? 0 : a.j < b.j ? 1 : -1); // du plus récent au plus ancien
   return { L: out, sd };
@@ -4272,14 +4273,16 @@ function blocDetailXP(e) {
     : `<div class="tl"><span class="muted">Encore rien : tout est compté depuis le 1er novembre 2026</span></div>`;
   h += `<hr class="dash"><div class="tl tot"><span>TOTAL</span><span>${e.xp} XP</span></div></div>`;
   let jx; try { jx = journalXP(e); } catch (err) { jx = { L: [], sd: [] }; }
-  const L = jx.L, an = String(now.getFullYear()), N = 15, dt = j => `${+j.slice(8)}/${j.slice(5, 7)}${j.slice(0, 4) !== an ? '/' + j.slice(2, 4) : ''}`;
+  const L = jx.L, an = String(now.getFullYear()), N = S.nXp || 15, // (comptable) « Voir plus » : 50 de plus à chaque appui (des milliers en 2050)
+    dt = j => `${+j.slice(8)}/${j.slice(5, 7)}${j.slice(0, 4) !== an ? '/' + j.slice(2, 4) : ''}`;
   const ligne = (t, v, d) => `<div class="tl"><span class="xpl">${esc(t)}${d ? ` <small class="muted" style="letter-spacing:0">${d}</small>` : ''}</span><span class="c-ok">+${v}</span></div>`;
   h += `<div class="sec" id="xpjournal"><span>JOURNAL DE L'XP</span><span>${L.length} GAIN${L.length > 1 ? 'S' : ''}</span></div>`;
   if (!L.length && !jx.sd.length) h += `<div class="note" style="display:block;margin-top:0">Ton premier gain d'XP s'affichera ici.</div>`;
   else {
-    if (L.length) h += `<div class="ticket">${L.slice(0, S.allXp ? L.length : N).map(x => ligne(x.t, x.v, dt(x.j))).join('')}</div>`;
-    if (L.length > N) h += `<button class="chip" style="margin-top:8px" data-act="xplog">${S.allXp ? 'Moins ▴' : 'Voir plus (' + (L.length - N) + ') ▾'}</button>`;
-    if (jx.sd.length && (S.allXp || L.length <= N)) h += `<div class="sec"><span>SANS DATE</span><span>+${jx.sd.reduce((t, x) => t + x.v, 0)}</span></div><div class="ticket">${jx.sd.map(x => ligne(x.t, x.v)).join('')}</div>`;
+    if (L.length) h += `<div class="ticket">${L.slice(0, N).map(x => ligne(x.t, x.v, dt(x.j))).join('')}</div>`;
+    if (L.length > N) h += `<button class="chip" style="margin-top:8px" data-act="xplog">Voir plus (${L.length - N}) ▾</button>`;
+    else if (N > 15) h += `<button class="chip" style="margin-top:8px" data-act="xplog0">Moins ▴</button>`;
+    if (jx.sd.length && L.length <= N) h += `<div class="sec"><span>SANS DATE</span><span>+${jx.sd.reduce((t, x) => t + x.v, 0)}</span></div><div class="ticket">${jx.sd.map(x => ligne(x.t, x.v)).join('')}</div>`;
   }
   h += `<div class="note" style="display:block;margin-top:8px">Tout est recalculé depuis ton fichier : si ton XP baisse, c'est qu'un fait a changé (ligne supprimée ou corrigée, dépense saisie après coup sur un jour « sans dépense »…).</div>`;
   return h;
@@ -6817,7 +6820,7 @@ document.addEventListener('click', ev => {
     case 'go-defis': fermer(); S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'defis'; LS.set('progT', 'defis'); rendre(); scrollTo(0, 0); break;
     case 'go-succes': fermer(); S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'succes'; LS.set('progT', 'succes'); rendre(); scrollTo(0, 0); break;
     case 'xpinfo': S.form = { mode: 'xpinfo' }; rendreForm(); ouvrirSheet(); break;
-    case 'xpjournal': S.form = { mode: 'xplog' }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; break;
+    case 'xpjournal': S.nXp = 15; S.form = { mode: 'xplog' }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; break;
     case 'go-progres': fermer(); S.tab = 'stats'; S.statsVue = 'progres'; rendre(); scrollTo(0, 0); break;
     case 'allseries': S.allSeries = !S.allSeries; rendre(true); break;
     case 'story': { const sl = el.dataset.k === 'm' ? slidesMois(+el.dataset.y, +el.dataset.m) : slidesAnnee(+el.dataset.y); lancerStory(sl); break; }
@@ -6856,7 +6859,8 @@ document.addEventListener('click', ev => {
     case 'ev-ban': { const L = LS.get('evBanCaches', []); LS.set('evBanCaches', L.concat(el.dataset.k).slice(-50)); rendre(true); toast('Bannière masquée · l\'événement reste dans Défis', 'VOIR', () => { S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'defis'; rendre(); scrollTo(0, 0); }); break; }
     case 'obj-voir': { const z = document.getElementById('objectif'); if (z) z.scrollIntoView({ behavior: 'smooth', block: 'start' }); break; }
     case 'ev-voir': S.tab = 'stats'; S.statsVue = 'progres'; S.progT = 'defis'; rendre(); scrollTo(0, 0); break;
-    case 'xplog': S.allXp = !S.allXp; if (S.form && S.form.mode === 'xplog') rendreXpLog(); else rendre(true); break; // lot H : le bouton vit dans la feuille, c'est elle qu'il faut redessiner
+    case 'xplog0': S.nXp = 15; rendreXpLog(); break;
+    case 'xplog': S.nXp = (S.nXp || 15) + 50; if (S.form && S.form.mode === 'xplog') rendreXpLog(); else rendre(true); break; // lot H : le bouton vit dans la feuille, c'est elle qu'il faut redessiner
     case 'jd': S.form = { mode: 'jd' }; rendreForm(); ouvrirSheet(); break;
     case 'jd-del': { const L = joursAvecDep().slice(); L.splice(+el.dataset.i, 1); enregistrerJD(L); toast('Période retirée · jeu recalculé'); break; }
     case 'jd-add': { const a = ($('#jda') || {}).value, b = ($('#jdb') || {}).value; S.form.a = a; S.form.b = b;
