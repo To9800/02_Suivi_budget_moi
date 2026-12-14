@@ -28,7 +28,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.form.banque = String(Math.round((cal + 50) * 100) / 100).replace('.', ','); majSolde(); return [p1, document.querySelector('#secdep').innerText]; });
   ok('C_petitOuPositif', c[0] === '' && c[1] === '', c);
   // D : Réglages : l'interrupteur existe
-  const d = await p.evaluate(() => { fermer(); ouvrirReglages(); return /Écart de solde en dépense/.test(document.querySelector('#sheetIn').innerText); });
+  const d = await p.evaluate(() => { fermer(); ouvrirReglages(); const t0 = /Écart de solde en dépense/.test(document.querySelector('#sheetIn').innerText); document.querySelector('[data-act="regav"]').click(); return !t0 && /Écart de solde en dépense/.test(document.querySelector('#sheetIn').innerText); }); // (9.137) replié sous « Options avancées »
   ok('D_reglage', d, d);
   // E (comptable) un prélèvement de l'Échéancier encore à venir du même montant (loyer 600 € le 20, débité en avance) : pas de bouton
   const P2 = await B.page(b, '2026-12-14T12:00:00', B.journal('2026-11-01', '2026-12-13', () => false, []), {}, {}, [{ ligne: 6, id: 'L1', lib: 'Loyer', cat: 'Loyer', montant: 600, freq: 'Mensuel', jour: 20, f: 1, g: 12, h: null, i: null, pause: false }]); errs.push(...P2.errs);

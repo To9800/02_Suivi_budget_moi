@@ -14,7 +14,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
   // A : Réglages rangés en blocs, plus d'entrée « Catégories qui ne cassent pas les séries », retrait dans Au quotidien
   await p.evaluate(() => { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); });
   const reg = await txt();
-  const ordre = ['CHAQUE MOIS', 'Contrôle du solde', 'Catégories et budgets', 'Conseils budgets', 'AU QUOTIDIEN', "Retrait d'espèces", 'Achats plaisir', 'Montant réel', 'AFFICHAGE', "Mode d'emploi"].map(x => reg.indexOf(x));
+  const ordre = ['CHAQUE MOIS', 'Contrôle du solde', 'Catégories et budgets', 'Conseils budgets', 'AU QUOTIDIEN', "Retrait d'espèces", 'Achats plaisir', 'Options avancées', 'AFFICHAGE', "Mode d'emploi"].map(x => reg.indexOf(x));
   ok('A_reglagesRanges', ordre.every((v, i) => v >= 0 && (i === 0 || v > ordre[i - 1])) && !/qui ne cassent pas (les|mes) séries/i.test(reg) && !/MON BUDGET/.test(reg), { ordre, reg: reg.slice(0, 600) });
   if (SHOTS) await p.screenshot({ path: SHOTS + '/reglages.png' });
   // B : Catégories et budgets : une ligne vers les conseils, pas les conseils eux-mêmes ; la liste suit tout de suite

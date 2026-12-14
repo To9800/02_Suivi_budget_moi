@@ -108,7 +108,7 @@ const ech = [{ ligne: 5, lib: 'Salaire Boulot', cat: 'Salaire', montant: 1800, f
   const Q = await q.p.evaluate(() => {
     const x = S.data.echeancier.find(e => e.lib === 'Salaire Boulot'), chip = () => blocMoisSuivant({ mode: 'add', type: 'Épargne', y: 2026, m: 12 }) !== '';
     const off = { on: avanceOn(), bloc: blocAvance(x), tot: avanceTotal(), chip: chip() };
-    ouvrirReglages(); const tgl = !!document.querySelector('[data-act="avanceon"]');
+    LS.set('regAv', true); ouvrirReglages(); const tgl = !!document.querySelector('[data-act="avanceon"]');
     document.querySelector('[data-act="avanceon"]').click();
     const on = { on: avanceOn(), bloc: blocAvance(x) !== '', tot: avanceTotal(), chip: chip() }; LS.set('msJours', 31); return { off, tgl, on, tout: chip() };
   }).catch(e => ({ err: String(e) })); errs.push(...q.errs); await q.ctx.close();

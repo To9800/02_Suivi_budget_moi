@@ -44,6 +44,7 @@ Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` 
 - `lot130.js` : ligne « dont X mis de côté · Y prêtés · Z sur le compte » sous NON DÉPENSÉ (9.130).
 - `lot135.js` : budgets à l'année « dépensé / total », vitrine de l'accueil en grand, livret n'importe où dans le libellé (9.135).
 - `lot136.js` : option « Écart de solde en dépense » (9.136) : bouton, ligne Divers, base inchangée, Échéancier à venir, début de mois, janvier, ordre des envois, double appui.
+- `lot137.js` : journal d'XP « Voir le détail » (dates de chaque gain, autant d'éléments que le compteur) et Réglages › Options avancées repliées (9.137).
 - `lotF6` espèces ; `lotLivrets` livrets liés (Théo) ; `lotTirSaisie` payé avec une tirelire
 
 **Épargne, objectifs, tirelires**
