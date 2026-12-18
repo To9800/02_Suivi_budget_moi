@@ -815,7 +815,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.140';
+const VERSION = '9.141';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6049,6 +6049,9 @@ function centPile(v) { const T = v.reduce((a, b) => a + b, 0) || 1, r = v.map(x 
 // (9.125, Théo) 3 vues TOUT · CHARGES · PLAISIR. Familles : fixe = groupes des charges et abonnements ; quotidien = ce qui ne casse pas tes séries (courses, transport, santé… : récurrent même si le montant varie) ; plaisir = le reste (ce qu'on pilote).
 function familleDe(n, E, X) { const c = catMap()[n]; return c && FIX.includes(c.groupe) ? 'fix' : !horsEssentiel(n, E) || (X || exclusSerie()).includes(n) ? 'quo' : 'pla'; }
 const FAM = { fix: 'Charges fixes', quo: 'Charges du quotidien', pla: 'Plaisir' };
+// (9.141, Théo) les barres de la liste reprennent les couleurs de l'anneau : Tout = couleur de la famille ; Charges / Plaisir = la nuance de la pastille (rang dans l'anneau, au-delà de 4 = gris pâle)
+const FAMC = { fix: 'var(--ink3)', quo: 'var(--a1)', pla: 'var(--a2)' }, NUANCES = [1, .72, .52, .36];
+function teinteLigne(v, fam, rang) { return v === 'tout' ? [FAMC[fam], 1] : rang < 4 ? [v === 'cha' ? 'var(--a1)' : 'var(--a2)', NUANCES[rang]] : ['var(--ink3)', .4]; }
 function anneauSVG(C, op, coul, total, acts = []) { // (9.126, Théo) chaque part se touche
   const R = 46, L = 2 * Math.PI * R; let a = 0;
   const arcs = C.map((c, i) => { const l = c / 100 * L, g = C.filter(x => x > 0).length > 1 ? Math.min(2, l / 3) : 0, s = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${coul[i] || 'var(--ink)'}" stroke-opacity="${op[i]}" stroke-width="20" stroke-dasharray="${Math.max(0, l - g)} ${L}" stroke-dashoffset="${-a}" transform="rotate(-90 60 60)"${acts[i] ? ' ' + acts[i] + ' style="cursor:pointer"' : ''}/>`; a += l; return c > 0 ? s : ''; }).join('');
@@ -6090,7 +6093,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
     acts = top.map(n => `data-act="fiche" data-cat="${esc(n)}"`).concat(reste.length === 1 ? [`data-act="fiche" data-cat="${esc(reste[0])}"`] : []); // (9.126) toucher une catégorie ouvre sa fiche
   }
   const total = vals.reduce((t, x) => t + x, 0), C = total > 0 ? centPile(vals) : vals.map(() => 0), sPv = valsP.reduce((t, x) => t + x, 0), CP = sPv > 0 ? centPile(valsP) : null;
-  const op = vals.map((_, i) => v === 'tout' ? 1 : i >= 4 ? 0.4 : [1, .72, .52, .36][i]);
+  const op = vals.map((_, i) => v === 'tout' ? 1 : i >= 4 ? 0.4 : NUANCES[i]);
   const stM = M ? statut(y, M.m) : '', per = M ? (stM === 'cours' ? 'ce mois-ci, Prévu compris' : MOIS[M.m - 1].toLowerCase() + (stM === 'futur' ? ', prévu' : '')) : dern < 12 ? 'janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'année ' + y;
   const ep = o.ep ? barreGagnes(o.ep.dep, o.ep.ep, o.ep.rv, per, stM === 'futur', o.ep.pa || 0) : '';
   let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() + (y !== now.getFullYear() ? ' ' + y : '') : y} ${qi('ouPart')}</span></div>`; // (9.125) « sur 100 € dépensés » : dans l'anneau et le « ? » (le titre tient sur une ligne)
@@ -6106,8 +6109,10 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   // la liste en € (touche une ligne pour sa fiche)
   const mx = tot[liste[0]];
   h += `<div class="sbar" style="padding-top:12px;padding-bottom:0"><span class="n muted" style="font-size:11px;width:auto;white-space:nowrap">EN EUROS · ${v === 'tout' ? 'TOUT' : v === 'cha' ? 'CHARGES' : 'PLAISIR'}</span><span class="b" style="background:none"></span><span class="v"></span><span class="d muted" style="font-size:11px">${lP.length ? 'VS ' + (y - 1) : ''}</span></div>`;
-  liste.slice(0, S.allCat ? 99 : 8).forEach(n => h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))} <span class="muted">›</span></span></button>`);
-  if (liste.length > 8) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + liste.length + ') ▾'}</button>`;
+  // (9.141, Théo) Tout : rangé par famille (fixes, quotidien, plaisir), les 3 plus grosses de chaque ; Charges / Plaisir : dans l'ordre de l'anneau (8 premières)
+  const gk = k => cl.filter(n => fam(n) === k), rows = v === 'tout' ? [...gk('fix'), ...gk('quo'), ...gk('pla')] : liste, base = v === 'tout' ? ['fix', 'quo', 'pla'].flatMap(k => gk(k).slice(0, 3)) : liste.slice(0, 8), shown = S.allCat ? rows : base;
+  shown.forEach(n => { const [cc, oo] = teinteLigne(v, fam(n), rows.indexOf(n)); h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%;background:${cc};opacity:${oo}"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))} <span class="muted">›</span></span></button>`; });
+  if (rows.length > base.length) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + rows.length + ') ▾'}</button>`;
   return h;
 }
 function statsAnnee(y) {
@@ -6192,13 +6197,17 @@ function statsMois(y, m) {
   const fini = y * 12 + m < nowYM() && nAct >= 3; // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
   h += `<div class="sec"><span>PAR CATÉGORIE ${qi('parCat')}</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
   // (9.93) les charges fixes sur une ligne repliable : le loyer n'écrase plus les barres des dépenses courantes
-  const barre = (x, mx) => `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? 'var(--bad)' : 'var(--ink2)'}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? deltaMoy(pct(x.v, x.moy)) : ''}</span></button>`;
-  const LC = l.filter(x => estCourante(x.n)), LF = l.filter(x => !estCourante(x.n)), echelle = L => Math.max(1, ...L.map(x => Math.max(x.v, x.moy)));
-  const mxC = echelle(LC); LC.forEach(x => h += barre(x, mxC));
+  const barre = (x, mx) => `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? `linear-gradient(90deg,color-mix(in srgb,${x.cc} ${Math.round(x.oo * 100)}%,transparent) ${x.moy / x.v * 100}%,var(--bad) ${x.moy / x.v * 100}%)` : `color-mix(in srgb,${x.cc} ${Math.round(x.oo * 100)}%,transparent)`}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? deltaMoy(pct(x.v, x.moy)) : ''}</span></button>`;
+  // (9.141, Théo) comme Année : la liste suit la vue (Tout · Charges · Plaisir), rangée par famille, barres aux couleurs de l'anneau ; le dépassement de ta moyenne reste en rouge (la barre garde sa couleur jusqu'au trait, le surplus est rouge)
+  const vM = ['tout', 'cha', 'pla'].includes(S.anVue) ? S.anVue : 'tout', EM = essentiels(), XM = exclusSerie(), famM = n => familleDe(n, EM, XM), ordF = { fix: 0, quo: 1, pla: 2 };
+  const lv = l.filter(x => vM === 'tout' || (vM === 'cha') === (famM(x.n) !== 'pla')); lv.forEach((x, i) => { [x.cc, x.oo] = teinteLigne(vM, famM(x.n), i); });
+  if (vM === 'tout') lv.sort((a, b) => ordF[famM(a.n)] - ordF[famM(b.n)] || b.v - a.v);
+  const LC = lv.filter(x => famM(x.n) !== 'fix'), LF = lv.filter(x => famM(x.n) === 'fix'), echelle = L => Math.max(1, ...L.map(x => Math.max(x.v, x.moy)));
   if (LF.length) {
-    h += `<button class="sbar" data-act="mois-fix" style="width:100%;margin-top:6px"><span class="n" style="width:auto;flex:1">CHARGES FIXES ET ABONNEMENTS ${S.moisFix ? '▴' : '▾'}</span><span class="v">${e0(LF.reduce((t, x) => t + x.v, 0))}</span><span class="d"></span></button>`;
+    h += `<button class="sbar" data-act="mois-fix" style="width:100%"><span class="n" style="width:auto;flex:1">CHARGES FIXES ET ABONNEMENTS ${S.moisFix ? '▴' : '▾'}</span><span class="v">${e0(LF.reduce((t, x) => t + x.v, 0))}</span><span class="d"></span></button>`;
     if (S.moisFix) { const mxF = echelle(LF); LF.forEach(x => h += barre(x, mxF)); }
   }
+  const mxC = echelle(LC); LC.forEach(x => h += barre(x, mxC));
   return h + T;
 }
 
