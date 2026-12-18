@@ -815,7 +815,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.142';
+const VERSION = '9.143';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1798,8 +1798,24 @@ function majDate() {
   const etaitCourant = S.y === now.getFullYear() && S.m === now.getMonth() + 1;
   now = n2; if (etaitCourant) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; }
 }
+// (9.143, Théo) pile des écrans : « retour » revient à l'écran d'avant (onglet, vue Stats, filtre du Journal, mois), pas toujours à l'accueil
+const PILE = [], PILE_MAX = 30; let ecranPrec = null, enRetour = false;
+const ecranNow = () => ({ tab: S.tab, sv: S.statsVue, f: { cat: S.filtre.cat, grp: S.filtre.grp, q: S.filtre.q || '' }, y: S.y, m: S.m, cm: S.y === now.getFullYear() && S.m === now.getMonth() + 1, nav: S.navStats });
+const cleEcran = e => e.tab + (e.tab === 'stats' ? '|' + e.sv : e.tab === 'journal' ? '|' + (e.f.cat || '') + '|' + (e.f.grp || '') : '');
+function suivrePile() {
+  const cur = ecranNow();
+  if (cur.tab === 'home') PILE.length = 0; // (9.143) arrivé sur l'accueil : plus rien « avant », le retour ne rouvre pas les écrans déjà quittés
+  else if (ecranPrec && !enRetour && cleEcran(cur) !== cleEcran(ecranPrec)) { if (!PILE.length || cleEcran(PILE[PILE.length - 1]) !== cleEcran(ecranPrec)) PILE.push(ecranPrec); if (PILE.length > PILE_MAX) PILE.shift(); }
+  ecranPrec = cur;
+}
+function retourPile() { // vrai si on est revenu à un écran d'avant
+  while (PILE.length && cleEcran(PILE[PILE.length - 1]) === cleEcran(ecranNow())) PILE.pop();
+  const e = PILE.pop(); if (!e) return false;
+  enRetour = true; try { S.tab = e.tab; S.statsVue = e.sv; S.filtre = { cat: e.f.cat, grp: e.f.grp, q: e.f.q }; if (e.cm) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; } else { S.y = e.y; S.m = e.m; } S.navStats = e.tab === 'stats' ? e.nav : 0; /* mois en cours d'aujourd'hui si l'écran le montrait (minuit passé), sinon le mois qu'il montrait */ S.retourAnnee = 0; rendre(); scrollTo(0, 0); } finally { enRetour = false; }
+  return true;
+}
 function rendre(silencieux) {
-  majDate();
+  majDate(); suivrePile();
   memo = new Map(); S._jeu = null;
   clearTimeout(S._ann); S._ann = setTimeout(() => { try { suiviTirelires(); } catch (e) {} try { annoncerJeu(); } catch (e) {} try { figerJeu(); } catch (e) {} }, 900);
   const st = statut(S.y, S.m);
@@ -6760,7 +6776,7 @@ addEventListener('popstate', () => {
   else if (pl && pl.classList.contains('on')) fermerPlein();
   else if ($('#sheet').classList.contains('on') && S.form && S.form.mode === 'achats' && ONGLETS_ACH.includes(S.form.retour)) { ouvrirOngletAchats(S.form.retour, true); armerRetour(); } // (9.127, utilisateur) retour des réglages → l'onglet de départ
   else if ($('#sheet').classList.contains('on')) fermer();
-  else if (S.tab === 'stats' && S.statsVue === 'mois' && S.retourAnnee) { S.retourAnnee = 0; S.statsVue = 'annee'; rendre(true); scrollTo(0, 0); } // (9.123, utilisateur)
+  else if (retourPile()) { /* (9.143) écran d'avant */ }
   else if (S.tab !== 'home') { if (S.navStats) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; S.navStats = 0; } S.tab = 'home'; S.filtre.cat = null; S.filtre.grp = null; rendre(); scrollTo(0, 0); }
   else toast("Tu es sur l'accueil. Pour quitter, utilise le bouton ou le geste « accueil » du téléphone");
   armerRetour(); // la garde est reposée tout de suite : le prochain « retour » reste aussi dans l'appli

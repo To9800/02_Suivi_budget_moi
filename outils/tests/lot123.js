@@ -50,7 +50,7 @@ const somme = a => a.reduce((t, x) => t + x, 0);
   const jj = await P.p.evaluate(() => ({ tab: S.tab, v: S.statsVue }));
   ok('J_retour', jj.tab === 'stats' && jj.v === 'annee', jj);
   // K (code-donnees) : Stats › ‹ 2025, retour du téléphone → Accueil au mois en cours ; ‹ puis saisie = mois affiché
-  await P.p.evaluate(() => { S.tab = 'stats'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; rendre(true); document.querySelector('[data-act="an-y"]').click(); armerRetour(); });
+  await P.p.evaluate(() => { PILE.length = 0; S.tab = 'home'; S.statsVue = 'annee'; S.y = 2026; S.m = 12; rendre(true); S.tab = 'stats'; rendre(true); document.querySelector('[data-act="an-y"]').click(); armerRetour(); }); // (9.143) arrivé de l'accueil
   await P.p.evaluate(() => history.back()); await P.p.waitForTimeout(400);
   const kk = await P.p.evaluate(() => { const a = { tab: S.tab, y: S.y, m: S.m, nav: !!S.navStats }; document.querySelector('[data-act="prev"]').click(); ouvrirSaisie(null); a.saisie = S.form.y + '-' + S.form.m; fermer(); return a; });
   ok('K_retourTel', kk.tab === 'home' && kk.y === 2026 && kk.m === 12 && !kk.nav && kk.saisie === '2026-11', kk);

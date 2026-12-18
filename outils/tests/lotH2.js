@@ -83,7 +83,7 @@ function donnees() {
     Rr.b2 = await back();                                 // déjà sur l'accueil : reste (avertissement)
     await p.click('[data-act="tab:journal"]'); await p.waitForTimeout(300);
     await p.click('[data-act="tab:prevu"]'); await p.waitForTimeout(300);
-    Rr.b3 = await back();                                 // prévu → accueil
+    Rr.b3 = await back();                                 // (9.143) prévu → journal (l'écran d'avant)
     // plusieurs ouvertures/fermetures au bouton ✕
     for (let i = 0; i < 3; i++) { await p.click('.fab'); await p.waitForTimeout(250); await p.click('#sheetIn [data-act=close]'); await p.waitForTimeout(250); }
     await p.click('[data-act=gear]'); await p.waitForTimeout(300); Rr.reglages = await etat();
@@ -93,7 +93,7 @@ function donnees() {
     await p.click('[data-act="tab:stats"]'); await p.waitForTimeout(300);
     await p.click('.fab'); await p.waitForTimeout(250);
     Rr.b6 = await back();                                 // ferme la feuille, reste sur stats
-    Rr.b7 = await back();                                 // stats → accueil
+    Rr.b7 = await back();                                 // (9.143) stats → journal (l'écran d'avant)
     // plein écran (affiche de succès) au-dessus d'une feuille
     await p.evaluate(() => { S.form = { mode: 'videotheque' }; rendreForm(); ouvrirSheet(); }); await p.waitForTimeout(300);
     const aff = await p.$('#sheetIn [data-act=plein]'); if (aff) { await aff.click(); await p.waitForTimeout(300); }
@@ -108,8 +108,8 @@ function donnees() {
     Rr.b12 = await back();                                // 9.15 : reste dans l'appli
     await back(); await back(); Rr.b13 = await back();   // plusieurs retours rapides : toujours l'appli, page non vide
     ok.retour = Rr.saisieOuverte.sheet && !Rr.b1.sheet && Rr.b1.url === '/index.html' && Rr.b2.url === '/index.html' && Rr.b2.tab === 'home' && Rr.b2.corps
-      && Rr.b3.tab === 'home' && Rr.b3.url === '/index.html' && Rr.reglages.sheet && !Rr.b4.sheet && Rr.b4.url === '/index.html' && !Rr.b5.sheet && Rr.b5.url === '/index.html'
-      && !Rr.b6.sheet && Rr.b6.tab === 'stats' && Rr.b7.tab === 'home' && Rr.b7.url === '/index.html'
+      && Rr.b3.tab === 'journal' && Rr.b3.url === '/index.html' && Rr.reglages.sheet && !Rr.b4.sheet && Rr.b4.url === '/index.html' && !Rr.b5.sheet && Rr.b5.url === '/index.html'
+      && !Rr.b6.sheet && Rr.b6.tab === 'stats' && Rr.b7.tab === 'journal' && Rr.b7.url === '/index.html'
       && (!aff || (Rr.pleinOuvert.plein && !Rr.b8.plein && Rr.b8.sheet && !Rr.b9.sheet && Rr.b9.url === '/index.html'))
       && Rr.storyOuverte.story && !Rr.b10.story && Rr.b10.url === '/index.html' && Rr.b11.url === '/index.html' && Rr.b12.url === '/index.html' && Rr.b13.url === '/index.html' && Rr.b13.corps;
     await p.goto('http://app.test/index.html'); await p.waitForTimeout(2500);
