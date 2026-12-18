@@ -2330,6 +2330,22 @@ function carteDepart() { if (!avantDebut()) return ''; const pm = departMois(), 
     ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… dans Réglages')}
     ${l(nT > 0, 'tir-new', 'Une tirelire de projet (facultatif)', nT ? nT + ' tirelire' + (nT > 1 ? 's' : '') : 'un voyage, un achat…')}
     ${l(false, 'depart-solde', 'Le 1er ' + esc(MOIS[pm.m - 1].toLowerCase()) + ' : mon solde', 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}</div>`; }
+// (9.147) Check-up de démarrage (appli commune sans tableur) : 5 gestes, cochés tout seuls quand ils sont faits ; « masquer » le range pour de bon.
+function carteDemarrage() {
+  if (!DEPART_SANS_TABLEUR || S.api || S.mode !== 'tel' || LS.get('demOk', false) || !S.data) return '';
+  const y = new Date().getFullYear(), nE = (S.data.echeancier || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length;
+  const dep = S.journal.some(e => !e.deleted), sol = typeof (S.data.soldes || {})[String(y)] === 'number', sauv = !!(LS.get('svg', null) || LS.get('expLe', null));
+  const l = (ok, act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${ok ? '✅' : '⬜'} ${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
+  const n = [dep, nE > 0, nB > 0, sol, sauv].filter(Boolean).length;
+  return `<div class="alerts"><div class="ah"><span>🎒 BIEN DÉMARRER · ${n}/5</span><button data-act="dem-ok" class="muted" style="font-size:12px;background:none;border:0">masquer</button></div>
+    <div class="note" style="display:block;margin:4px 0 8px">${n === 5 ? 'Tout est prêt ✓ Tu peux masquer cette carte.' : 'Cinq gestes, dans l\'ordre que tu veux. Chacun se coche tout seul.'}</div>
+    ${l(dep, 'saisie', 'Noter ma première dépense', dep ? 'c\'est fait ✓' : 'touche + : le montant, la catégorie, Entrée')}
+    ${l(nE > 0, 'dem-prevu', 'Ce que je reçois et mes prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'salaire ou argent de poche, loyer, abonnements… dans Prévu')}
+    ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… un montant par mois')}
+    ${l(sol, 'ctrl', 'Mon solde de départ', sol ? 'noté ✓' : 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}
+    ${l(sauv, 'dem-sauv', 'Ma sauvegarde', sauv ? 'faite ✓ (pense à la refaire de temps en temps)' : 'dans ton Drive, ou un fichier : si tu perds ton téléphone, tout se retrouve')}
+    </div>`;
+}
 function vueAccueil() {
   if (avantDebut()) { const pm = departMois(), p0 = premierMois(); if (p0 && S.y * 12 + S.m < p0.y * 12 + p0.m) { const nm = MOIS[pm.m - 1].toLowerCase(); // (9.77) avant le départ : seulement la préparation
     return bandeauTel() + carteDepart() + `<div class="note" style="display:block;margin-top:12px">Rendez-vous le <b>1er ${esc(nm)} ${pm.y}</b> : ta jauge, ton argent du mois et ton ticket apparaîtront ici. En attendant, touche <b>›</b> en haut pour voir ce que donnera ${esc(nm)}.</div>`; } }
@@ -2338,7 +2354,7 @@ function vueAccueil() {
   // 9.37 (Théo) : mois en cours → le grand chiffre = ce qu'il y a sur les comptes ; les espèces sont rappelées en dessous
   const avA = b.st === 'cours' ? avanceTotal() : 0, ps = solde && sc != null && b.st === 'cours' ? partageSolde(sc + avA) : null; // (9.100) revenu du mois prochain déjà reçu
   const val = ps ? ps.banque : solde ? sc : b.restant;
-  let h = bandeauTel() + carteDepart() + carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
+  let h = bandeauTel() + carteDemarrage() + carteDepart() + carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
   if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
@@ -7022,6 +7038,9 @@ document.addEventListener('click', ev => {
     case 'tir-pick': { const f = S.form; f.lib = libAvecTirelire(f.lib, el.dataset.n); rendreForm(); break; }
     case 'depart-prevu': { const pm = departMois(); if (pm) { S.y = pm.y; S.m = pm.m; } S.tab = 'prevu'; rendre(); scrollTo(0, 0); break; } // (9.77)
     case 'go-budgets': S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); break;
+    case 'dem-ok': LS.set('demOk', true); rendre(); break;
+    case 'dem-prevu': S.tab = 'prevu'; rendre(); scrollTo(0, 0); break;
+    case 'dem-sauv': ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); break;
     case 'depart-solde': toast('Le 1er jour, ouvre l\'appli : la carte « Nouveau mois » te demandera ton solde'); break;
     case 'tir-new': S.form = { mode: 'tiredit' }; rendreForm(); ouvrirSheet(); setTimeout(() => { const i = $('#tirn'); if (i) i.focus(); }, 50); break;
     case 'tir-ok': { const f = S.form, n = String(f.n || '').replace(/·/g, ' ').replace(/\s+/g, ' ').trim(), o = numTxt(String(f.o || '')), T = tirelires();

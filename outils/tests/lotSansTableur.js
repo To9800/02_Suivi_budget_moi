@@ -44,6 +44,12 @@ async function ouvrir(b, G, scriptAppels) {
   await p.waitForTimeout(1500);
   const c = await p.evaluate(() => ({ l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), q: S.queue.length, n: S.journal.length, rej: LS.get('rejets', []), form: S.form && Object.keys(S.form), t: (document.querySelector('.toast')||{}).innerText, err: ($('#ferr')||{}).textContent, sheet: ($('#sheetIn')||{}).innerText.slice(0,300) }));
   ok('C_saisie', c.l && c.q === 0 && sc.n === 0, c);
+  const dm = await p.evaluate(() => { fermer(); S.tab = 'home'; rendre(); return $('#view').innerText; });
+  ok('C2_checkup', /BIEN DÉMARRER · 1\/5/.test(dm) && /Noter ma première dépense\s*\n?c'est fait/.test(dm), dm.slice(0, 300));
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-checkup.png') });
+  const dm2 = await p.evaluate(() => { document.querySelector('[data-act="dem-ok"]').click(); return /BIEN DÉMARRER/.test($('#view').innerText); });
+  ok('C3_masquer', dm2 === false, dm2);
+  await p.evaluate(() => { LS.del('demOk'); rendre(); });
   // D : réouverture
   await p.reload(); await p.waitForTimeout(2500);
   const d = await p.evaluate(async () => { await rafraichir(true); return { lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')) }; });
