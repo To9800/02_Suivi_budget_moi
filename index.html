@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.151';
+const VERSION = '9.152';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6540,6 +6540,23 @@ async function creerFichierSync() {
   } catch (e) { S.busy = false; dire("Le fichier n'a pas pu être créé. Vérifie ta connexion, puis touche « Créer mon fichier » pour réessayer."); }
   if (S.queue.length) pomper(); // une dépense notée pendant l'attente part maintenant
 }
+// Dit en une phrase en quoi le fichier (a) diffère du téléphone (b) : sans cela, « ça ne marche pas » ne veut rien dire pour la personne.
+function ecartDonnees(a, b) {
+  const J = d => d.journal || [], ja = J(a), jb = J(b);
+  if (ja.length !== jb.length) return 'le fichier contient ' + ja.length + ' ligne' + (ja.length > 1 ? 's' : '') + ' de dépenses, le téléphone ' + jb.length;
+  const cm = ['mois', 'lib', 'cat', 'montant', 'date', 'row'];
+  for (let i = 0; i < jb.length; i++) { const x = ja[i], y = jb[i], k = cm.find(c => String(x[c] == null ? '' : x[c]) !== String(y[c] == null ? '' : y[c]));
+    if (k) return 'dépense « ' + y.lib + ' » du ' + y.mois + ' : ' + k + ' « ' + (x[k] == null ? 'vide' : x[k]) + ' » dans le fichier, « ' + (y[k] == null ? 'vide' : y[k]) + ' » sur le téléphone'; 
+    if (!!x.especes !== !!y.especes || !!x.enLigne !== !!y.enLigne) return 'dépense « ' + y.lib + ' » : le « payé en » diffère'; }
+  const sec = [['catégorie', 'categories', c => [c.nom, c.groupe, c.type, c.budget, c.suivi]], ['prélèvement', 'echeancier', e => [e.lib, e.cat, e.montant, e.freq, e.jour, e.pause]], ['élément « À venir »', 'avenir', v => [v.mois, v.lib, v.montant, v.fait]]];
+  for (const [nom, cle, f] of sec) { const A = (a[cle] || []).map(f), B = (b[cle] || []).map(f);
+    if (A.length !== B.length) return nom + 's : ' + A.length + ' dans le fichier, ' + B.length + ' sur le téléphone';
+    for (let i = 0; i < B.length; i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) return nom + ' « ' + B[i][0] + ' » : ' + JSON.stringify(A[i]) + ' dans le fichier, ' + JSON.stringify(B[i]) + ' sur le téléphone'; }
+  if (JSON.stringify(a.soldes || {}) !== JSON.stringify(b.soldes || {})) return 'soldes de départ';
+  if (JSON.stringify(a.controle) !== JSON.stringify(b.controle)) return 'contrôle du solde';
+  if ((a.debut || null) !== (b.debut || null)) return 'date de départ des prélèvements (' + (a.debut || 'vide') + ' dans le fichier, ' + (b.debut || 'vide') + ' sur le téléphone)';
+  return 'différence dans les réglages du budget';
+}
 async function passerAuFichier() {
   const z = $('#ferr'), dire = x => { if (z) z.textContent = x; };
   const u = String((S.form && S.form.syncUrl) || '').trim();
@@ -6563,7 +6580,7 @@ async function passerAuFichier() {
     // Le fichier doit contenir exactement ce qu'il y a sur le téléphone (réglages et défis mis à part : ils partent juste après).
     // + chaque ligne du Journal (date, espèces, en ligne) et la date de départ : un fichier dont les dates n'ont pas été reconnues fausserait les séries.
     const rs = d => resumeDonnees(Object.assign({}, d, { prefs: null, defis: null, debut: null })) + JSON.stringify([(d.journal || []).map(l => [l.row, l.mois, l.lib, l.cat, Number(l.montant), l.date || null, !!l.especes, !!l.enLigne]), d.debut || null]);
-    if (rs(fic) !== rs(telD)) throw new Error("ton fichier ne contient pas exactement tes dépenses d'aujourd'hui (en as-tu noté depuis l'étape 1 ?) : touche « Mettre mon fichier à jour » à l'étape 1, puis recommence ici");
+    if (rs(fic) !== rs(telD)) throw new Error("ton fichier ne contient pas exactement les mêmes données que ton téléphone (" + ecartDonnees(fic, telD) + "). Touche « Mettre mon fichier à jour » à l'étape 1, puis recommence ici");
     const r2 = await m.appel({ action: 'data', key: S.key }); // une saisie faite pendant la vérification : on annule
     if (!r2 || !r2.ok || rs(r2.data) !== rs(telD) || S.queue.length) throw new Error('une dépense a été notée pendant la vérification : réessaie');
   } catch (e) { S.busy = false; if (S.queue.length) pomper(); return dire('Rien n\'a changé : ' + (e instanceof TypeError ? 'pas de connexion. Vérifie ton réseau et réessaie' : (e && e.message || e)) + '.'); }

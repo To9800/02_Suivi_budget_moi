@@ -32,11 +32,12 @@
     const der = Object.keys(o.v).reduce((m, k) => Math.max(m, +k), 0), larg = o.c;
     const num = d => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5);
     const val = x => x && typeof x === 'object' && x.$d ? (serie ? num(x.$d) : x.$d.slice(8, 10) + '/' + x.$d.slice(5, 7) + '/' + x.$d.slice(0, 4)) : (x === undefined || x === null ? '' : x);
-    const type = g => !g ? '' : g === 'Revenus' ? 'Revenu' : g === 'Épargne' ? 'Épargne' : 'Dépense';
+    // Même règle que moteur.js (typeDe) et que la formule Paramètres!C du fichier : « Retrait » si le nom d'une catégorie d'Épargne commence par « retrait »
+    const type = (g, nom) => !g ? '' : g === 'Revenus' ? 'Revenu' : g === 'Épargne' ? (/^retrait/.test(String(nom || '').toLowerCase()) ? 'Retrait' : 'Épargne') : 'Dépense';
     const G = [];
     for (let r = 1; r <= der; r++) {
       const L = (o.v[r] || []).map(val); while (L.length < larg) L.push('');
-      if (nom === 'Paramètres' && r >= 10 && r <= 40) L[2] = type(String(L[1] || '').trim()); // colonne « Type » (formule dans le fichier)
+      if (nom === 'Paramètres' && r >= 10 && r <= 40) L[2] = type(String(L[1] || '').trim(), L[0]); // colonne « Type » (formule dans le fichier)
       G.push(L.slice(0, larg));
     }
     return G.length ? G : [['']];
@@ -216,6 +217,14 @@
         rows[r0][13] = MOIS_NOMS[m] + ' ' + y;
       }
     }
+    // Titres au-dessus des données, comme dans le fichier budget d'origine. Le script ne lit jamais ces lignes (Journal et Échéancier dès la ligne 5,
+    // À venir dès la ligne 4, catégories A10:E40) ; une case déjà remplie n'est jamais écrasée.
+    const TITRES_LIGNES = { 'Journal': [4, ['Mois', 'Libellé', 'Catégorie', 'Montant'], 14], 'Échéancier': [4, ['Libellé', 'Catégorie', 'Montant', 'Fréquence', 'Jour du mois', 'Premier mois', 'Dernier mois', 'Depuis (année)', "Jusqu'à (année)", 'En pause'], 10],
+      'Paramètres': [9, ['Catégorie', 'Groupe', 'Type', 'Budget', 'Suivi du budget'], 5], 'À venir': [3, ['Mois', 'Libellé', 'Catégorie', 'Montant', 'Fait', 'Jour du mois'], 6] };
+    function poserTitres(G) {
+      Object.keys(TITRES_LIGNES).forEach(t => { const [lig, noms] = TITRES_LIGNES[t], R = G[t]; while (R.length < lig) R.push([]); const L = R[lig - 1];
+        noms.forEach((n, i) => { while (L.length <= i) L.push(''); if (L[i] === '' || L[i] === undefined) L[i] = n; }); });
+    }
     // Écrit des lignes par paquets de 1 500 (une requête Sheets trop grosse échouerait dans quelques années)
     async function ecrireParPaquets(id, base, q, parOnglet) {
       for (const t of Object.keys(parOnglet)) {
@@ -228,6 +237,7 @@
       const M = await opt.moteur(), C = M.instantane(); if (!C) throw new Error('aucune donnée sur ce téléphone');
       const noms = ['Paramètres', 'Journal', 'Échéancier', 'À venir'], G = {}; noms.forEach(t => { G[t] = C.onglets[t] ? grille(C.onglets[t], t, true) : [['']]; });
       prolongerMois(G['Paramètres']);
+      poserTitres(G);
       const q = n => "'" + n.replace(/'/g, "''") + "'", base = 'https://sheets.googleapis.com/v4/spreadsheets';
       let url = null, ids = {};
       if (id) { // fichier déjà créé : on le retrouve (supprimé ou à la corbeille → on en crée un autre)
@@ -256,6 +266,8 @@
       const fmtDate = (sid, l0, l1, c0, c1) => ({ repeatCell: { range: { sheetId: sid, startRowIndex: l0, endRowIndex: l1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/mm/yyyy' } } }, fields: 'userEnteredFormat.numberFormat' } });
       const rq = [];
       if (ids['Journal'] != null) rq.push(fmtDate(ids['Journal'], 4, undefined, 12, 13));
+      Object.keys(TITRES_LIGNES).forEach(t => { if (ids[t] == null) return; const [lig, , larg] = TITRES_LIGNES[t];
+        rq.push({ repeatCell: { range: { sheetId: ids[t], startRowIndex: lig - 1, endRowIndex: lig, startColumnIndex: 0, endColumnIndex: larg }, cell: { userEnteredFormat: { backgroundColor: { red: .17, green: .17, blue: .17 }, textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 } } } }, fields: 'userEnteredFormat(backgroundColor,textFormat)' } }); });
       if (jour != null && ids['Paramètres'] != null) rq.push(fmtDate(ids['Paramètres'], 0, 1, 25, 26));
       if (rq.length) { try { await bu(rq); } catch (err) { /* mise en forme seulement */ } }
       if (jour != null && ids['Paramètres'] != null) { try { await bu([{ addNamedRange: { namedRange: { name: 'DebutEcheancier', range: { sheetId: ids['Paramètres'], startRowIndex: 0, endRowIndex: 1, startColumnIndex: 25, endColumnIndex: 26 } } } }]); } catch (err) { /* déjà là (fichier remis à jour) */ } }
