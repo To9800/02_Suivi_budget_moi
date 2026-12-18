@@ -22,6 +22,7 @@
   --nav:#2C2C2A;--navInk:#A9A79E;--navOn:#F1EFE8;
   --ok:#1D9E75;--okInk:#0F6E56;--warn:#BA7517;--warnInk:#854F0B;--bad:#D85A30;--badInk:#993C1D;
   --veil:rgba(28,27,25,.42);
+  --a1:#3F7FCF;--a2:#8F65D0;--a3:#D0588E;--a4:#A67848;
   --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif;
   --safeB:env(safe-area-inset-bottom,0px);
 }
@@ -31,6 +32,7 @@
   --nav:#0F0F0E;--navInk:#8E8C85;--navOn:#F1EFE8;
   --ok:#5DCAA5;--okInk:#5DCAA5;--warn:#EF9F27;--warnInk:#FAC775;--bad:#F0997B;--badInk:#F0997B;
   --veil:rgba(0,0,0,.6);
+  --a1:#6BA6EE;--a2:#B494EA;--a3:#EE86B3;--a4:#C79A68;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.45}
@@ -813,7 +815,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.138';
+const VERSION = '9.139';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6074,7 +6076,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   if (v === 'tout') {
     const K = ['fix', 'quo', 'pla'].filter(k => cl.some(n => fam(n) === k) || lP.some(n => fam(n) === k)); noms = K.map(k => FAM[k]); liste = cl; // (comptable) une famille de l'an passé seulement garde sa ligne
     vals = K.map(k => somme(cl.filter(n => fam(n) === k), tot)); valsP = K.map(k => somme(lP.filter(n => fam(n) === k), prev));
-    coul = K.map(k => k === 'fix' ? 'var(--ink3)' : k === 'quo' ? 'var(--ink)' : 'var(--acc,var(--ok))');
+    coul = K.map(k => k === 'fix' ? 'var(--ink3)' : k === 'quo' ? 'var(--a1)' : 'var(--a2)'); // (9.139, Théo) l'anneau n'emprunte plus le vert (= de côté) ni le blanc (= dépensé) de la barre dessous
     acts = K.map(k => `data-act="anvue" data-v="${k === 'pla' ? 'pla' : 'cha'}"`); // (9.126, Théo) toucher une famille ouvre sa vue
   } else {
     liste = cl.filter(dsV); const lPv = lP.filter(dsV);
@@ -6083,7 +6085,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
     noms = top.concat(avecR ? [reste.length === 1 ? reste[0] : reste.length ? 'Le reste (' + reste.length + ' catégories)' : 'Autres'] : []);
     vals = top.map(n => tot[n]).concat(avecR ? [somme(reste, tot)] : []);
     valsP = vP.concat(avecR ? [rP] : []);
-    const PAL = v === 'cha' ? ['var(--ink)', 'var(--acc,var(--ok))', 'var(--warn)', 'var(--ink3)'] : ['var(--acc,var(--ok))', 'var(--ink)', 'var(--warn)', 'var(--ink3)']; // couleurs bien distinctes ; le reste en gris pâle
+    const PAL = ['var(--a1)', 'var(--a2)', 'var(--a3)', 'var(--a4)']; // (9.139, Théo) couleurs d'anneau à part : jamais vert, blanc ni orange (réservés à la barre « sur 100 € gagnés ») ; le reste en gris
     coul = vals.map((_, i) => i < top.length ? PAL[i] : 'var(--ink3)');
     acts = top.map(n => `data-act="fiche" data-cat="${esc(n)}"`).concat(reste.length === 1 ? [`data-act="fiche" data-cat="${esc(reste[0])}"`] : []); // (9.126) toucher une catégorie ouvre sa fiche
   }
