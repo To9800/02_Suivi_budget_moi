@@ -126,6 +126,11 @@ async function ouvrir(b, G, scriptAppels) {
     await o.p.click('[data-act="fichier-import"]'); await o.p.waitForTimeout(2500);
     const l2 = await o.p.evaluate(() => ({ l: !!S.journal.find(e => /Boulangerie test/.test(e.lib || '')), mode: S.mode }));
     ok('L_importReglages', /TOUCHE ENCORE : REMPLACER PAR LE FICHIER/.test(l1.t) && l1.n === 0 && l2.l && l2.mode === 'tel', { l1: l1.t.slice(0, 300), l2 }); if (SHOTS) await o.p.screenshot({ path: path.join(SHOTS, 'sans-fichier.png') }); await o.ctx.close(); }
+  // M : une personne déjà reliée à son fichier Google (appli commune) ne voit pas « Où sont mes données » : son appli reste comme avant
+  { const o = await ouvrir(b, { fichiers: {}, sheets: {}, appels: [] }, { n: 0 });
+    await o.p.evaluate(() => { S.api = 'https://script.google.com/macros/s/x/exec'; S.key = 'k'; S.mode = 'fichier'; S.data = { categories: [], mois: [], soldes: {}, echeancier: [], journal: [], avenir: [], prefs: {}, controle: {} }; S.journal = []; });
+    const m1 = await o.p.evaluate(() => { try { $('#lock').hidden = true; ouvrirReglages(); return $('#sheetIn').innerText; } catch (e) { return 'ERR ' + e.message; } });
+    ok('M_commerSheetSansOptionTel', /Mode d'emploi/.test(m1) && !/Où sont mes données/.test(m1) && !/Pour aller plus loin/.test(m1) && /Lien de mon script/.test(m1), m1.slice(0, 300)); await o.ctx.close(); }
   // I : appli de Théo (index.html du dépôt 02) : option coupée
   const ths = path.join(DEPOT, 'index.html'); const t = fs.readFileSync(ths, 'utf8');
   ok('I_theo', DIR === DEPOT || (/const DEPART_SANS_TABLEUR = false;/.test(t) && /const TEL_DISPO = false;/.test(t)), 'ok');
