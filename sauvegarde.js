@@ -58,7 +58,7 @@
       for (let r = 5; r <= der; r++) {
         if ([0, 1, 2, 3].every(c => vide(val(r, c)))) continue;
         const d = val(r, 12);
-        R.rows.push([/^\d{4}-\d\d-\d\d$/.test(d) ? serie(d) : '', val(r, 0), val(r, 1), val(r, 2), val(r, 3), cp >= 0 ? val(r, cp) : '']);
+        R.rows.push([/^\d{4}-\d\d-\d\d/.test(d) ? serie(String(d).slice(0, 10)) : '', val(r, 0), val(r, 1), val(r, 2), val(r, 3), cp >= 0 ? val(r, cp) : '']);
       }
       R.larg = [95, 130, 230, 190, 95, 95]; R.date = [0]; R.euro = [4];
     } else if (nom === 'Échéancier') {

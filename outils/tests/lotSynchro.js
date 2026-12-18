@@ -78,6 +78,9 @@ async function ouvrir(b, G, scriptAppels) {
   sc.reponse = () => ({ ok: false, error: 'CLE', message: 'x' }); await p.click('[data-act="sync-go"]'); await p.waitForTimeout(800);
   const d2 = await p.evaluate(() => ({ e: $('#ferr').textContent, mode: S.mode }));
   ok('D_cle', /étape 3/.test(d1.e) && /étape 3/.test(d2.e) && d1.mode === 'tel' && d2.mode === 'tel', { d1, d2 });
+  sc.reponse = () => ({ ok: false, error: 'ERREUR', message: "Cannot read properties of null (reading 'getRange')" }); await p.click('[data-act="sync-go"]'); await p.waitForTimeout(800);
+  const d3 = await p.evaluate(() => ({ e: $('#ferr').textContent, mode: S.mode }));
+  ok('D2_mauvaisFichier', /mon fichier \(synchronisation automatique\)/.test(d3.e) && /Ouvrir mon fichier/.test(d3.e) && !/getRange/.test(d3.e) && d3.mode === 'tel', d3);
   // E : une dépense notée depuis la création → le fichier est périmé → refus, rien ne change
   const rouvrir = () => p.evaluate(u => { ouvrirReglages(); S.form = { mode: 'synchro', retour: 'donnees', syncUrl: u }; rendreForm(); }, URL).then(() => p.waitForTimeout(300));
   const snap = await donnees(); await saisir('Café test', '2,00'); await rouvrir();

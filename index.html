@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.150';
+const VERSION = '9.151';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6516,7 +6516,7 @@ function rendreSynchro() {
     ${bloc(1, !!fic, 'Sur ton téléphone : créer ton fichier', `Un fichier Google est créé dans ton Drive avec tes dépenses d'aujourd'hui.${fic ? ' Si tu en as noté depuis, touche « Mettre à jour ».' : ''}
       <div class="err" id="ferr1"></div><button class="${fic ? 'ghost' : 'go'}" data-act="sync-creer" style="margin-top:8px">${fic ? 'METTRE MON FICHIER À JOUR' : 'CRÉER MON FICHIER'}</button>
       ${fic ? `<a class="opt" href="${esc(fic.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier</span><span class="muted">↗</span></a>` : ''}`)}
-    ${bloc(2, false, 'Sur l\'ordinateur : coller le code', `Touche COPIER LE CODE, puis colle-le dans un message ou un mail que tu t\'envoies à toi-même. Sur ton ordinateur, ouvre ce message et ton fichier (« Ouvrir mon fichier » de l\'étape 1), puis le menu <b>Extensions › Apps Script</b>. Efface tout ce qui s\'y trouve, colle le code, puis clique sur l\'icône 💾.
+    ${bloc(2, false, 'Sur l\'ordinateur : coller le code', `Touche COPIER LE CODE, puis colle-le dans un message ou un mail que tu t\'envoies à toi-même. Sur ton ordinateur, ouvre ce message, puis le fichier <b>« Jauge · mon fichier (synchronisation automatique) »</b> (bouton « Ouvrir mon fichier » de l\'étape 1 : <b>pas</b> « Jauge · sauvegarde »), puis le menu <b>Extensions › Apps Script</b>. Efface tout ce qui s\'y trouve, colle le code, puis clique sur l\'icône 💾.
       <button class="ghost" data-act="sync-code" style="margin-top:8px">COPIER LE CODE</button>`)}
     ${bloc(3, false, 'Sur l\'ordinateur : choisir ta clé', `Recharge ton fichier : un menu <b>Budget</b> apparaît. Clique sur <b>Budget › Choisir ma clé</b>, tape cette clé, puis retape-la pour confirmer. Touche COPIER MA CLÉ et envoie-la-toi comme le code. Garde-la : c'est ton mot de passe.
       <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
@@ -6556,6 +6556,7 @@ async function passerAuFichier() {
     if (!j || !j.ok || !j.data) {
       if (j && j.error === 'SANS_CLE') throw new Error("la clé n'est pas encore enregistrée dans ton fichier : refais l'étape 3");
       if (j && j.error === 'CLE') throw new Error("la clé enregistrée dans ton fichier n'est pas celle de l'étape 3 : refais l'étape 3");
+      if (/Cannot read properties of null|getRange|getSheetByName|Onglet introuvable/i.test(String((j && j.message) || ''))) throw new Error("le code est dans un autre fichier que « Jauge · mon fichier (synchronisation automatique) » (le fichier « Jauge · sauvegarde » ne convient pas). Ouvre le bon fichier avec le bouton « Ouvrir mon fichier » de l'étape 1, puis refais l'étape 2");
       throw new Error((j && j.message) || 'fichier illisible');
     }
     fic = j.data;

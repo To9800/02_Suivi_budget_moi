@@ -34,6 +34,9 @@ const contenuJSON = () => { const f = Object.values(G.fichiers)[0]; return f ? J
   const cats = sh ? (sh.onglets['Catégories et budgets'] || []).slice(1, 5).map(L => L.slice(0, 3).join('|')) : [];
   ok('A_formatParametres', cats[0] === 'Salaire|Revenus|Revenu' && sh.onglets['Dépenses et revenus'][0].slice(0, 6).join('|') === 'Date|Mois compté|Libellé|Catégorie|Montant|Payé en', { cats, entete: sh && sh.onglets['Dépenses et revenus'][0] });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'svg-active.png') });
+  // A2 (9.151) : la colonne Date du Sheet lisible est remplie (le téléphone range « 2026-12-18T00:00:00 », avec l'heure)
+  { const jr = (sh && sh.onglets['Dépenses et revenus'] || []).slice(1).filter(L => L[2]); const sans = jr.filter(L => typeof L[0] !== 'number' || L[0] < 40000);
+    ok('A2_dateRemplie', jr.length > 0 && sans.length === 0, { n: jr.length, sans: sans.slice(0, 3) }); }
   // B : saisie → sauvegarde automatique (délai raccourci pour le test)
   const nAvant = G.appels.length;
   await p.evaluate(async () => { fermer(); ouvrirSaisie(null); S.form.montant = '4,20'; S.form.cat = 'Courses'; S.form.lib = 'Croissants'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 2500)); });
