@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.145';
+const VERSION = '9.146';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2435,6 +2435,8 @@ function montantLigne(t, v) {
   const plus = t === 'Revenu' || t === 'Retrait';
   return `<div class="a ${plus && v > 0 ? 'c-ok' : ''}">${plus ? (v < 0 ? '−' + e2(-v) : '+' + e2(v)) : (v < 0 ? '+' + e2(-v) : '−' + e2(v))}</div>`;
 }
+// (9.146, Théo) une ligne TOTAL en bas des listes (Journal, Prévu, tirelires) : plus besoin de calculer de tête
+const ligneTotal = (dep, rev, lab) => `<div class="sbar sbtot"><span class="n">${lab || 'TOTAL'}</span><span class="v" style="flex:1;width:auto">${dep ? '−' + e0(dep) : ''}${rev ? (dep ? ' · ' : '') + '+' + e0(rev) : ''}${!dep && !rev ? '0 €' : ''}</span></div>`;
 function htmlListe() {
   const l = lignesMois();
   if (!l.length && S.filtre.q) return `<div class="chips" style="margin-top:10px"><button class="chip ${S.filtre.anSeul ? '' : 'on'}" data-act="qan" data-v="0">Toutes les années</button><button class="chip ${S.filtre.anSeul ? 'on' : ''}" data-act="qan" data-v="1">${S.y} seulement</button></div><div class="empty">Aucune ligne ne correspond.</div>`;
@@ -2461,8 +2463,8 @@ function htmlListe() {
   }
   const lie = ra && S.filtre.cat && lieDe(S.filtre.cat), mo = lie ? motsLie(S.filtre.cat) : null; // (9.111) bilan de l'année : mises − gains
   if (lie) return `<div class="ticket" style="margin-top:14px"><div class="tl"><span>${mo[0].toUpperCase()} ${S.y}</span><span>−${e2(dep)}</span></div><div class="tl"><span>${mo[1].toUpperCase()} ${S.y}</span><span>+${e2(rev)}</span></div><div class="tl tot"><span>BILAN ${S.y}</span><span class="${rev >= dep ? 'c-ok' : ''}">${rev > dep ? '+' + e2(rev - dep) : rev < dep ? '−' + e2(dep - rev) : '0,00'}</span></div>${bilanDepuis(S.filtre.cat, lie)}<div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + lignePrevuAn() + rows;
-  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL SAISI ${S.y}</span><span>${dep ? sgnD(dep) : ''}${rev ? (dep ? ' · ' : '') + sgnR(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + lignePrevuAn() + rows;
-  return tete + `<div class="sec" style="margin-top:14px"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''}${S.filtre.q ? (S.filtre.anSeul ? ' EN ' + S.y : ' · TOUTES ANNÉES') : ''}</span><span>−${e0(dep)}${rev ? ' · +' + e0(rev) : ''}</span></div>` + rows + ligneRangeesSuivant();
+  if (ra) return `<div class="ticket" style="margin-top:14px"><div class="tl tot"><span>TOTAL SAISI ${S.y}</span><span>${dep ? sgnD(dep) : ''}${rev ? (dep ? ' · ' : '') + sgnR(rev) : ''}</span></div><div class="tl"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''} SUR ${Object.keys(parM).length} MOIS</span><span></span></div></div>` + lignePrevuAn() + rows + ligneTotal(dep, rev);
+  return tete + `<div class="sec" style="margin-top:14px"><span>${l.length} LIGNE${l.length > 1 ? 'S' : ''}${S.filtre.q ? (S.filtre.anSeul ? ' EN ' + S.y : ' · TOUTES ANNÉES') : ''}</span><span>−${e0(dep)}${rev ? ' · +' + e0(rev) : ''}</span></div>` + rows + ligneTotal(dep, rev) + ligneRangeesSuivant();
 }
 // (9.120, Théo) en bas de la liste du mois : les lignes payées ce mois-ci mais comptées pour le mois suivant (« Compter pour le mois prochain »)
 function ligneRangeesSuivant() {
@@ -2487,7 +2489,7 @@ function vueJournal() {
   if (oc.length && !S.filtre.cat) {
     h += `<div id="prelev" ${S.filtre.q ? 'hidden' : ''}><div class="sec"><span>PRÉLÈVEMENTS AUTO (ÉCHÉANCIER)</span><span>${oc.length}</span></div>`;
     oc.forEach(o => h += `<button class="jl" style="opacity:.6" data-act="ech" data-id="${o.id}" data-ctx="1"><div class="l"><div>${esc(o.lib)}</div><div class="c">${esc(o.cat)} · le ${o.jour}</div></div>${montantLigne(o.type, o.v)}</button>`);
-    h += '</div>';
+    h += ligneTotal(oc.filter(o => o.type !== 'Revenu' && o.type !== 'Retrait').reduce((t, o) => t + o.v, 0), oc.filter(o => o.type === 'Revenu' || o.type === 'Retrait').reduce((t, o) => t + o.v, 0), 'TOTAL PRÉLÈVEMENTS') + '</div>';
   }
   return h;
 }
@@ -2930,6 +2932,8 @@ function prevuTout() {
     const tot = z.filter(e => !e.pause).reduce((s, e) => s + (e.montant || 0) * (PARMOIS[e.freq] || 1 / 12), 0);
     h += `<div class="sec"><span>${esc(g.toUpperCase())}</span><span>≈ ${e0(tot)}/MOIS</span></div>` + z.map(ligne).join('');
   });
+  { let dM = 0, rM = 0; actifs.filter(e => !e.pause && cm[e.cat]).forEach(e => { const v = (e.montant || 0) * (PARMOIS[e.freq] || 1 / 12); if (cm[e.cat].type === 'Revenu' || cm[e.cat].type === 'Retrait') rM += v; else dM += v; });
+    if (dM || rM) h += `<div class="sbar sbtot"><span class="n">TOTAL ≈ PAR MOIS</span><span class="v" style="flex:1;width:auto">${dM ? '−' + e0(dM) : ''}${rM ? (dM ? ' · ' : '') + '+' + e0(rM) : ''}</span></div>`; } // (9.146, Théo) tout l'échéancier actif, lissé par mois
   const orph = actifs.filter(e => !cm[e.cat]);
   if (orph.length) h += `<div class="sec"><span class="c-bad">CATÉGORIE INCONNUE</span></div>` + orph.map(ligne).join('');
   if (finis.length) {
@@ -3296,6 +3300,7 @@ function prevuMois() {
     const passe = o.k === 'e' && (st === 'passe' || (st === 'cours' && o.jour <= d)), plus = o.type === 'Revenu' || o.type === 'Retrait';
     h += `<button class="jl" data-act="${o.k === 'a' ? 'av' : 'ech'}" data-id="${o.id}" data-ctx="1" style="${passe ? 'opacity:.55' : ''}"><div class="l"><div>${esc(o.lib)}${o.k === 'a' ? ' <span class="stamp s-warn">PRÉVU</span>' : ''}</div><div class="c">${o.jour < 32 ? 'le ' + o.jour + ' · ' : ''}${esc(o.cat)}${passe ? ' · passé ✓' : ''}</div></div><div class="a ${plus ? 'c-ok' : ''}">${plus ? '+' : '−'}${e2(o.v)}</div></button>`;
   });
+  h += ligneTotal(dep, rev); // (9.146, Théo)
   return h;
 }
 
@@ -5426,6 +5431,7 @@ function blocTirelires() {
   let h = `<div class="sec"><span>MES TIRELIRES</span><button class="lnk" data-act="tir-new">+ NOUVELLE</button></div>`;
   if (!T.length) return h + `<div class="note" style="display:block;margin-top:0">Une tirelire = un projet (ex. « Japon »). Quand tu mets de côté, choisis-la sous « POUR UN PROJET » : tu vois ce qu'elle contient et combien il te faut par mois. C'est une <b>partie</b> de ton épargne, pas de l'argent en plus.</div>`;
   h += A.map(ligneTirelire).join('') || '<div class="empty">Aucune tirelire en cours.</div>';
+  if (A.length > 1) h += `<div class="sbar sbtot"><span class="n">TOTAL</span><span class="v" style="flex:1;width:auto">${e0(A.reduce((t, x) => t + (etatTirelire(x).total || 0), 0))} mis de côté</span></div>`; // (9.146, Théo)
   if (F.length) h += S.tirFinies ? F.map(ligneTirelire).join('') + `<button class="lnk" data-act="tir-finies" style="margin-top:6px">MASQUER LES TERMINÉES</button>` : `<button class="lnk" data-act="tir-finies" style="margin-top:6px">VOIR LES TERMINÉES (${F.length})</button>`;
   return h;
 }
