@@ -13,5 +13,7 @@
   "nom_script": "du budget",
   "id_fichier": "",
   "commentaire_fichier": "fichier de la personne",
-  "script_id": ""
+  "script_id": "",
+  "sans_tableur": true,
+  "tel_dispo": true
 }

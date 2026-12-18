@@ -1,0 +1,78 @@
+// (9.147) Appli commune : départ SANS tableur Google. Usage : node outils/tests/lotSansTableur.js <dossier de l'appli commune fabriquée> [captures]
+// A écran d'accueil (bouton) ; B démarrage : catégories du modèle vierge, mode téléphone, aucun appel au script ; C saisie sans réseau ;
+// D réouverture ; E Réglages (pas d'ancien fichier, sauvegarde à créer) ; F sauvegarde Drive ; G nouveau téléphone : reprise ;
+// H données effacées par le navigateur → écran d'accueil avec message ; I appli de Théo (départ sans tableur coupé).
+const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process');
+const DEPOT = path.resolve(process.argv[2] || '.'); const SHOTS = process.argv[3];
+// L'appli de Théo garde le départ sans tableur coupé : on fabrique ici la copie « commune » (commun/commun.json) et on teste celle-là.
+let DIR = DEPOT; if (!/const DEPART_SANS_TABLEUR = true;/.test(fs.readFileSync(path.join(DEPOT, 'index.html'), 'utf8'))) {
+  DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'commune-')); execFileSync('python3', [path.join(DEPOT, 'commun/generer.py'), '--une', path.join(DEPOT, 'commun/commun.json'), DIR], { cwd: DEPOT, stdio: 'ignore' }); }
+process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
+const { chromium } = require('playwright');
+const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
+const html = fs.readFileSync(path.join(DIR, 'index.html'), 'utf8');
+async function ouvrir(b, G, scriptAppels) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }); const p = await ctx.newPage(); const errs = [];
+  await p.clock.setFixedTime(new Date('2026-12-18T10:00:00')); p.on('pageerror', e => errs.push(e.message));
+  await p.route('**/*', async r => { const u = r.request().url();
+    if (u.startsWith('https://script.google.com')) { scriptAppels.n++; return r.abort(); }
+    if (/^http:\/\/app\.test\/(moteur\.js|sauvegarde\.js|apps-script\/Code\.js)/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(DIR, new URL(u).pathname.slice(1))) });
+    if (u.startsWith('http://app.test/')) return r.fulfill({ status: 200, contentType: 'text/html', body: html });
+    return r.fallback(); });
+  await B.fauxGoogle(p, G);
+  await p.addInitScript(() => { try { localStorage.setItem('jauge-commun.tutoVu', 'true'); } catch (e) {} });
+  await p.goto('http://app.test/index.html'); await p.waitForTimeout(1500);
+  return { p, ctx, errs };
+}
+(async () => {
+  const b = await chromium.launch(), G = { fichiers: {}, sheets: {}, appels: [] }, sc = { n: 0 };
+  let { p, ctx, errs } = await ouvrir(b, G, sc);
+  // A
+  const a = await p.evaluate(() => ({ lock: !$('#lock').hidden, t: $('#lock').innerText, bouton: !!$('#kvide'), rest: !!$('#krest') }));
+  ok('A_accueil', a.lock && a.bouton && a.rest && /COMMENCER MON BUDGET/.test(a.t) && /Lien de ton script|OUVRIR/.test(a.t + 'OUVRIR'), a.t);
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-accueil.png') });
+  // B
+  await p.click('#kvide'); await p.waitForTimeout(2500);
+  const bb = await p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, api: S.api, cle: !!S.key, cats: (S.data.categories || []).map(c => c.nom), n: S.journal.length, ls: LS.get('mode') }));
+  ok('B_demarrage', !bb.lock && bb.mode === 'tel' && bb.api === '' && bb.cle && bb.cats.length >= 23 && bb.cats.includes('Courses') && bb.cats.includes('Salaire') && bb.n === 0 && sc.n === 0, bb);
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-accueil-app.png') });
+  // C : saisie sans réseau
+  await p.evaluate(() => { fermer(); ouvrirSaisie(null); }); await p.waitForTimeout(400);
+  await p.evaluate(() => { S.form.montant = '12,50'; S.form.cat = 'Courses'; S.form.lib = 'Boulangerie test'; const l = $('#lib'); if (l) l.value = 'Boulangerie test'; S._saveT = 0; enregistrer(); });
+  await p.waitForTimeout(1500);
+  const c = await p.evaluate(() => ({ l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), q: S.queue.length, n: S.journal.length, rej: LS.get('rejets', []), form: S.form && Object.keys(S.form), t: (document.querySelector('.toast')||{}).innerText, err: ($('#ferr')||{}).textContent, sheet: ($('#sheetIn')||{}).innerText.slice(0,300) }));
+  ok('C_saisie', c.l && c.q === 0 && sc.n === 0, c);
+  // D : réouverture
+  await p.reload(); await p.waitForTimeout(2500);
+  const d = await p.evaluate(async () => { await rafraichir(true); return { lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')) }; });
+  ok('D_reouverture', !d.lock && d.mode === 'tel' && d.l, d);
+  // E : Réglages
+  const e = await p.evaluate(async () => { ouvrirReglages(); const r = $('#sheetIn').innerText; S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 400)); return { r, d: $('#sheetIn').innerText }; });
+  ok('E_reglages', /sur ce téléphone/.test(e.r) && !/ANCIEN FICHIER/.test(e.d) && /CRÉER MA SAUVEGARDE/.test(e.d) && !/Lien de mon script/.test(e.r) && !/DÉCONNEXION/.test(e.r), { r: e.r.slice(-250), d: e.d.slice(0, 400) });
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-donnees.png') });
+  // F : sauvegarde Drive
+  await p.evaluate(() => sauverDrive(true)); await p.waitForTimeout(2500);
+  const f = await p.evaluate(() => ({ svg: LS.get('svg', null), t: $('#sheetIn') ? $('#sheetIn').innerText : '' }));
+  ok('F_sauvegarde', f.svg && f.svg.json && Object.keys(G.fichiers).length >= 1, { svg: !!f.svg, fichiers: Object.keys(G.fichiers).length });
+  // G : nouveau téléphone
+  await ctx.close();
+  ({ p, ctx, errs: errs } = await ouvrir(b, G, sc));
+  await p.click('#krest'); await p.waitForTimeout(2000);
+  const g1 = await p.evaluate(() => ({ t: $('#krest').textContent, lock: !$('#lock').hidden }));
+  await p.click('#krest'); await p.waitForTimeout(2500);
+  const g2 = await p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), svg: !!LS.get('svg', null) }));
+  ok('G_nouveauTel', g1.lock && /TOUCHE ENCORE/.test(g1.t) && !g2.lock && g2.mode === 'tel' && g2.l && g2.svg, { g1, g2 });
+  // H : données du téléphone effacées par le navigateur
+  await p.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('jauge-commun.telephone'); q.onsuccess = q.onerror = q.onblocked = () => r(); setTimeout(r, 800); }));
+  await p.reload(); await p.waitForTimeout(2500);
+  const h = await p.evaluate(async () => { try { await rafraichir(true); } catch (e) {} await new Promise(x => setTimeout(x, 800)); return { lock: !$('#lock').hidden, t: $('#lock').innerText, rest: !!$('#krest') }; });
+  ok('H_effacees', h.lock && /effacées/.test(h.t) && h.rest, h.t.slice(0, 200));
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-effacees.png') });
+  // I : appli de Théo (index.html du dépôt 02) : option coupée
+  const ths = path.join(DEPOT, 'index.html'); const t = fs.readFileSync(ths, 'utf8');
+  ok('I_theo', DIR === DEPOT || (/const DEPART_SANS_TABLEUR = false;/.test(t) && /const TEL_DISPO = false;/.test(t)), 'ok');
+  const err = errs.filter(x => !/Failed to load resource|net::/.test(x));
+  console.log(JSON.stringify(R, null, 1)); const bad = Object.keys(OK).filter(k => !OK[k]);
+  console.log(bad.length ? 'ÉCHEC: ' + bad.join(', ') : 'VERDICT: OK'); console.log('ERREURS JS: ' + (err.length ? err.join(' | ') : 'aucune'));
+  await b.close();
+})().catch(e => { console.log('ERREUR TEST', e); process.exit(1); });

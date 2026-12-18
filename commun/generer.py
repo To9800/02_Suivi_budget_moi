@@ -38,6 +38,8 @@ def fabriquer(p):
     html = remplacer(html, 'const SAL_AVANCE = true;', f'const SAL_AVANCE = {"true" if p.get("sal_avance", False) else "false"};')   # (9.100) revenu reçu en avance ; (9.106) valeur par défaut de l'interrupteur Réglages › Reçu en avance (appli commune : coupé)
     html = remplacer(html, 'const RECUP_PREFS = true;', f'const RECUP_PREFS = {"true" if p.get("recup_prefs", False) else "false"};')   # (9.99) écran Récupérer mes réglages : Théo seulement
     html = remplacer(html, 'const LIVRETS_LIES = true;', f'const LIVRETS_LIES = {"true" if p.get("livrets_lies", False) else "false"};')   # lien livrets → Portefeuille : Théo seulement
+    html = remplacer(html, 'const DEPART_SANS_TABLEUR = false;', f'const DEPART_SANS_TABLEUR = {"true" if p.get("sans_tableur", False) else "false"};')   # (9.147) départ sans Google Sheets : appli commune seulement
+    html = remplacer(html, 'const TEL_DISPO = false;', f'const TEL_DISPO = {"true" if p.get("tel_dispo", False) else "false"};')   # (9.147) option « Où sont mes données » rallumée : appli commune seulement
     html = remplacer(html, r'const HEURES_SEMAINE_DEFAUT = [0-9.]+;', f'const HEURES_SEMAINE_DEFAUT = {p.get("heures_semaine", 35)};', regex=True)
     jd = '[' + ', '.join(f"['{a}', '{b}']" for a, b in p['jd_defaut']) + ']'   # jours avec dépenses non saisies (voyage)
     html = remplacer(html, "const JD_DEFAUT = [['2026-11-07', '2026-11-15']];", f'const JD_DEFAUT = {jd};')
