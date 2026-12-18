@@ -52,7 +52,7 @@ def fabriquer(p):
     gs = remplacer(gs, ' * BUDGET · API du budget (Apps Script)', f' * BUDGET · API {p["nom_script"]} (Apps Script)')
     gs = remplacer(gs, "const ID_FICHIER = '';", f"const ID_FICHIER = '{p['id_fichier']}'; // {p['commentaire_fichier']}")
     clasp = remplacer(lire('apps-script/.clasp.json'), r'"scriptId": "[^"]*"', f'"scriptId": "{p["script_id"]}"', regex=True)
-    return {'index.html': html, 'sw.js': sw, 'moteur.js': lire('moteur.js'), 'sauvegarde.js': lire('sauvegarde.js'), 'manifest.json': man, 'apps-script/Code.js': gs,
+    return {'index.html': html, 'sw.js': sw, 'moteur.js': lire('moteur.js'), 'sauvegarde.js': lire('sauvegarde.js'), 'importxlsx.js': lire('importxlsx.js'), 'manifest.json': man, 'apps-script/Code.js': gs,
             'apps-script/appsscript.json': lire('apps-script/appsscript.json'), 'apps-script/.clasp.json': clasp}
 
 # Valeurs propres à Théo qui ne doivent JAMAIS rester dans une copie

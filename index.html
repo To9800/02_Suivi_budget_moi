@@ -2331,6 +2331,25 @@ function carteDepart() { if (!avantDebut()) return ''; const pm = departMois(), 
     ${l(nT > 0, 'tir-new', 'Une tirelire de projet (facultatif)', nT ? nT + ' tirelire' + (nT > 1 ? 's' : '') : 'un voyage, un achat…')}
     ${l(false, 'depart-solde', 'Le 1er ' + esc(MOIS[pm.m - 1].toLowerCase()) + ' : mon solde', 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}</div>`; }
 // (9.147) Check-up de démarrage (appli commune sans tableur) : 5 gestes, cochés tout seuls quand ils sont faits ; « masquer » le range pour de bon.
+// (9.147) Tuile Réglages › « Pour aller plus loin » : les étapes suivantes, une par une, à cocher à la main (ou toutes seules quand l'appli le voit).
+const LOIN = [
+  ['cats', 'Mes catégories', 'Réglages › Catégories et budgets : renomme, ajoute les tiennes (8 places libres), touche ★ pour tes favorites.', 'Régler'],
+  ['ess', 'Mes essentiels', 'Touche une catégorie › « Ne casse pas mes séries » : coche les dépenses obligatoires (courses, coiffeur…). Elles ne cassent pas tes jours sans dépense.', 'Régler'],
+  ['tir', 'Une tirelire (facultatif)', 'Pour un projet : voyage, permis, ordinateur. Le cochon se remplit à chaque fois que tu mets de côté.', 'Créer'],
+  ['cote', 'Mettre de côté', '+ › Épargne › choisis ta tirelire sous « Pour un projet ». Pour un virement chaque mois : ouvre la tirelire › ↻ Programmer.', ''],
+  ['autres', 'Payé pour quelqu\'un', '+ › Dépense › 👥 Payé pour d\'autres : l\'appli note qu\'on te doit cet argent, sans fausser ton budget.', ''],
+  ['envies', 'Achats plaisir', 'Accueil › J\'ai envie de… : une envie notée attend 7 jours. Si tu y renonces, tu gagnes des points.', 'Accueil'],
+  ['fin', 'Fin du mois : contrôle du solde', 'Tape ce qu\'il y a sur ton compte : un écart proche de 0 € = rien d\'oublié ; sinon, cherche la dépense qui manque.', 'Contrôler'],
+  ['jeu', 'Le jeu et les bilans', 'Stats › Progrès : niveaux, défis du mois, séries de jours sans dépense. Stats › Année : le bilan de chaque année.', 'Voir']];
+function rendreLoin() {
+  const L = LS.get('loinOk', []), auto = { tir: tirelires().length > 0 };
+  const ok = id => auto[id] || L.includes(id), n = LOIN.filter(x => ok(x[0])).length;
+  $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES', 'reglages') + `<div class="grp" style="margin-top:14px">🧭 POUR ALLER PLUS LOIN · ${n}/${LOIN.length}</div>
+    <div class="note" style="display:block;margin-bottom:8px">À ton rythme, dans l'ordre que tu veux. Coche une étape quand c'est fait.</div>` + LOIN.map(x => `<div class="tl objl" style="align-items:flex-start;gap:10px;text-align:left">
+      <button data-act="loin-chk" data-id="${x[0]}" aria-label="Cocher" style="background:none;border:0;font-size:20px;padding:0;flex-shrink:0">${ok(x[0]) ? '✅' : '⬜'}</button>
+      <span style="white-space:normal;flex:1"><b style="font-weight:600">${esc(x[1])}</b><small class="muted" style="display:block;font-size:12px;margin-top:2px">${esc(x[2])}</small></span>
+      ${x[3] ? `<button class="ghost" data-act="loin-go" data-id="${x[0]}" style="flex-shrink:0;width:auto;padding:6px 10px;font-size:12px">${x[3].toUpperCase()} ›</button>` : ''}</div>`).join('');
+}
 function carteDemarrage() {
   if (!DEPART_SANS_TABLEUR || S.api || S.mode !== 'tel' || LS.get('demOk', false) || !S.data) return '';
   const y = new Date().getFullYear(), nE = (S.data.echeancier || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length;
@@ -2688,7 +2707,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -3659,6 +3678,7 @@ function rendreReglages() {
     <div class="grp" style="margin-top:18px">MON FICHIER ET AIDE</div>
     ${recupDiffs().length ? op('go:recup', '🛟 Récupérer mes réglages', recupDiffs().length + ' réglage' + (recupDiffs().length > 1 ? 's' : '') + ' différent' + (recupDiffs().length > 1 ? 's' : '') + ' de ton fichier', '›') : ''}
     ${op('go:aide', "📖 Mode d'emploi", 'chaque écran, la saisie, les envois, les défis', 'lire ›')}
+    ${DEPART_SANS_TABLEUR && !S.api ? op('go:loin', '🧭 Pour aller plus loin', 'des étapes guidées, quand tu veux', 'ouvrir ›') : ''}
     <button class="opt" data-act="${nq || nr ? 'file' : 'refresh'}"><span>${nq ? 'Envois en attente' : nr ? 'Envois refusés à revoir' : S.mode === 'tel' ? 'Actualiser' : 'Actualiser depuis le fichier'}</span><span class="${nq ? 'c-bad' : 'muted'} mono" style="font-size:12px">${nq ? nq + ' en attente · voir ›' : nr ? 'voir ›' : 'à jour'}</span></button>
     ${S.data.url && S.mode !== 'tel' ? `<a class="opt" href="${esc(S.data.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier Google Sheets</span><span class="muted">↗</span></a>` : ''}
     ${S.data.url && S.mode !== 'tel' && urlExport(S.data.url) ? `<a class="opt" href="${esc(urlExport(S.data.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Télécharger une copie (Excel)<br><small class="muted">au cas où, à garder de côté</small></span><span class="muted">⤓</span></a>` : ''}
@@ -6271,6 +6291,8 @@ function verrouiller(msg) {
     <p class="muted" style="font-size:12px;margin:0 0 6px;text-align:left">Tu changes de téléphone ?</p>
     <button class="ghost" id="krest" style="margin-bottom:6px">J'AI DÉJÀ UNE SAUVEGARDE</button>
     <button class="ghost" id="kfic" style="margin-bottom:6px">J'AI UN FICHIER DE SAUVEGARDE</button>
+    <p class="muted" style="font-size:12px;margin:12px 0 6px;text-align:left">Tu avais déjà un budget dans Google Sheets ? Télécharge-le en Excel (.xlsx), puis :</p>
+    <button class="ghost" id="kxls" style="margin-bottom:6px">IMPORTER MON FICHIER EXCEL</button>
     <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
     <details style="margin-top:14px"${S.api ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
     <input class="libin" id="uin" type="url" placeholder="Lien de ton script (finit par /exec)" value="${esc(S.api || '')}" autocomplete="off" style="font-size:14px">
@@ -6295,7 +6317,7 @@ function verrouiller(msg) {
     } catch (e) { go.textContent = 'OUVRIR'; $('#kerr').textContent = 'Connexion impossible : vérifie le lien, ta connexion internet, et que le déploiement est en accès « Tout le monde ».'; }
   };
   go.addEventListener('click', valider);
-  if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); }
+  if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); $('#kxls').addEventListener('click', importerXlsxVerrou); }
   $('#kin').addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
   if (!DEPART_SANS_TABLEUR) setTimeout(() => (S.api ? $('#kin') : $('#uin')).focus(), 100);
 }
@@ -6397,6 +6419,50 @@ async function reprendreFichierVerrou() {
     S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Fichier repris : tes dépenses sont sur ce téléphone.');
   } catch (e) { S.busy = false; z.textContent = 'Pas repris : ' + (e && e.message || e); }
 }
+// (9.147) Import d'un fichier Excel (.xlsx) du budget : lu dans le téléphone par importxlsx.js (rien n'est envoyé nulle part).
+let IX_ = null;
+function lecteurXlsx() {
+  return IX_ || (IX_ = new Promise((ok, ko) => {
+    if (window.LireXlsx) return ok(window.LireXlsx);
+    const s = document.createElement('script'); s.src = 'importxlsx.js';
+    s.onload = () => window.LireXlsx ? ok(window.LireXlsx) : (IX_ = null, ko(new Error('Lecteur Excel illisible')));
+    s.onerror = () => { IX_ = null; ko(new Error('Lecteur Excel introuvable (pas de réseau ?)')); };
+    document.head.appendChild(s);
+  }));
+}
+// Choisit un .xlsx et le lit : { data, resume } ; undefined si la personne annule
+function choisirXlsx() {
+  return new Promise((ok, ko) => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; i.style.display = 'none'; document.body.appendChild(i);
+    i.onchange = async () => { try { const L = await lecteurXlsx(), data = await L(await i.files[0].arrayBuffer()), n = data.journal.length, p = data.echeancier.length;
+      ok({ data, resume: 'IMPORTER ' + n + ' LIGNE' + (n > 1 ? 'S' : '') + ' DU JOURNAL, ' + data.categories.length + ' CATÉGORIES, ' + p + ' PRÉLÈVEMENT' + (p > 1 ? 'S' : '') }); } catch (e) { ko(e); } i.remove(); };
+    i.addEventListener('cancel', () => { ok(undefined); i.remove(); });
+    i.click();
+  });
+}
+async function appliquerXlsx(data, cle) {
+  const m = await moteurTel(); await m.importer(data, cle);
+  const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok || !r.data) throw new Error((r && r.message) || 'import illisible');
+  if (r.data.journal.length !== data.journal.length || r.data.categories.length !== data.categories.length || r.data.echeancier.length !== data.echeancier.length) throw new Error("l'import ne correspond pas exactement au fichier");
+  S.key = cle; LS.set('key', cle); S.mode = 'tel'; LS.set('mode', 'tel'); LS.del('svg'); // une nouvelle sauvegarde sera créée à côté de l'ancienne
+  LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: '{}', j0: cleJ0(r.data) });
+  S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
+}
+async function importerXlsxReglages() {
+  const f = S.form, z = $('#ferrF'), dire = x => { if (z) z.textContent = x; };
+  try {
+    if (!f.xl) { const r = await choisirXlsx(); if (r === undefined) return; f.xl = r.data; f.armX = r.resume + ' ET REMPLACER CE TÉLÉPHONE'; return rendreForm(); }
+    const d = f.xl; f.xl = null; f.armX = null; await appliquerXlsx(d, S.key); fermer(); rendre(true); toastOK('Ton fichier est importé. Le jeu, les tirelires et les envies ne sont pas dans un fichier Excel.');
+  } catch (e) { f.xl = null; f.armX = null; dire('Pas importé : ' + (e && e.message || e)); }
+}
+async function importerXlsxVerrou() {
+  const z = $('#kerr0'), b = $('#kxls'); if (S.busy) return;
+  try {
+    if (!b.dataset.pret) { const r = await choisirXlsx(); if (r === undefined) return; window.__xl = r.data; b.dataset.pret = '1'; b.textContent = 'TOUCHE ENCORE : ' + r.resume; z.textContent = ''; return; }
+    S.busy = true; z.textContent = 'Import en cours…'; oublierCompte(); LS.set('api', ''); await appliquerXlsx(window.__xl, nouvelleCle()); window.__xl = null;
+    S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Ton fichier est importé. Le jeu, les tirelires et les envies ne sont pas dans un fichier Excel.');
+  } catch (e) { S.busy = false; delete b.dataset.pret; b.textContent = 'IMPORTER MON FICHIER EXCEL'; z.textContent = 'Pas importé : ' + (e && e.message || e); }
+}
 function rendreLien() {
   const f = S.form;
   $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES', 'reglages') + `
@@ -6458,6 +6524,7 @@ function rendreDonnees() {
     h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER</div>
       <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
       <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
+      <button class="ghost" data-act="xlsx-import" style="margin-top:8px">${f.armX ? 'TOUCHE ENCORE : ' + esc(f.armX) : 'IMPORTER UN FICHIER EXCEL (MON ANCIEN BUDGET)'}</button>
       <button class="ghost" data-act="fichier-import" style="margin-top:8px">${f.armI ? 'TOUCHE ENCORE : REMPLACER PAR LE FICHIER DU ' + esc(f.armI) : 'REPRENDRE UN FICHIER'}</button>`;
     if (S.api) h += `<div class="grp" style="margin-top:18px">TON ANCIEN FICHIER</div>
       <div class="note" style="display:block">Il est resté tel qu'au jour du passage. Si tu y reviens, les dépenses saisies sur ce téléphone depuis y sont renvoyées ; une dépense modifiée ou supprimée ici t'est signalée, à corriger dans le fichier (l'Échéancier, les catégories et les budgets changés ici ne suivent pas).</div>
@@ -7106,6 +7173,9 @@ document.addEventListener('click', ev => {
     case 'del': if (!S.form.arm) { S.form.arm = true; rendreForm(); } else { const e = trouver(S.form.id) || S.journal.find(x => x.row === S.form.row && !x.deleted); fermer(); if (e) { supprimer(e); toast('Ligne supprimée'); } } break;
     case 'go:reglages': S.form = { mode: 'reglages' }; rendreForm(); break;
     case 'mode-emploi': S.form = { mode: 'aide', ouv: [] }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; break;
+    case 'go:loin': S.form = { mode: 'loin', retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
+    case 'loin-chk': { const L = LS.get('loinOk', []), id = el.dataset.id; LS.set('loinOk', L.includes(id) ? L.filter(x => x !== id) : L.concat(id)); rendreLoin(); break; }
+    case 'loin-go': { const id = el.dataset.id; if (id === 'cats' || id === 'ess') { S.form = { mode: 'budgets' }; rendreForm(); } else if (id === 'tir') { S.form = { mode: 'tiredit' }; rendreForm(); } else if (id === 'fin') { ouvrirSolde(); } else { fermer(); if (id === 'jeu') { S.tab = 'stats'; S.statsVue = 'progres'; } else S.tab = 'home'; rendre(); scrollTo(0, 0); } break; }
     case 'go:aide': S.form = { mode: 'aide', ouv: [], retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'me-sec': { const o = S.form.ouv = S.form.ouv || [], k = el.dataset.k; S.form.ouv = o.includes(k) ? o.filter(x => x !== k) : o.concat(k); rendreModeEmploi(); break; }
     case 'go:budgets': S.form = { mode: 'budgets' }; rendreForm(); break;
@@ -7230,6 +7300,7 @@ document.addEventListener('click', ev => {
     case 'drive-restaurer': restaurerDrive(); break;
     case 'fichier-export': exporterFichier(); break;
     case 'fichier-import': importerFichierReglages(); break;
+    case 'xlsx-import': importerXlsxReglages(); break;
     case 'donnees-fichier': if (!S.form.arm) { S.form.arm = true; rendreForm(); } else revenirFichier(); break;
     case 'lien-ok': okLien(); break;
   }

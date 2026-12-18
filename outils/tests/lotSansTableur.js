@@ -50,6 +50,12 @@ async function ouvrir(b, G, scriptAppels) {
   const dm2 = await p.evaluate(() => { document.querySelector('[data-act="dem-ok"]').click(); return /BIEN DÉMARRER/.test($('#view').innerText); });
   ok('C3_masquer', dm2 === false, dm2);
   await p.evaluate(() => { LS.del('demOk'); rendre(); });
+  const lo = await p.evaluate(async () => { ouvrirReglages(); const r = $('#sheetIn').innerText; document.querySelector('[data-act="go:loin"]').click(); await new Promise(x => setTimeout(x, 200));
+    const t0 = $('#sheetIn').innerText; document.querySelector('[data-act="loin-chk"][data-id="cats"]').click(); const t1 = $('#sheetIn').innerText; return { r, t0, t1, ls: LS.get('loinOk', []) }; });
+  ok('C4_tuileLoin', /Pour aller plus loin/.test(lo.r) && /POUR ALLER PLUS LOIN · 0\/8/.test(lo.t0) && /POUR ALLER PLUS LOIN · 1\/8/.test(lo.t1) && lo.ls.join() === 'cats', { t0: lo.t0.slice(0, 200), ls: lo.ls });
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-loin.png') });
+  await p.evaluate(() => { document.querySelector('[data-act="loin-go"][data-id="tir"]').click(); }); await p.waitForTimeout(300);
+  const lg = await p.evaluate(() => S.form && S.form.mode); ok('C5_loinGo', lg === 'tiredit', lg); await p.evaluate(() => { fermer(); LS.del('loinOk'); });
   // D : réouverture
   await p.reload(); await p.waitForTimeout(2500);
   const d = await p.evaluate(async () => { await rafraichir(true); return { lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')) }; });
