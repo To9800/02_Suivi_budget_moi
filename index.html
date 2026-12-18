@@ -991,7 +991,7 @@ function moteurTel() {
 let SV_ = null;
 function sauvegardeTel() {
   return SV_ || (SV_ = new Promise((ok, ko) => {
-    const cree = () => ok(new SauvegardeDrive({ clientId: GOOGLE_CLIENT_ID, LS, moteur: moteurTel, delai: window.__svgDelai })); // __svgDelai : tests seulement
+    const cree = () => ok(new SauvegardeDrive({ clientId: GOOGLE_CLIENT_ID, LS, moteur: moteurTel, delai: window.__svgDelai, local: exporterLocal })); // __svgDelai : tests seulement
     if (window.SauvegardeDrive) return cree();
     const s = document.createElement('script'); s.src = 'sauvegarde.js';
     s.onload = () => window.SauvegardeDrive ? cree() : (SV_ = null, ko(new Error('Sauvegarde illisible')));
@@ -6323,6 +6323,14 @@ function verrouiller(msg) {
 }
 // (9.147) Départ sans tableur : un classeur vierge (mêmes catégories que le modèle vierge Google) est créé dans le téléphone.
 // La clé est fabriquée toute seule (la personne n'en voit jamais). La sauvegarde Drive se propose ensuite (rappel de l'appli).
+// (9.147) Réglages de ce téléphone (thème, style, favoris ★, ordres, options, étapes cochées…) : gardés dans les sauvegardes (Drive et fichier) avec le classeur.
+// Jamais ce qui est propre à l'appareil (clé, mode, lien, envois en attente, copie de travail, état de la sauvegarde Drive).
+const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe'];
+function exporterLocal() {
+  const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(PREFIXE_LS)) continue; const n = k.slice(PREFIXE_LS.length); if (LOCAL_APPAREIL.includes(n)) continue; try { o[n] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } catch (e) {}
+  return o;
+}
+function appliquerLocal(o) { if (!o || typeof o !== 'object') return; Object.keys(o).forEach(n => { if (!LOCAL_APPAREIL.includes(n)) LS.set(n, o[n]); }); try { appliquerTheme(); } catch (e) {} }
 function nouvelleCle() { const a = new Uint8Array(18); crypto.getRandomValues(a); return Array.from(a, x => 'abcdefghijkmnpqrstuvwxyz23456789'[x % 32]).join(''); }
 function donneesVierges() {
   const an = new Date().getFullYear();
@@ -6367,7 +6375,7 @@ async function reprendreDepuisVerrou() {
     S.busy = true; z.textContent = 'Reprise en cours…';
     const cle = nouvelleCle(), m = await moteurTel(); await m.restaurer(d.classeur, cle);
     const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok) throw new Error((r && r.message) || 'sauvegarde illisible');
-    oublierCompte(); S.key = cle; S.api = ''; LS.set('key', cle); LS.set('api', ''); S.mode = 'tel'; LS.set('mode', 'tel');
+    oublierCompte(); appliquerLocal(d.local); S.key = cle; S.api = ''; LS.set('key', cle); LS.set('api', ''); S.mode = 'tel'; LS.set('mode', 'tel');
     LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}), j0: cleJ0(r.data) });
     LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} });
     S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
@@ -6379,7 +6387,7 @@ async function exporterFichier() {
   const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
   try {
     const m = await moteurTel(); await m.appel({ action: 'data', key: S.key }); const C = m.instantane(); if (!C) throw new Error('rien à enregistrer');
-    const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), classeur: C }), nom = 'budget-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+    const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), local: exporterLocal(), classeur: C }), nom = 'budget-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
     const f = new File([corps], nom, { type: 'application/json' });
     if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }); } catch (e) { if (e && e.name === 'AbortError') return dire('Pas enregistré.'); throw e; } }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
@@ -6398,7 +6406,7 @@ function choisirFichier() {
 }
 const quandFichier = d => new Date(d.sauve).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).toUpperCase();
 async function appliquerFichier(d, cle) {
-  const m = await moteurTel(); await m.restaurer(d.classeur, cle);
+  const m = await moteurTel(); await m.restaurer(d.classeur, cle); appliquerLocal(d.local);
   const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok) throw new Error((r && r.message) || 'fichier illisible');
   S.key = cle; LS.set('key', cle); S.mode = 'tel'; LS.set('mode', 'tel'); LS.del('svg'); // la sauvegarde Drive d'avant ne correspond plus : une nouvelle sera créée à côté
   LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}), j0: cleJ0(r.data) });
@@ -6587,7 +6595,7 @@ async function restaurerDrive() {
     const d = await sv.lireDrive();
     if (!d) return dire('Aucune sauvegarde de l\'appli trouvée dans ce compte Google.');
     if (!f.armR || f.idR !== d.id) { f.armR = new Date(d.sauve).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).toUpperCase(); f.idR = d.id; rendreForm(); return; }
-    const m = await moteurTel(); await m.restaurer(d.classeur, S.key);
+    const m = await moteurTel(); await m.restaurer(d.classeur, S.key); appliquerLocal(d.local);
     const r = await m.appel({ action: 'data', key: S.key }); if (!r || !r.ok) throw new Error((r && r.message) || 'sauvegarde illisible');
     S.mode = 'tel'; LS.set('mode', 'tel'); LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}), j0: cleJ0(r.data) });
     LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} }); // même Sheet de sauvegarde qu'avant (pas un 2e)

@@ -65,11 +65,13 @@ async function ouvrir(b, G, scriptAppels) {
   const e = await p.evaluate(async () => { ouvrirReglages(); const r = $('#sheetIn').innerText; S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 400)); return { r, d: $('#sheetIn').innerText }; });
   ok('E_reglages', /sur ce téléphone/.test(e.r) && !/ANCIEN FICHIER/.test(e.d) && /CRÉER MA SAUVEGARDE/.test(e.d) && !/Lien de mon script/.test(e.r) && !/DÉCONNEXION/.test(e.r), { r: e.r.slice(-250), d: e.d.slice(0, 400) });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-donnees.png') });
+  await p.evaluate(() => { LS.set('pins', ['Courses']); LS.set('skin', 'nuit-test'); LS.set('regAv', true); });
   // F : sauvegarde Drive
   await p.evaluate(() => sauverDrive(true)); await p.waitForTimeout(2500);
   const f = await p.evaluate(() => ({ svg: LS.get('svg', null), t: $('#sheetIn') ? $('#sheetIn').innerText : '' }));
   ok('F_sauvegarde', f.svg && f.svg.json && Object.keys(G.fichiers).length >= 1, { svg: !!f.svg, fichiers: Object.keys(G.fichiers).length });
   // K : sauvegarde par fichier (sans Google) : export puis reprise sur un téléphone neuf
+  await p.evaluate(() => { LS.set('pins', ['Courses']); LS.set('skin', 'nuit-test'); LS.set('regAv', true); });
   const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exporterFichier())]);
   const chemin = path.join(os.tmpdir(), 'sauv-test.json'); await dl.saveAs(chemin);
   const fj = JSON.parse(fs.readFileSync(chemin, 'utf8'));
@@ -80,11 +82,15 @@ async function ouvrir(b, G, scriptAppels) {
     const k1 = await o.p.evaluate(() => ({ t: $('#kfic').textContent, lock: !$('#lock').hidden }));
     await o.p.click('#kfic'); await o.p.waitForTimeout(2500);
     const k2 = await o.p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, l: !!S.journal.find(e => /Boulangerie test/.test(e.lib || '')), svg: LS.get('svg', null) }));
+    const kl = await o.p.evaluate(() => ({ pins: LS.get('pins', null), skin: LS.get('skin', null), regAv: LS.get('regAv', null), key: LS.get('key', null), svg: LS.get('svg', null), exp: LS.get('expLe', null) }));
+    ok('K_reglagesLocaux', kl.pins && kl.pins[0] === 'Courses' && kl.skin === 'nuit-test' && kl.regAv === true && kl.key && kl.key.length > 10 && !kl.exp, kl);
     ok('K_import', k1.lock && /TOUCHE ENCORE/.test(k1.t) && !k2.lock && k2.mode === 'tel' && k2.l && !k2.svg && sc2.n === 0, { k1, k2 });
     // fichier qui n'est pas une sauvegarde : refusé
     const o2 = await ouvrir(b, { fichiers: {}, sheets: {}, appels: [] }, { n: 0 }); fs.writeFileSync(chemin + '.x', '{"a":1}');
     await o2.p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); const [fc2] = await Promise.all([o2.p.waitForEvent('filechooser'), o2.p.click('#kfic')]); await fc2.setFiles(chemin + '.x'); await o2.p.waitForTimeout(800);
     const k3 = await o2.p.evaluate(() => ({ lock: !$('#lock').hidden, err: $('#kerr0').textContent })); ok('K_mauvaisFichier', k3.lock && /pas une sauvegarde/.test(k3.err), k3); await o.ctx.close(); await o2.ctx.close(); }
+  const jsonDrive = Object.values(G.fichiers).map(x => { try { return JSON.parse(x.contenu); } catch (e) { return null; } }).find(x => x && x.app === 'jauge');
+  ok('F2_driveContientReglages', jsonDrive && jsonDrive.local && jsonDrive.local.pins && jsonDrive.local.pins[0] === 'Courses' && jsonDrive.local.skin === 'nuit-test' && jsonDrive.local.key === undefined && jsonDrive.local.queue === undefined && !!jsonDrive.classeur, jsonDrive ? Object.keys(jsonDrive.local || {}).slice(0, 12) : null);
   // G : nouveau téléphone
   await ctx.close();
   ({ p, ctx, errs: errs } = await ouvrir(b, G, sc));
@@ -92,6 +98,7 @@ async function ouvrir(b, G, scriptAppels) {
   const g1 = await p.evaluate(() => ({ t: $('#krest').textContent, lock: !$('#lock').hidden }));
   await p.click('#krest'); await p.waitForTimeout(2500);
   const g2 = await p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), svg: !!LS.get('svg', null) }));
+  const gl = await p.evaluate(() => ({ pins: LS.get('pins', null), skin: LS.get('skin', null) })); ok('G2_reglagesRepris', gl.pins && gl.pins[0] === 'Courses' && gl.skin === 'nuit-test', gl);
   ok('G_nouveauTel', g1.lock && /TOUCHE ENCORE/.test(g1.t) && !g2.lock && g2.mode === 'tel' && g2.l && g2.svg, { g1, g2 });
   // H : données du téléphone effacées par le navigateur
   await p.evaluate(() => new Promise(r => { const q = indexedDB.deleteDatabase('jauge-commun.telephone'); q.onsuccess = q.onerror = q.onblocked = () => r(); setTimeout(r, 800); }));

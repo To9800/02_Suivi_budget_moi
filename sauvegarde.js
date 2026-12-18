@@ -74,7 +74,7 @@
       const M = await opt.moteur(), C = M.instantane(); if (!C) throw new Error('aucune donnée sur ce téléphone');
       const e = Object.assign({ ids: {}, lignes: {} }, B.etat() || {});
       // 1) fichier technique (JSON complet)
-      const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet || null, sheetUrl: e.sheetUrl || null, ids: e.ids, lignes: e.lignes, classeur: C });
+      const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet || null, sheetUrl: e.sheetUrl || null, ids: e.ids, lignes: e.lignes, local: opt.local ? opt.local() : undefined, classeur: C });
       const json = await (e.json
         ? g('https://www.googleapis.com/upload/drive/v3/files/' + e.json + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corps })
           .catch(err => { if (/ 404/.test(err.message)) { e.json = null; return null; } throw err; })
@@ -100,7 +100,7 @@
         s.sheets.forEach(x => { e.ids[x.properties.title] = x.properties.sheetId; e.lignes[x.properties.title] = x.properties.gridProperties.rowCount; });
         // Le fichier technique doit connaître ce Sheet (sinon une reprise en créerait un 2e) : on le réécrit une fois
         await g('https://www.googleapis.com/upload/drive/v3/files/' + e.json + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet, sheetUrl: e.sheetUrl, ids: e.ids, lignes: e.lignes, classeur: C }) });
+          body: JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet, sheetUrl: e.sheetUrl, ids: e.ids, lignes: e.lignes, local: opt.local ? opt.local() : undefined, classeur: C }) });
       }
       const G = {}; ONGLETS.forEach(t => { G[t] = C.onglets[t] ? grille(C.onglets[t], t) : [['']]; });
       const agrandir = ONGLETS.filter(t => G[t].length > (e.lignes[t] || 1000) && e.ids[t] != null).map(t => {
