@@ -35,6 +35,8 @@ async function ouvrir(b, G, scriptAppels) {
   await p.click('#kvide'); await p.waitForTimeout(2500);
   const bb = await p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, api: S.api, cle: !!S.key, cats: (S.data.categories || []).map(c => c.nom), n: S.journal.length, ls: LS.get('mode') }));
   ok('B_demarrage', !bb.lock && bb.mode === 'tel' && bb.api === '' && bb.cle && bb.cats.length >= 23 && bb.cats.includes('Courses') && bb.cats.includes('Salaire') && bb.n === 0 && sc.n === 0, bb);
+  const anomB = await p.evaluate(() => ({ n: anomaliesVisibles().length, brut: String(S.data.anomalies || '').slice(0, 120), alerte: !!document.querySelector('.alert') && /ANOMALIE/.test(document.querySelector('#view').innerText) }));
+  ok('B2_pasdAlerteSolde', anomB.n === 0 && !anomB.alerte, anomB);
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-accueil-app.png') });
   // C : saisie sans réseau
   await p.evaluate(() => { fermer(); ouvrirSaisie(null); }); await p.waitForTimeout(400);
