@@ -19,7 +19,7 @@ async function ouvrir(b) {
 }
 (async () => {
   const b = await chromium.launch(); let { p, ctx, errs } = await ouvrir(b);
-  const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#kxls')]); await fc.setFiles(xl); await p.waitForTimeout(1500);
+  await p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); const [fc] = await Promise.all([p.waitForEvent('filechooser'), p.click('#kxls')]); await fc.setFiles(xl); await p.waitForTimeout(1500);
   const a = await p.evaluate(() => ({ t: $('#kxls').textContent, lock: !$('#lock').hidden, e: $('#kerr0').textContent }));
   ok('A_resume', a.lock && new RegExp('IMPORTER ' + A.journal + ' LIGNES DU JOURNAL, ' + A.categories + ' CATÉGORIES, ' + A.echeancier + ' PRÉLÈVEMENTS').test(a.t), a);
   await p.click('#kxls'); await p.waitForTimeout(3000);
@@ -44,7 +44,7 @@ async function ouvrir(b) {
   ok('F_reglages', /TOUCHE ENCORE : IMPORTER/.test(f1) && /REMPLACER CE TÉLÉPHONE/.test(f1) && f2.n === A.journal && !f2.ap, { f1: f1.slice(-260), f2 });
   // fichier qui n'est pas un budget
   const o = await ouvrir(b); fs.writeFileSync(path.join(DIR, 'mauvais.xlsx'), 'pas un zip');
-  const [fc3] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('#kxls')]); await fc3.setFiles(path.join(DIR, 'mauvais.xlsx')); await o.p.waitForTimeout(1200);
+  await o.p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); const [fc3] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('#kxls')]); await fc3.setFiles(path.join(DIR, 'mauvais.xlsx')); await o.p.waitForTimeout(1200);
   const g = await o.p.evaluate(() => ({ lock: !$('#lock').hidden, e: $('#kerr0').textContent })); ok('G_mauvaisFichier', g.lock && /Pas importé|pas un fichier Excel|n'est pas/.test(g.e), g);
   const err = errs.filter(x => !/Failed to load resource|net::/.test(x));
   console.log(JSON.stringify(R, null, 1)); const bad = Object.keys(OK).filter(k => !OK[k]); console.log(bad.length ? 'ÉCHEC: ' + bad.join(', ') : 'VERDICT: OK'); console.log('ERREURS JS: ' + (err.length ? err.join(' | ') : 'aucune')); await b.close();

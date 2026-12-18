@@ -28,8 +28,9 @@ async function ouvrir(b, G, scriptAppels) {
   const b = await chromium.launch(), G = { fichiers: {}, sheets: {}, appels: [] }, sc = { n: 0 };
   let { p, ctx, errs } = await ouvrir(b, G, sc);
   // A
+  await p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; });
   const a = await p.evaluate(() => ({ lock: !$('#lock').hidden, t: $('#lock').innerText, bouton: !!$('#kvide'), rest: !!$('#krest') }));
-  ok('A_accueil', a.lock && a.bouton && a.rest && /COMMENCER MON BUDGET/.test(a.t) && /Lien de ton script|OUVRIR/.test(a.t + 'OUVRIR'), a.t);
+  ok('A_accueil', a.lock && a.bouton && a.rest && /COMMENCER MON BUDGET/.test(a.t) && /J'ai déjà des données/.test(a.t) && /Lien de ton script|OUVRIR/.test(a.t + 'OUVRIR'), a.t);
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-accueil.png') });
   // B
   await p.click('#kvide'); await p.waitForTimeout(2500);
@@ -75,19 +76,19 @@ async function ouvrir(b, G, scriptAppels) {
   const k0 = await p.evaluate(() => LS.get('expLe', null));
   ok('K_export', fj.app === 'jauge' && fj.classeur && fj.classeur.onglets && /Boulangerie test/.test(JSON.stringify(fj.classeur.onglets['Journal'])) && /\.json$/.test(dl.suggestedFilename()) && k0 && k0.rev >= 1, { nom: dl.suggestedFilename(), exp: k0 });
   { const sc2 = { n: 0 }, G2 = { fichiers: {}, sheets: {}, appels: [] }; const o = await ouvrir(b, G2, sc2);
-    const [fc] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('#kfic')]); await fc.setFiles(chemin); await o.p.waitForTimeout(800);
+    await o.p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); const [fc] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('#kfic')]); await fc.setFiles(chemin); await o.p.waitForTimeout(800);
     const k1 = await o.p.evaluate(() => ({ t: $('#kfic').textContent, lock: !$('#lock').hidden }));
     await o.p.click('#kfic'); await o.p.waitForTimeout(2500);
     const k2 = await o.p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, l: !!S.journal.find(e => /Boulangerie test/.test(e.lib || '')), svg: LS.get('svg', null) }));
     ok('K_import', k1.lock && /TOUCHE ENCORE/.test(k1.t) && !k2.lock && k2.mode === 'tel' && k2.l && !k2.svg && sc2.n === 0, { k1, k2 });
     // fichier qui n'est pas une sauvegarde : refusé
     const o2 = await ouvrir(b, { fichiers: {}, sheets: {}, appels: [] }, { n: 0 }); fs.writeFileSync(chemin + '.x', '{"a":1}');
-    const [fc2] = await Promise.all([o2.p.waitForEvent('filechooser'), o2.p.click('#kfic')]); await fc2.setFiles(chemin + '.x'); await o2.p.waitForTimeout(800);
+    await o2.p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); const [fc2] = await Promise.all([o2.p.waitForEvent('filechooser'), o2.p.click('#kfic')]); await fc2.setFiles(chemin + '.x'); await o2.p.waitForTimeout(800);
     const k3 = await o2.p.evaluate(() => ({ lock: !$('#lock').hidden, err: $('#kerr0').textContent })); ok('K_mauvaisFichier', k3.lock && /pas une sauvegarde/.test(k3.err), k3); await o.ctx.close(); await o2.ctx.close(); }
   // G : nouveau téléphone
   await ctx.close();
   ({ p, ctx, errs: errs } = await ouvrir(b, G, sc));
-  await p.click('#krest'); await p.waitForTimeout(2000);
+  await p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); await p.click('#krest'); await p.waitForTimeout(2000);
   const g1 = await p.evaluate(() => ({ t: $('#krest').textContent, lock: !$('#lock').hidden }));
   await p.click('#krest'); await p.waitForTimeout(2500);
   const g2 = await p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), svg: !!LS.get('svg', null) }));

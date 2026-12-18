@@ -2333,20 +2333,20 @@ function carteDepart() { if (!avantDebut()) return ''; const pm = departMois(), 
 // (9.147) Check-up de démarrage (appli commune sans tableur) : 5 gestes, cochés tout seuls quand ils sont faits ; « masquer » le range pour de bon.
 // (9.147) Tuile Réglages › « Pour aller plus loin » : les étapes suivantes, une par une, à cocher à la main (ou toutes seules quand l'appli le voit).
 const LOIN = [
-  ['cats', 'Mes catégories', 'Réglages › Catégories et budgets : renomme, ajoute les tiennes (8 places libres), touche ★ pour tes favorites.', 'Régler'],
-  ['ess', 'Mes essentiels', 'Touche une catégorie › « Ne casse pas mes séries » : coche les dépenses obligatoires (courses, coiffeur…). Elles ne cassent pas tes jours sans dépense.', 'Régler'],
-  ['tir', 'Une tirelire (facultatif)', 'Pour un projet : voyage, permis, ordinateur. Le cochon se remplit à chaque fois que tu mets de côté.', 'Créer'],
-  ['cote', 'Mettre de côté', '+ › Épargne › choisis ta tirelire sous « Pour un projet ». Pour un virement chaque mois : ouvre la tirelire › ↻ Programmer.', ''],
-  ['autres', 'Payé pour quelqu\'un', '+ › Dépense › 👥 Payé pour d\'autres : l\'appli note qu\'on te doit cet argent, sans fausser ton budget.', ''],
-  ['envies', 'Achats plaisir', 'Accueil › J\'ai envie de… : une envie notée attend 7 jours. Si tu y renonces, tu gagnes des points.', 'Accueil'],
-  ['fin', 'Fin du mois : contrôle du solde', 'Tape ce qu\'il y a sur ton compte : un écart proche de 0 € = rien d\'oublié ; sinon, cherche la dépense qui manque.', 'Contrôler'],
+  ['cats', 'Mes catégories', 'Dans Réglages, touche Catégories et budgets : renomme, ajoute les tiennes (8 places libres) et mets une ★ sur tes favorites.', 'Régler'],
+  ['ess', 'Mes essentiels', 'Touche une catégorie, puis « Ne casse pas mes séries » : coche les dépenses obligatoires (courses, coiffeur…). Elles ne cassent pas tes jours sans dépense.', 'Régler'],
+  ['tir', 'Une tirelire', 'Pour un projet : voyage, permis, ordinateur. Le cochon se remplit chaque fois que tu mets de côté.', 'Créer'],
+  ['cote', 'Mettre de côté', 'Touche +, puis Épargne, puis choisis ta tirelire sous « Pour un projet ». Pour un virement chaque mois : ouvre la tirelire et touche ↻ Programmer.', ''],
+  ['autres', 'Payé pour quelqu\'un', 'Touche +, puis Dépense, puis 👥 Payé pour d\'autres : l\'appli note qu\'on te doit cet argent, sans fausser ton budget.', ''],
+  ['envies', 'Achats plaisir', 'Sur l\'accueil, « J\'ai envie de… » : une envie notée attend 7 jours. Si tu y renonces, tu gagnes des points.', 'Accueil'],
+  ['fin', 'Contrôle du solde', 'Tape ce qu\'il y a sur ton compte. Un écart proche de 0 € = rien d\'oublié ; sinon, cherche la dépense qui manque.', 'Contrôler'],
   ['jeu', 'Le jeu et les bilans', 'Stats › Progrès : niveaux, défis du mois, séries de jours sans dépense. Stats › Année : le bilan de chaque année.', 'Voir']];
 function rendreLoin() {
   const L = LS.get('loinOk', []), auto = { tir: tirelires().length > 0 };
   const ok = id => auto[id] || L.includes(id), n = LOIN.filter(x => ok(x[0])).length;
   $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES', 'reglages') + `<div class="grp" style="margin-top:14px">🧭 POUR ALLER PLUS LOIN · ${n}/${LOIN.length}</div>
     <div class="note" style="display:block;margin-bottom:8px">À ton rythme, dans l'ordre que tu veux. Coche une étape quand c'est fait.</div>` + LOIN.map(x => `<div class="tl objl" style="align-items:flex-start;gap:10px;text-align:left">
-      <button data-act="loin-chk" data-id="${x[0]}" aria-label="Cocher" style="background:none;border:0;font-size:20px;padding:0;flex-shrink:0">${ok(x[0]) ? '✅' : '⬜'}</button>
+      <button data-act="loin-chk" data-id="${x[0]}" aria-label="Cocher" style="background:none;border:0;font-size:20px;padding:10px 8px;margin:-10px -4px;flex-shrink:0">${ok(x[0]) ? '✅' : '⬜'}</button>
       <span style="white-space:normal;flex:1"><b style="font-weight:600">${esc(x[1])}</b><small class="muted" style="display:block;font-size:12px;margin-top:2px">${esc(x[2])}</small></span>
       ${x[3] ? `<button class="ghost" data-act="loin-go" data-id="${x[0]}" style="flex-shrink:0;width:auto;padding:6px 10px;font-size:12px">${x[3].toUpperCase()} ›</button>` : ''}</div>`).join('');
 }
@@ -2357,9 +2357,9 @@ function carteDemarrage() {
   const l = (ok, act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${ok ? '✅' : '⬜'} ${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
   const n = [dep, nE > 0, nB > 0, sol, sauv].filter(Boolean).length;
   return `<div class="alerts"><div class="ah"><span>🎒 BIEN DÉMARRER · ${n}/5</span><button data-act="dem-ok" class="muted" style="font-size:12px;background:none;border:0">masquer</button></div>
-    <div class="note" style="display:block;margin:4px 0 8px">${n === 5 ? 'Tout est prêt ✓ Tu peux masquer cette carte.' : 'Cinq gestes, dans l\'ordre que tu veux. Chacun se coche tout seul.'}</div>
+    <div class="note" style="display:block;margin:4px 0 8px">${n === 5 ? 'Tout est prêt ✓ La suite : ⚙ Réglages › 🧭 Pour aller plus loin.' : 'Cinq gestes, dans l\'ordre que tu veux. Chacun se coche tout seul.'}</div>
     ${l(dep, 'saisie', 'Noter ma première dépense', dep ? 'c\'est fait ✓' : 'touche + : le montant, la catégorie, Entrée')}
-    ${l(nE > 0, 'dem-prevu', 'Ce que je reçois et mes prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'salaire ou argent de poche, loyer, abonnements… dans Prévu')}
+    ${l(nE > 0, 'dem-prevu', 'Mes revenus et prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'salaire, loyer, abonnements… dans Prévu')}
     ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… un montant par mois')}
     ${l(sol, 'ctrl', 'Mon solde de départ', sol ? 'noté ✓' : 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}
     ${l(sauv, 'dem-sauv', 'Ma sauvegarde', sauv ? 'faite ✓ (pense à la refaire de temps en temps)' : 'dans ton Drive, ou un fichier : si tu perds ton téléphone, tout se retrouve')}
@@ -6287,12 +6287,12 @@ function verrouiller(msg) {
   l.innerHTML = `<div class="in"><div class="mono" style="letter-spacing:6px;font-weight:600;font-size:22px">BUDGET</div>
     <p class="muted" style="margin:6px 0 22px">ton budget, à l'aiguille près</p>
     ${DEPART_SANS_TABLEUR ? `<button class="go" id="kvide">COMMENCER MON BUDGET</button>
-    <p class="muted" style="font-size:12px;margin:8px 0 18px;text-align:left">Tes dépenses restent sur ce téléphone. Une copie de secours est gardée dans ton Google Drive (il faut un compte Google). Google peut afficher « cette appli n'a pas été validée » : c'est normal, touche « Avancé » puis « Continuer ».</p>
-    <p class="muted" style="font-size:12px;margin:0 0 6px;text-align:left">Tu changes de téléphone ?</p>
-    <button class="ghost" id="krest" style="margin-bottom:6px">J'AI DÉJÀ UNE SAUVEGARDE</button>
-    <button class="ghost" id="kfic" style="margin-bottom:6px">J'AI UN FICHIER DE SAUVEGARDE</button>
-    <p class="muted" style="font-size:12px;margin:12px 0 6px;text-align:left">Tu avais déjà un budget dans Google Sheets ? Télécharge-le en Excel (.xlsx), puis :</p>
-    <button class="ghost" id="kxls" style="margin-bottom:6px">IMPORTER MON FICHIER EXCEL</button>
+    <p class="muted" style="font-size:12px;margin:8px 0 14px;text-align:left">Tes dépenses restent sur ce téléphone. Tu pourras en garder une copie de secours dans ton Google Drive, ou dans un fichier.</p>
+    <details style="margin-top:6px"${!S.api && msg ? ' open' : ''}><summary class="muted" style="font-size:13px;cursor:pointer">J'ai déjà des données (nouveau téléphone, ancien budget)</summary><div style="margin-top:10px">
+    <button class="ghost" id="krest" style="margin-bottom:6px">REPRENDRE MA SAUVEGARDE GOOGLE DRIVE</button>
+    <button class="ghost" id="kfic" style="margin-bottom:6px">REPRENDRE UN FICHIER DE SAUVEGARDE</button>
+    <button class="ghost" id="kxls" style="margin-bottom:6px">IMPORTER MON BUDGET EXCEL OU SHEETS</button>
+    <p class="muted" style="font-size:12px;margin:0 0 6px;text-align:left">Ton budget est dans Google Sheets ? Exporte-le en .xlsx, puis touche le dernier bouton.</p></div></details>
     <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
     <details style="margin-top:14px"${S.api ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
     <input class="libin" id="uin" type="url" placeholder="Lien de ton script (finit par /exec)" value="${esc(S.api || '')}" autocomplete="off" style="font-size:14px">
@@ -6440,8 +6440,11 @@ function choisirXlsx() {
     i.click();
   });
 }
-async function appliquerXlsx(data, cle) {
-  const m = await moteurTel(); await m.importer(data, cle);
+async function appliquerXlsx(data, cle, garder) {
+  if (S.queue.length) throw new Error("il reste des envois en attente : attends qu'ils partent, puis recommence");
+  const m = await moteurTel();
+  if (garder) { const avant = await m.appel({ action: 'data', key: S.key }); if (avant && avant.ok && avant.data) { data.prefs = avant.data.prefs || {}; data.defis = avant.data.defis || {}; } } // jeu, tirelires, envies : un fichier Excel n'en contient pas, on garde ceux du téléphone
+  await m.importer(data, cle);
   const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok || !r.data) throw new Error((r && r.message) || 'import illisible');
   if (r.data.journal.length !== data.journal.length || r.data.categories.length !== data.categories.length || r.data.echeancier.length !== data.echeancier.length) throw new Error("l'import ne correspond pas exactement au fichier");
   S.key = cle; LS.set('key', cle); S.mode = 'tel'; LS.set('mode', 'tel'); LS.del('svg'); // une nouvelle sauvegarde sera créée à côté de l'ancienne
@@ -6452,7 +6455,7 @@ async function importerXlsxReglages() {
   const f = S.form, z = $('#ferrF'), dire = x => { if (z) z.textContent = x; };
   try {
     if (!f.xl) { const r = await choisirXlsx(); if (r === undefined) return; f.xl = r.data; f.armX = r.resume + ' ET REMPLACER CE TÉLÉPHONE'; return rendreForm(); }
-    const d = f.xl; f.xl = null; f.armX = null; await appliquerXlsx(d, S.key); fermer(); rendre(true); toastOK('Ton fichier est importé. Le jeu, les tirelires et les envies ne sont pas dans un fichier Excel.');
+    const d = f.xl; f.xl = null; f.armX = null; await appliquerXlsx(d, S.key, true); fermer(); rendre(true); toastOK('Ton fichier est importé. Ton jeu, tes tirelires et tes envies sont gardés.');
   } catch (e) { f.xl = null; f.armX = null; dire('Pas importé : ' + (e && e.message || e)); }
 }
 async function importerXlsxVerrou() {
@@ -6460,7 +6463,7 @@ async function importerXlsxVerrou() {
   try {
     if (!b.dataset.pret) { const r = await choisirXlsx(); if (r === undefined) return; window.__xl = r.data; b.dataset.pret = '1'; b.textContent = 'TOUCHE ENCORE : ' + r.resume; z.textContent = ''; return; }
     S.busy = true; z.textContent = 'Import en cours…'; oublierCompte(); LS.set('api', ''); await appliquerXlsx(window.__xl, nouvelleCle()); window.__xl = null;
-    S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Ton fichier est importé. Le jeu, les tirelires et les envies ne sont pas dans un fichier Excel.');
+    S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Ton budget est importé. Le jeu, les tirelires et les envies repartent de zéro : ils ne sont pas dans un fichier Excel.');
   } catch (e) { S.busy = false; delete b.dataset.pret; b.textContent = 'IMPORTER MON FICHIER EXCEL'; z.textContent = 'Pas importé : ' + (e && e.message || e); }
 }
 function rendreLien() {
@@ -6511,7 +6514,7 @@ function rendreDonnees() {
   else {
     h += `<div class="note" style="display:block">Tes dépenses sont <b>sur ce téléphone</b>${dep ? ' depuis le ' + esc(new Date(dep.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : ''}.</div>
       <div class="grp" style="margin-top:18px">TA SAUVEGARDE (GOOGLE DRIVE)</div>`;
-    if (!e) h += `<div class="note" style="display:block">⚠ <b>Pas encore de sauvegarde</b> : si ce téléphone est perdu ou effacé, tes dépenses seraient perdues. Touche CRÉER MA SAUVEGARDE : elle est créée dans ton Drive.</div>
+    if (!e) h += `<div class="note" style="display:block">⚠ <b>Pas encore de sauvegarde</b> : si ce téléphone est perdu ou effacé, tes dépenses seraient perdues. Touche CRÉER MA SAUVEGARDE : elle est créée dans ton Drive. Google peut afficher « cette appli n\'a pas été validée » : c\'est normal, touche « Avancé » puis « Continuer ».</div>
       <div class="err" id="ferr"></div><button class="go" data-act="drive-connecter" style="margin-top:8px">CRÉER MA SAUVEGARDE</button>`;
     else {
       const quand = new Date(e.le).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
