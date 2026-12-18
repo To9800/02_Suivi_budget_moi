@@ -46,6 +46,20 @@ async function ouvrir(b) {
   const o = await ouvrir(b); fs.writeFileSync(path.join(DIR, 'mauvais.xlsx'), 'pas un zip');
   await o.p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; }); const [fc3] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('#kxls')]); await fc3.setFiles(path.join(DIR, 'mauvais.xlsx')); await o.p.waitForTimeout(1200);
   const g = await o.p.evaluate(() => ({ lock: !$('#lock').hidden, e: $('#kerr0').textContent })); ok('G_mauvaisFichier', g.lock && /Pas importé|pas un fichier Excel|n'est pas/.test(g.e), g);
+  // H : fichier abîmé au milieu → message clair, rien n'est importé
+  { const buf = fs.readFileSync(xl); const mid = Math.floor(buf.length / 2); for (let i = 0; i < 40; i++) buf[mid + i] = 0x41; fs.writeFileSync(path.join(DIR, 'abime.xlsx'), buf);
+    const o3 = await ouvrir(b); await o3.p.evaluate(() => { document.querySelectorAll('#lock details')[0].open = true; });
+    const [fc4] = await Promise.all([o3.p.waitForEvent('filechooser'), o3.p.click('#kxls')]); await fc4.setFiles(path.join(DIR, 'abime.xlsx')); await o3.p.waitForTimeout(1500);
+    const h = await o3.p.evaluate(() => ({ lock: !$('#lock').hidden, e: $('#kerr0').textContent, t: $('#kxls').textContent })); ok('H_fichierAbime', h.lock && !/TOUCHE ENCORE/.test(h.t) && /Pas importé : fichier Excel abîmé/.test(h.e), h); await o3.ctx.close(); }
+  // I : import dans Réglages : jeu, tirelires et envies du téléphone gardés ; refus s'il reste un envoi en attente
+  await p.evaluate(async () => { setPref('tirelires', [{ n: 'Voyage test', o: 500, d: '2027-06' }]); await new Promise(x => setTimeout(x, 300)); ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); document.querySelectorAll('.toast,#toast').forEach(x => x.classList.remove('on')); });
+  const [fc5] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act="xlsx-import"]')]); await fc5.setFiles(xl); await p.waitForTimeout(1200);
+  await p.evaluate(() => { S.queue.push({ action: 'add', u: 'x', ligne: {} }); }); await p.click('[data-act="xlsx-import"]'); await p.waitForTimeout(1500);
+  const i1 = await p.evaluate(() => ({ err: ($('#ferrF') || {}).textContent, n: S.journal.length })); await p.evaluate(() => { S.queue = []; sauver(); });
+  ok('I_envoisEnAttente', /envois en attente/.test(i1.err) && i1.n === A.journal, i1);
+  await p.evaluate(() => { fermer(); ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); document.querySelectorAll('.toast,#toast').forEach(x => x.classList.remove('on')); });
+  const [fc6] = await Promise.all([p.waitForEvent('filechooser'), p.click('[data-act="xlsx-import"]')]); await fc6.setFiles(xl); await p.waitForTimeout(1200); await p.click('[data-act="xlsx-import"]'); await p.waitForTimeout(2500);
+  const i2 = await p.evaluate(() => ({ tir: JSON.stringify(getPref('tirelires', null) || ''), n: S.journal.length })); ok('I_reglagesGardes', /Voyage test/.test(i2.tir) && i2.n === A.journal, i2);
   const err = errs.filter(x => !/Failed to load resource|net::/.test(x));
   console.log(JSON.stringify(R, null, 1)); const bad = Object.keys(OK).filter(k => !OK[k]); console.log(bad.length ? 'ÉCHEC: ' + bad.join(', ') : 'VERDICT: OK'); console.log('ERREURS JS: ' + (err.length ? err.join(' | ') : 'aucune')); await b.close();
-})().catch(e => { console.log('ERREUR TEST', e); process.exit(1); });
+})().catch(e => { console.log('ERREUR TEST', String(e.stack).split('\n').slice(0,6).join(' | ')); process.exit(1); });

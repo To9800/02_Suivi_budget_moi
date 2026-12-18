@@ -6464,7 +6464,7 @@ async function importerXlsxVerrou() {
     if (!b.dataset.pret) { const r = await choisirXlsx(); if (r === undefined) return; window.__xl = r.data; b.dataset.pret = '1'; b.textContent = 'TOUCHE ENCORE : ' + r.resume; z.textContent = ''; return; }
     S.busy = true; z.textContent = 'Import en cours…'; oublierCompte(); LS.set('api', ''); await appliquerXlsx(window.__xl, nouvelleCle()); window.__xl = null;
     S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Ton budget est importé. Le jeu, les tirelires et les envies repartent de zéro : ils ne sont pas dans un fichier Excel.');
-  } catch (e) { S.busy = false; delete b.dataset.pret; b.textContent = 'IMPORTER MON FICHIER EXCEL'; z.textContent = 'Pas importé : ' + (e && e.message || e); }
+  } catch (e) { S.busy = false; delete b.dataset.pret; b.textContent = 'IMPORTER MON BUDGET EXCEL OU SHEETS'; z.textContent = 'Pas importé : ' + (e && e.message || e); }
 }
 function rendreLien() {
   const f = S.form;
@@ -6521,7 +6521,8 @@ function rendreDonnees() {
       h += `<div class="note" style="display:block">Dernière sauvegarde : <b>${esc(quand)}</b> · <span id="svgEtat">…</span></div>
         ${S.svgMsg ? `<div class="note" style="display:block;margin-top:6px"><b>La sauvegarde automatique est en pause</b> : touche SAUVEGARDER MAINTENANT pour la relancer.</div>` : ''}
         <div class="err" id="ferr"></div><button class="go" data-act="drive-sauver" style="margin-top:8px">SAUVEGARDER MAINTENANT</button>
-        ${e.sheetUrl ? `<a class="opt" href="${esc(e.sheetUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir ma sauvegarde (Google Sheets)</span><span class="muted">↗</span></a>` : ''}
+        ${e.sheetUrl ? `<a class="opt" href="${esc(e.sheetUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir ma sauvegarde (Google Sheets)</span><span class="muted">↗</span></a>
+        ${DEPART_SANS_TABLEUR && !S.api ? '<div class="note" style="display:block;margin-top:6px">Cette copie sert à lire tes données. Si tu la modifies, l\'appli ne le verra pas.</div>' : ''}` : ''}
         <div class="note" style="display:block;margin-top:8px">La sauvegarde se fait toute seule pendant 1 heure après chaque SAUVEGARDER MAINTENANT. Ensuite, touche ce bouton quand tu as saisi des dépenses (l'appli te le rappelle). Pendant l'essai, Google redemandera ton accord environ une fois par semaine : c'est normal.</div>`;
     }
     h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER</div>

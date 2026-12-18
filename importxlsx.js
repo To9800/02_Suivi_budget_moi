@@ -15,7 +15,7 @@
       if (!/^xl\/(workbook\.xml|_rels\/workbook\.xml\.rels|sharedStrings\.xml|worksheets\/[^/]+\.xml)$/.test(nom)) continue;
       const d0 = lo + 30 + v.getUint16(lo + 26, true) + v.getUint16(lo + 28, true), brut = u8.subarray(d0, d0 + csz);
       if (meth === 0) F[nom] = dec.decode(brut);
-      else if (meth === 8) { const s = new Blob([brut]).stream().pipeThrough(new DecompressionStream('deflate-raw')); F[nom] = dec.decode(await new Response(s).arrayBuffer()); }
+      else if (meth === 8) { try { const s = new Blob([brut]).stream().pipeThrough(new DecompressionStream('deflate-raw')); F[nom] = dec.decode(await new Response(s).arrayBuffer()); } catch (e) { throw new Error('fichier Excel abîmé : retélécharge-le depuis Google Sheets'); } }
     }
     return F;
   }
