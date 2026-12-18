@@ -39,6 +39,17 @@ const contenuJSON = () => { const f = Object.values(G.fichiers)[0]; return f ? J
   await p.evaluate(async () => { fermer(); ouvrirSaisie(null); S.form.montant = '4,20'; S.form.cat = 'Courses'; S.form.lib = 'Croissants'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 2500)); });
   const bjs = contenuJSON(), bTxt = JSON.stringify(bjs);
   ok('B_auto', /Croissants/.test(bTxt) && lignesJournal().includes('Croissants') && G.appels.slice(nAvant).some(x => /^PATCH/.test(x)), { appels: G.appels.slice(nAvant) });
+  // B2 (9.150) : une seule copie de sécurité ; les anciennes copies datées sont supprimées ; la copie n'est refaite qu'après 6 jours
+  const copies = () => Object.keys(G.fichiers).filter(k => G.fichiers[k].meta.appProperties && G.fichiers[k].meta.appProperties.jauge === 'copie');
+  ok('B2_uneCopie', copies().length === 1 && /copie de sécurité/.test(G.fichiers[copies()[0]].meta.name), copies().map(k => G.fichiers[k].meta.name));
+  G.n = (G.n || 0) + 1; G.fichiers['v' + G.n] = { meta: { name: 'Jauge · sauvegarde du 2026-12-10', appProperties: { jauge: 'copie', jour: '2026-12-10' } }, contenu: '{}' };
+  G.n++; G.fichiers['v' + G.n] = { meta: { name: 'Jauge · sauvegarde du 2026-12-11', appProperties: { jauge: 'copie', jour: '2026-12-11' } }, contenu: '{}' };
+  const idCopie = copies().find(k => /sécurité/.test(G.fichiers[k].meta.name)), avantCopie = G.fichiers[idCopie].contenu;
+  await p.evaluate(() => { const e = LS.get('svg', null); e.copieLe = new Date(Date.now() - 7 * 864e5).toISOString(); LS.set('svg', e); }); // copie vieille de 7 jours
+  await p.evaluate(async () => { fermer(); ouvrirSaisie(null); S.form.montant = '1'; S.form.cat = 'Courses'; S.form.lib = 'Fournée'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 2500)); });
+  ok('B3_copieRemiseAJour', copies().length === 1 && copies()[0] === idCopie && /Fournée/.test(G.fichiers[idCopie].contenu) && !/Fournée/.test(avantCopie), { n: copies().length });
+  await p.evaluate(async () => { fermer(); ouvrirSaisie(null); S.form.montant = '1'; S.form.cat = 'Courses'; S.form.lib = 'Fournée 2'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 2500)); });
+  ok('B4_copiePasRefaiteTropVite', !/Fournée 2/.test(G.fichiers[idCopie].contenu) && /Fournée 2/.test(contenuJSON() ? JSON.stringify(contenuJSON()) : ''), 'ok');
   // C : accès expiré → message, rien de perdu, puis « Sauvegarder maintenant »
   G.expire = true;
   await p.evaluate(async () => { ouvrirSaisie(null); S.form.montant = '2'; S.form.cat = 'Courses'; S.form.lib = 'Baguette'; S._saveT = 0; enregistrer(); await new Promise(x => setTimeout(x, 2500)); });
@@ -65,7 +76,7 @@ const contenuJSON = () => { const f = Object.values(G.fichiers)[0]; return f ? J
   const d2 = await q.evaluate(async () => { await rafraichir(true); return { mode: S.mode, libs: S.journal.filter(e => /Croissants|Baguette|Pain complet/.test(e.lib || '')).map(e => e.lib), n: S.journal.length }; });
   await q.evaluate(async () => { window.__svgDelai = 300; SV_ = null; ouvrirSaisie(null); S.form.montant = '5'; S.form.cat = 'Courses'; S.form.lib = 'Après reprise'; enregistrer(); await new Promise(x => setTimeout(x, 300)); });
   await q.evaluate(() => { S.form = { mode: 'donnees' }; rendreForm(); ouvrirSheet(); }); await q.waitForTimeout(500); await q.click('[data-act="drive-sauver"]'); await q.waitForTimeout(2000);
-  ok('D_restauration', d1.mode === 'fichier' && /TOUCHE ENCORE/.test(d1.txt) && d2.mode === 'tel' && d2.libs.length === 3 && d2.n === journal.length + 3, { d1: d1.txt.slice(0, 300), d2 });
+  ok('D_restauration', d1.mode === 'fichier' && /TOUCHE ENCORE/.test(d1.txt) && d2.mode === 'tel' && d2.libs.length === 3 && d2.n === journal.length + 5, { d1: d1.txt.slice(0, 300), d2 });
   ok('D_memeSheet', Object.keys(G.sheets).length === 1 && lignesJournal().includes('Après reprise'), { sheets: Object.keys(G.sheets) });
   if (SHOTS) await q.screenshot({ path: path.join(SHOTS, 'svg-restaure.png') });
   errs.push(...e2); await ctx2.close();

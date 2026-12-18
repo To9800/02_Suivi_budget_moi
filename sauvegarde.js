@@ -28,9 +28,10 @@
   }
 
   // Grille de valeurs d'un onglet imité (moteur.js) : mêmes lignes et colonnes que le fichier, dates en jj/mm/aaaa.
-  function grille(o, nom) {
+  function grille(o, nom, serie) {
     const der = Object.keys(o.v).reduce((m, k) => Math.max(m, +k), 0), larg = o.c;
-    const val = x => x && typeof x === 'object' && x.$d ? x.$d.slice(8, 10) + '/' + x.$d.slice(5, 7) + '/' + x.$d.slice(0, 4) : (x === undefined || x === null ? '' : x);
+    const num = d => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5);
+    const val = x => x && typeof x === 'object' && x.$d ? (serie ? num(x.$d) : x.$d.slice(8, 10) + '/' + x.$d.slice(5, 7) + '/' + x.$d.slice(0, 4)) : (x === undefined || x === null ? '' : x);
     const type = g => !g ? '' : g === 'Revenus' ? 'Revenu' : g === 'Épargne' ? 'Épargne' : 'Dépense';
     const G = [];
     for (let r = 1; r <= der; r++) {
@@ -130,16 +131,17 @@
           .catch(err => { if (/ 404/.test(err.message)) { e.json = null; return null; } throw err; })
         : null) || (e.json ? { id: e.json } : await creerJSON(corps));
       e.json = json.id;
-      // Une copie datée par jour (les 7 derniers jours) : une erreur ne peut jamais écraser toutes les sauvegardes.
-      const jour = new Date().toISOString().slice(0, 10);
-      if (e.copieJour !== jour) {
+      // Une seule copie de sécurité (remise à jour au plus une fois par semaine) : si une écriture abîmait le fichier principal, il reste
+      // une copie de moins de 7 jours. Les anciennes copies datées (une par jour, avant la 9.150) sont supprimées.
+      if (!e.copieLe || Date.now() - new Date(e.copieLe).getTime() > 6 * 864e5) {
         try {
-          await creerJSON(corps, 'Jauge · sauvegarde du ' + jour + ' (ne pas modifier).json', { jauge: 'copie', jour });
+          if (e.copie) await g('https://www.googleapis.com/upload/drive/v3/files/' + e.copie + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corps }).catch(err => { if (/ 404/.test(err.message)) e.copie = null; else throw err; });
+          if (!e.copie) e.copie = (await creerJSON(corps, 'Jauge · copie de sécurité (ne pas modifier).json', { jauge: 'copie' })).id;
+          e.copieLe = new Date().toISOString();
           const q = encodeURIComponent("appProperties has { key='jauge' and value='copie' } and trashed=false");
-          const L = await g('https://www.googleapis.com/drive/v3/files?q=' + q + '&orderBy=createdTime desc&pageSize=50&fields=files(id)');
-          for (const f of (L.files || []).slice(7)) await g('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'DELETE' }).catch(() => {});
-          e.copieJour = jour;
-        } catch (err) { /* la copie du jour n'empêche jamais la sauvegarde */ }
+          const L = await g('https://www.googleapis.com/drive/v3/files?q=' + q + '&pageSize=100&fields=files(id)');
+          for (const f of (L.files || [])) if (f.id !== e.copie) await g('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'DELETE' }).catch(() => {});
+        } catch (err) { /* la copie n'empêche jamais la sauvegarde */ }
       }
       // 2) Google Sheet lisible (créé une fois, puis vidé et réécrit)
       if (e.sheet) { try { await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '?fields=spreadsheetId'); } catch (err) { if (/ 404/.test(err.message)) e.sheet = null; else throw err; } }
@@ -172,8 +174,10 @@
       if (rq.length) { try { await bu(rq); } catch (err) { if (/ 401| 403/.test(err.message) || /expiré/.test(err.message)) throw err; } }
       const q = n => "'" + TITRES[n].replace(/'/g, "''") + "'";
       // Écrire d'abord, effacer ensuite seulement ce qui dépasse : une coupure au milieu ne laisse jamais le Sheet vide.
-      await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ valueInputOption: 'RAW', data: ONGLETS.map(t => ({ range: q(t) + '!A1', values: G[t].rows.map(L => L.concat(Array(Math.max(0, 26 - L.length)).fill('')).slice(0, 26)) })) }) });
+      for (const t of ONGLETS) { // par paquets de 1 500 lignes : une requête Sheets trop grosse échouerait dans quelques années
+        const R = G[t].rows.map(L => L.concat(Array(Math.max(0, 26 - L.length)).fill('')).slice(0, 26));
+        for (let k = 0; k < R.length; k += 1500) await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valueInputOption: 'RAW', data: [{ range: q(t) + '!A' + (k + 1), values: R.slice(k, k + 1500) }] }) });
+      }
       await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchClear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ranges: ONGLETS.map(t => q(t) + '!A' + (nL(t) + 1) + ':Z') }) });
       e.le = new Date().toISOString(); e.rev = C.rev;
       LS.set('svg', e);
@@ -197,6 +201,66 @@
       return Object.assign(d, { id: L.files[0].id });
     };
 
+    // (9.150) Fichier de synchronisation automatique : un Google Sheet dans LE MÊME FORMAT que le fichier budget d'origine (le script
+    // Google le lit tel quel), rempli avec les données du téléphone. Avec un identifiant : le même fichier est remis à jour.
+    const MOIS_NOMS = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+    // Le script refuse un mois absent de la colonne N de Paramètres : on l'écrit jusqu'en décembre 2050 (le script lit toute la colonne).
+    function prolongerMois(rows) {
+      let r0 = -1, y = 0, m = -1;
+      for (let r = 3; r < rows.length; r++) { const x = rows[r][13]; if (x) { const k = String(x).split(' '); if (MOIS_NOMS.indexOf(k[0]) >= 0 && +k[1]) { r0 = r; m = MOIS_NOMS.indexOf(k[0]); y = +k[1]; } } }
+      if (r0 < 0) { r0 = 2; y = new Date().getFullYear(); m = -1; }
+      while (y < 2050 || (y === 2050 && m < 11)) {
+        m++; if (m > 11) { m = 0; y++; } r0++;
+        while (rows.length <= r0) rows.push([]);
+        while (rows[r0].length < 14) rows[r0].push('');
+        rows[r0][13] = MOIS_NOMS[m] + ' ' + y;
+      }
+    }
+    // Écrit des lignes par paquets de 1 500 (une requête Sheets trop grosse échouerait dans quelques années)
+    async function ecrireParPaquets(id, base, q, parOnglet) {
+      for (const t of Object.keys(parOnglet)) {
+        const R = parOnglet[t];
+        for (let k = 0; k < R.length; k += 1500) await g(base + '/' + id + '/values:batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valueInputOption: 'RAW', data: [{ range: q(t) + '!A' + (k + 1), values: R.slice(k, k + 1500) }] }) });
+      }
+    }
+    B.creerFichier = async (id) => {
+      if (!B.connecte()) throw new Error('pas connecté au Drive');
+      const M = await opt.moteur(), C = M.instantane(); if (!C) throw new Error('aucune donnée sur ce téléphone');
+      const noms = ['Paramètres', 'Journal', 'Échéancier', 'À venir'], G = {}; noms.forEach(t => { G[t] = C.onglets[t] ? grille(C.onglets[t], t, true) : [['']]; });
+      prolongerMois(G['Paramètres']);
+      const q = n => "'" + n.replace(/'/g, "''") + "'", base = 'https://sheets.googleapis.com/v4/spreadsheets';
+      let url = null, ids = {};
+      if (id) { // fichier déjà créé : on le retrouve (supprimé ou à la corbeille → on en crée un autre)
+        try {
+          const f = await g('https://www.googleapis.com/drive/v3/files/' + id + '?fields=trashed');
+          if (f && f.trashed) id = null;
+          else { const r = await g(base + '/' + id + '?fields=spreadsheetUrl,sheets.properties'); url = r.spreadsheetUrl; (r.sheets || []).forEach(x => { ids[x.properties.title] = x.properties.sheetId; }); }
+        } catch (err) { if (/ 404/.test(err.message)) id = null; else throw err; }
+      }
+      const bu = r => g(base + '/' + id + ':batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: r }) });
+      if (!id) {
+        const s = await g(base, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ properties: { title: 'Jauge · mon fichier (synchronisation automatique)', locale: 'fr_FR', timeZone: 'Europe/Paris' },
+            sheets: noms.map(t => ({ properties: { title: t, gridProperties: { rowCount: Math.max(1000, G[t].length + 500), columnCount: 26 } } })) }) });
+        id = s.spreadsheetId; url = s.spreadsheetUrl; s.sheets.forEach(x => { ids[x.properties.title] = x.properties.sheetId; });
+      } else {
+        const grands = noms.filter(t => ids[t] != null && G[t].length > 900).map(t => ({ updateSheetProperties: { properties: { sheetId: ids[t], gridProperties: { rowCount: G[t].length + 500, columnCount: 26 } }, fields: 'gridProperties.rowCount,gridProperties.columnCount' } }));
+        if (grands.length) await bu(grands);
+      }
+      const jour = C.debut ? Math.round((Date.UTC(+C.debut.slice(0, 4), +C.debut.slice(5, 7) - 1, +C.debut.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5) : null;
+      // Écrire d'abord, effacer ensuite seulement ce qui dépasse : une coupure ne laisse jamais le fichier vide
+      await ecrireParPaquets(id, base, q, G);
+      if (jour != null) await g(base + '/' + id + '/values:batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ valueInputOption: 'RAW', data: [{ range: q('Paramètres') + '!Z1', values: [[jour]] }] }) }); // date de départ de l'Échéancier (plage « DebutEcheancier » lue par le script)
+      await g(base + '/' + id + '/values:batchClear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ranges: noms.map(t => q(t) + '!A' + (G[t].length + 1) + ':Y') }) });
+      // Dates en vraies dates, puis plage nommée : sans bloquer si Google refuse (l'appli compare dates et date de départ avant de basculer)
+      const fmtDate = (sid, l0, l1, c0, c1) => ({ repeatCell: { range: { sheetId: sid, startRowIndex: l0, endRowIndex: l1, startColumnIndex: c0, endColumnIndex: c1 }, cell: { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/mm/yyyy' } } }, fields: 'userEnteredFormat.numberFormat' } });
+      const rq = [];
+      if (ids['Journal'] != null) rq.push(fmtDate(ids['Journal'], 4, undefined, 12, 13));
+      if (jour != null && ids['Paramètres'] != null) rq.push(fmtDate(ids['Paramètres'], 0, 1, 25, 26));
+      if (rq.length) { try { await bu(rq); } catch (err) { /* mise en forme seulement */ } }
+      if (jour != null && ids['Paramètres'] != null) { try { await bu([{ addNamedRange: { namedRange: { name: 'DebutEcheancier', range: { sheetId: ids['Paramètres'], startRowIndex: 0, endRowIndex: 1, startColumnIndex: 25, endColumnIndex: 26 } } } }]); } catch (err) { /* déjà là (fichier remis à jour) */ } }
+      return { id, url };
+    };
     // Sauvegarde automatique après un changement : regroupée (20 s), seulement si l'accès Google est encore valable.
     B.planifier = (fait) => {
       clearTimeout(attente);

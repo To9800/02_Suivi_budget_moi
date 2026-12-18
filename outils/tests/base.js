@@ -63,6 +63,7 @@ async function fauxGoogle(page, G) {
     if (x && m === 'PATCH') { if (!G.fichiers[x[1]]) return rep(r, { error: { message: 'absent' } }, 404); G.fichiers[x[1]].contenu = corps; return rep(r, { id: x[1] }); }
     if (u.pathname === '/drive/v3/files' && m === 'GET') { const v = /value='(\w+)'/.exec(u.searchParams.get('q') || ''); const L = Object.keys(G.fichiers).filter(k => G.fichiers[k].meta.appProperties && G.fichiers[k].meta.appProperties.jauge === (v ? v[1] : 'sauvegarde')).reverse(); return rep(r, { files: L.map(id => ({ id, modifiedTime: '2026-11-20T18:00:00Z' })) }); }
     x = /^\/drive\/v3\/files\/(\w+)$/.exec(u.pathname);
+    if (x && m === 'GET' && G.sheets[x[1]]) return rep(r, { id: x[1], trashed: !!G.sheets[x[1]].corbeille });
     if (x && m === 'DELETE') { delete G.fichiers[x[1]]; return r.fulfill({ status: 204, body: '' }); }
     if (x && u.searchParams.get('alt') === 'media') return r.fulfill({ status: 200, contentType: 'application/json', body: G.fichiers[x[1]].contenu });
     if (u.pathname === '/v4/spreadsheets' && m === 'POST') {
@@ -73,8 +74,8 @@ async function fauxGoogle(page, G) {
     x = /^\/v4\/spreadsheets\/(\w+)(:batchUpdate|\/values:batchClear|\/values:batchUpdate)?$/.exec(u.pathname);
     if (x) {
       const S = G.sheets[x[1]]; if (!S) return rep(r, { error: { message: 'absent' } }, 404);
-      if (x[2] === '/values:batchClear') { JSON.parse(corps).ranges.forEach(rg => { const k = /^'(.*)'(?:!A(\d+):Z)?$/.exec(rg); const o = k[1].replace(/''/g, "'"); S.onglets[o] = k[2] ? (S.onglets[o] || []).slice(0, +k[2] - 1) : []; }); return rep(r, {}); }
-      if (x[2] === '/values:batchUpdate') { JSON.parse(corps).data.forEach(d => { const o = d.range.replace(/^'(.*)'!A1$/, '$1').replace(/''/g, "'"); const old = S.onglets[o] || []; S.onglets[o] = d.values.concat(old.slice(d.values.length)); }); return rep(r, {}); }
+      if (x[2] === '/values:batchClear') { JSON.parse(corps).ranges.forEach(rg => { const k = /^'(.*)'(?:!A(\d+):[YZ])?$/.exec(rg); const o = k[1].replace(/''/g, "'"); S.onglets[o] = k[2] ? (S.onglets[o] || []).slice(0, +k[2] - 1) : []; }); return rep(r, {}); }
+      if (x[2] === '/values:batchUpdate') { JSON.parse(corps).data.forEach(d => { const k = /^'(.*)'!([A-Z]+)(\d+)$/.exec(d.range), o = k[1].replace(/''/g, "'"), l0 = +k[3] - 1; const old = S.onglets[o] || []; if (k[2] === 'Z') { (S.cellules = S.cellules || {})[o + '!Z' + k[3]] = d.values[0][0]; return; } S.onglets[o] = old.slice(0, l0).concat(d.values, old.slice(l0 + d.values.length)); }); return rep(r, {}); }
       return rep(r, { spreadsheetId: x[1] });
     }
     return rep(r, { error: { message: 'inconnu ' + u.pathname } }, 400);
