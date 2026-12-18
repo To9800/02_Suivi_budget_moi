@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.147';
+const VERSION = '9.148';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6531,7 +6531,7 @@ function rendreDonnees() {
         <div class="err" id="ferr"></div><button class="go" data-act="drive-sauver" style="margin-top:8px">SAUVEGARDER MAINTENANT</button>
         ${e.sheetUrl ? `<a class="opt" href="${esc(e.sheetUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir ma sauvegarde (Google Sheets)</span><span class="muted">↗</span></a>
         ${DEPART_SANS_TABLEUR && !S.api ? '<div class="note" style="display:block;margin-top:6px">Cette copie sert à lire tes données. Si tu la modifies, l\'appli ne le verra pas.</div>' : ''}` : ''}
-        <div class="note" style="display:block;margin-top:8px">La sauvegarde se fait toute seule pendant 1 heure après chaque SAUVEGARDER MAINTENANT. Ensuite, touche ce bouton quand tu as saisi des dépenses (l'appli te le rappelle). Pendant l'essai, Google redemandera ton accord environ une fois par semaine : c'est normal.</div>`;
+        <div class="note" style="display:block;margin-top:8px">La sauvegarde se fait toute seule pendant 1 heure après chaque SAUVEGARDER MAINTENANT. Ensuite, touche ce bouton quand tu as saisi des dépenses (l'appli te le rappelle). Google peut te redemander ton accord de temps en temps : c'est normal.</div>`;
     }
     h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER</div>
       <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
