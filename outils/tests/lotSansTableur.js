@@ -68,6 +68,18 @@ async function ouvrir(b, G, scriptAppels) {
   const h = await p.evaluate(async () => { try { await rafraichir(true); } catch (e) {} await new Promise(x => setTimeout(x, 800)); return { lock: !$('#lock').hidden, t: $('#lock').innerText, rest: !!$('#krest') }; });
   ok('H_effacees', h.lock && /effacées/.test(h.t) && h.rest, h.t.slice(0, 200));
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-effacees.png') });
+  // J : réglages perdus mais données du téléphone encore là → COMMENCER demande un 2e toucher, rien n'est écrasé ; la sauvegarde Drive n'est jamais écrasée
+  await ctx.close(); ({ p, ctx } = await ouvrir(b, G, sc));
+  await p.click('#kvide'); await p.waitForTimeout(2000);
+  await p.evaluate(() => { fermer(); ouvrirSaisie(null); }); await p.waitForTimeout(300);
+  await p.evaluate(() => { S.form.montant = '7,00'; S.form.cat = 'Courses'; S.form.lib = 'Garde moi'; S._saveT = 0; enregistrer(); }); await p.waitForTimeout(1200);
+  await p.evaluate(() => { localStorage.removeItem('jauge-commun.key'); localStorage.removeItem('jauge-commun.mode'); localStorage.setItem('jauge-commun.svg', JSON.stringify({ json: 'f1', le: '2026-12-18T10:00:00Z', rev: 1, ids: {}, lignes: {} })); });
+  await p.reload(); await p.waitForTimeout(2000);
+  await p.click('#kvide'); await p.waitForTimeout(1200);
+  const j1 = await p.evaluate(() => ({ t: $('#kvide').textContent, lock: !$('#lock').hidden, svg: !!localStorage.getItem('jauge-commun.svg') }));
+  await p.click('#kvide'); await p.waitForTimeout(2500);
+  const j2 = await p.evaluate(() => ({ lock: !$('#lock').hidden, svg: localStorage.getItem('jauge-commun.svg'), n: S.journal.length }));
+  ok('J_donneesExistantes', /TOUCHE ENCORE/.test(j1.t) && j1.lock && j1.svg && !j2.lock && !j2.svg && j2.n === 0, { j1, j2 });
   // I : appli de Théo (index.html du dépôt 02) : option coupée
   const ths = path.join(DEPOT, 'index.html'); const t = fs.readFileSync(ths, 'utf8');
   ok('I_theo', DIR === DEPOT || (/const DEPART_SANS_TABLEUR = false;/.test(t) && /const TEL_DISPO = false;/.test(t)), 'ok');

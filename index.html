@@ -6304,6 +6304,9 @@ async function commencerSansTableur() {
   try {
     go.textContent = 'PRÉPARATION…'; z.textContent = '';
     const cle = nouvelleCle(), m = await moteurTel();
+    // Des dépenses sont déjà dans ce téléphone (réglages perdus mais données là) : on ne les efface pas sans un 2e toucher.
+    if (!go.dataset.arme && await m.existe()) { go.dataset.arme = '1'; go.textContent = 'TOUCHE ENCORE : EFFACER ET RECOMMENCER À ZÉRO'; z.textContent = 'Il y a déjà des dépenses sur ce téléphone. Pour les retrouver, touche plutôt « J\'AI DÉJÀ UNE SAUVEGARDE ».'; S.busy = false; return; }
+    LS.del('svg'); // la sauvegarde Drive d'avant n'est jamais écrasée par un classeur vide (une nouvelle sera créée à côté)
     await m.importer(donneesVierges(), cle);
     const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok || !r.data) throw new Error((r && r.message) || 'classeur illisible');
     oublierCompte(); S.key = cle; S.api = ''; LS.set('key', cle); LS.set('api', ''); S.mode = 'tel'; LS.set('mode', 'tel');
