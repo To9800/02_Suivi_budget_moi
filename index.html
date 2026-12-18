@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.144';
+const VERSION = '9.145';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6129,7 +6129,10 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   // (9.141, Théo) Tout : rangé par famille (fixes, quotidien, plaisir), les 3 plus grosses de chaque ; Charges / Plaisir : dans l'ordre de l'anneau (8 premières)
   const gk = k => cl.filter(n => fam(n) === k), rows = v === 'tout' ? [...gk('fix'), ...gk('quo'), ...gk('pla')] : liste, base = v === 'tout' ? ['fix', 'quo', 'pla'].flatMap(k => gk(k).slice(0, 3)) : liste.slice(0, 8), shown = S.allCat ? rows : base;
   shown.forEach(n => { const [cc, oo] = teinteLigne(v, fam(n), rows.indexOf(n)); h += `<button class="sbar" data-act="fiche" data-cat="${esc(n)}" style="width:100%"><span class="n">${esc(n)}</span><span class="b"><i style="width:${tot[n] / mx * 100}%;background:${cc};opacity:${oo}"></i></span><span class="v">${e0(tot[n])}</span><span class="d">${delta(pct(tot[n], prev[n]))} <span class="muted">›</span></span></button>`; });
-  h += `<div class="sbar sbtot"><span class="n">TOTAL</span><span class="b" style="background:none"></span><span class="v">${e0(total)}</span><span class="d">${sPv > 0 ? delta(pct(total, sPv)) : ''} <span class="muted" style="visibility:hidden">›</span></span></div>`; // (9.144, Théo) le total de la vue, même quand la liste est repliée
+  // (9.145, Théo) le TOTAL = les DÉPENSES du ticket : les catégories où tu as plus gagné que dépensé (paris sportifs…) ne sont pas dans l'anneau mais viennent en moins sur une ligne à part
+  const ng = Object.keys(tot).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tot[n] < -0.004 && (v === 'tout' || (v === 'cha') === (fam(n) !== 'pla'))), sNg = ng.reduce((t, n) => t + tot[n], 0), sNgP = Object.keys(prev).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && prev[n] < -0.004 && (v === 'tout' || (v === 'cha') === (fam(n) !== 'pla'))).reduce((t, n) => t + prev[n], 0);
+  if (ng.length && Math.abs(sNg) >= 0.5) h += `<button class="sbar" ${ng.length === 1 ? `data-act="fiche" data-cat="${esc(ng[0])}"` : ''} style="width:100%;cursor:${ng.length === 1 ? 'pointer' : 'default'}"><span class="n" style="width:auto;flex:1;white-space:normal">${esc(ng.length === 1 ? ng[0] : 'Gains nets (' + ng.length + ')')} <span class="muted" style="text-transform:none">· plus gagné que dépensé</span></span><span class="v c-ok">${e0(sNg)}</span><span class="d"><span class="muted" style="visibility:hidden">›</span></span></button>`;
+  { const tT = total + sNg, tP = sPv + sNgP; h += `<div class="sbar sbtot"><span class="n">TOTAL</span><span class="b" style="background:none"></span><span class="v">${e0(tT)}</span><span class="d">${tP > 0 ? delta(pct(tT, tP)) : ''} <span class="muted" style="visibility:hidden">›</span></span></div>`; } // (9.144, Théo) le total de la vue, même quand la liste est repliée
   if (rows.length > base.length) h += `<button class="chip" style="margin-top:8px" data-act="allcat">${S.allCat ? 'Moins ▴' : 'Toutes (' + rows.length + ') ▾'}</button>`;
   return h;
 }
@@ -6226,7 +6229,9 @@ function statsMois(y, m) {
     if (S.moisFix) { const mxF = echelle(LF); LF.forEach(x => h += barre(x, mxF)); }
   }
   const mxC = echelle(LC); LC.forEach(x => h += barre(x, mxC));
-  { const tV = lv.reduce((t, x) => t + x.v, 0), tMo = lv.reduce((t, x) => t + x.moy, 0); // (9.144, Théo) le total de la vue, avec ou sans les charges fixes dépliées
+  { const ngM = Object.keys(c.par).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && c.par[n].j + c.par[n].e < -0.004 && (vM === 'tout' || (vM === 'cha') === (famM(n) !== 'pla'))), sNgM = ngM.reduce((t, n) => t + c.par[n].j + c.par[n].e, 0), sNgMo = ngM.reduce((t, n) => t + moy12(n), 0); // (9.145, Théo) comme Année : les gains nets en moins, pour que le TOTAL soit celui des DÉPENSES DU MOIS
+    if (ngM.length && Math.abs(sNgM) >= 0.5) h += `<button class="sbar" ${ngM.length === 1 ? `data-act="fiche" data-cat="${esc(ngM[0])}"` : ''} style="width:100%"><span class="n" style="width:auto;flex:1;white-space:normal">${esc(ngM.length === 1 ? ngM[0] : 'Gains nets (' + ngM.length + ')')} <span class="muted" style="text-transform:none">· plus gagné que dépensé</span></span><span class="v c-ok">${e0(sNgM)}</span><span class="d"></span></button>`;
+    const tV = lv.reduce((t, x) => t + x.v, 0) + sNgM, tMo = lv.reduce((t, x) => t + x.moy, 0) + sNgMo; // (9.144, Théo) le total de la vue, avec ou sans les charges fixes dépliées
     h += `<div class="sbar sbtot"><span class="n">TOTAL</span><span class="b" style="background:none"></span><span class="v">${e0(tV)}</span><span class="d">${fini && tMo >= 1 ? deltaMoy(pct(tV, tMo)) : ''}</span></div>`; }
   return h + T;
 }
