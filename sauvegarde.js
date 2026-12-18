@@ -13,6 +13,8 @@
   const SCOPE = 'https://www.googleapis.com/auth/drive.file';
   const NOM_SHEET = 'Jauge · sauvegarde', NOM_JSON = 'Jauge · sauvegarde technique (ne pas modifier).json';
   const ONGLETS = ['Journal', 'Échéancier', 'Paramètres', 'À venir'];
+  // Noms lisibles des onglets du Google Sheet de copie (le classeur du téléphone garde les noms du fichier budget).
+  const TITRES = { 'Journal': 'Dépenses et revenus', 'Échéancier': 'Prélèvements', 'Paramètres': 'Catégories et budgets', 'À venir': 'À venir' };
   const pad = n => String(n).padStart(2, '0');
 
   let gisPromesse = null;
@@ -37,6 +39,54 @@
       G.push(L.slice(0, larg));
     }
     return G.length ? G : [['']];
+  }
+
+  // Mise en page LISIBLE d'un onglet pour le Google Sheet de copie (jamais relu par l'appli) :
+  // { rows : lignes à écrire (1re = titres), larg : largeur de chaque colonne (px), euro / date : colonnes à formater,
+  //   sections : lignes (0 = 1re) de titre de bloc }
+  function lisible(o, nom) {
+    const base = grille(o, nom);
+    const val = (r, c) => { const x = (o.v[r] || [])[c]; return x && typeof x === 'object' && x.$d ? x.$d : (x === undefined || x === null ? '' : x); };
+    const serie = d => Math.round((Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)) - Date.UTC(1899, 11, 30)) / 864e5);
+    const der = Object.keys(o.v).reduce((m, k) => Math.max(m, +k), 0);
+    const vide = x => x === '' || x === undefined || x === null;
+    const R = { rows: [], larg: [], euro: [], date: [], sections: [] };
+    if (nom === 'Journal') {
+      let cp = -1; (o.v[4] || []).forEach((x, i) => { if (i >= 13 && String(x).trim() === 'Payé en') cp = i; });
+      R.rows.push(['Date', 'Mois compté', 'Libellé', 'Catégorie', 'Montant', 'Payé en']);
+      for (let r = 5; r <= der; r++) {
+        if ([0, 1, 2, 3].every(c => vide(val(r, c)))) continue;
+        const d = val(r, 12);
+        R.rows.push([/^\d{4}-\d\d-\d\d$/.test(d) ? serie(d) : '', val(r, 0), val(r, 1), val(r, 2), val(r, 3), cp >= 0 ? val(r, cp) : '']);
+      }
+      R.larg = [95, 130, 230, 190, 95, 95]; R.date = [0]; R.euro = [4];
+    } else if (nom === 'Échéancier') {
+      R.rows.push(['Libellé', 'Catégorie', 'Montant', 'Fréquence', 'Jour du mois', 'Premier mois', 'Dernier mois', 'Depuis (année)', 'Jusqu\'à (année)', 'En pause']);
+      for (let r = 5; r <= der; r++) {
+        if (vide(val(r, 0)) || String(val(r, 0)).trim() === '') continue;
+        R.rows.push([val(r, 0), val(r, 1), val(r, 2), val(r, 3), val(r, 4), val(r, 5), val(r, 6), val(r, 7), val(r, 8), val(r, 9) === true ? 'Oui' : '']);
+      }
+      R.larg = [230, 190, 95, 95, 100, 110, 110, 110, 120, 80]; R.euro = [2];
+    } else if (nom === 'Paramètres') {
+      R.rows.push(['Catégorie', 'Groupe', 'Type', 'Budget', 'Suivi du budget']);
+      for (let r = 10; r <= 40; r++) {
+        const n = String(val(r, 0)).trim(); if (!n || /libre/i.test(n)) continue;
+        R.rows.push([n, val(r, 1), base[r - 1] ? base[r - 1][2] : '', val(r, 3), val(r, 4)]);
+      }
+      const soldes = []; for (let r = 52; r <= der; r++) if (!vide(val(r, 0)) && typeof val(r, 1) === 'number') soldes.push([val(r, 0), val(r, 1)]);
+      if (soldes.length) { R.rows.push([''], ['SOLDE AU 1ER JANVIER DE CHAQUE ANNÉE']); R.sections.push(R.rows.length - 1); R.rows.push(['Année', 'Solde']); R.sections.push(R.rows.length - 1); soldes.forEach(x => R.rows.push(x)); }
+      const ct = [val(43, 1), val(44, 1), val(45, 1)];
+      if (ct.some(x => !vide(x))) { R.rows.push([''], ['DERNIER CONTRÔLE DU SOLDE']); R.sections.push(R.rows.length - 1); R.rows.push(['Mois contrôlé', ct[0]], ['Solde du compte', ct[1]], ['Espèces', ct[2]]); }
+      R.larg = [200, 170, 110, 110, 150]; R.euro = [3];
+    } else {
+      R.rows.push(['Mois', 'Libellé', 'Catégorie', 'Montant', 'Fait', 'Jour du mois']);
+      for (let r = 4; r <= der; r++) {
+        if (String(val(r, 1)).trim() === '' && vide(val(r, 3))) continue;
+        R.rows.push([val(r, 0), val(r, 1), val(r, 2), val(r, 3), val(r, 4) === true ? 'Oui' : '', val(r, 5)]);
+      }
+      R.larg = [130, 230, 190, 95, 70, 100]; R.euro = [3];
+    }
+    return R;
   }
 
   function Sauvegarde(opt) {
@@ -95,24 +145,36 @@
       if (e.sheet) { try { await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '?fields=spreadsheetId'); } catch (err) { if (/ 404/.test(err.message)) e.sheet = null; else throw err; } }
       if (!e.sheet) {
         const s = await g('https://sheets.googleapis.com/v4/spreadsheets', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ properties: { title: NOM_SHEET, locale: 'fr_FR', timeZone: 'Europe/Paris' }, sheets: ONGLETS.map(t => ({ properties: { title: t, gridProperties: { rowCount: 1000, columnCount: 26 } } })) }) });
+          body: JSON.stringify({ properties: { title: NOM_SHEET, locale: 'fr_FR', timeZone: 'Europe/Paris' }, sheets: ONGLETS.map(t => ({ properties: { title: TITRES[t], gridProperties: { rowCount: 1000, columnCount: 26 } } })) }) });
         e.sheet = s.spreadsheetId; e.sheetUrl = s.spreadsheetUrl; e.ids = {}; e.lignes = {};
-        s.sheets.forEach(x => { e.ids[x.properties.title] = x.properties.sheetId; e.lignes[x.properties.title] = x.properties.gridProperties.rowCount; });
+        s.sheets.forEach((x, i) => { e.ids[ONGLETS[i]] = x.properties.sheetId; e.lignes[ONGLETS[i]] = x.properties.gridProperties.rowCount; });
         // Le fichier technique doit connaître ce Sheet (sinon une reprise en créerait un 2e) : on le réécrit une fois
         await g('https://www.googleapis.com/upload/drive/v3/files/' + e.json + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet, sheetUrl: e.sheetUrl, ids: e.ids, lignes: e.lignes, local: opt.local ? opt.local() : undefined, classeur: C }) });
       }
-      const G = {}; ONGLETS.forEach(t => { G[t] = C.onglets[t] ? grille(C.onglets[t], t) : [['']]; });
-      const agrandir = ONGLETS.filter(t => G[t].length > (e.lignes[t] || 1000) && e.ids[t] != null).map(t => {
-        e.lignes[t] = G[t].length + 500;
-        return { updateSheetProperties: { properties: { sheetId: e.ids[t], gridProperties: { rowCount: e.lignes[t], columnCount: 26 } }, fields: 'gridProperties.rowCount,gridProperties.columnCount' } };
+      const G = {}; ONGLETS.forEach(t => { G[t] = lisible(C.onglets[t] || { v: {}, c: 1 }, t); });
+      // Mise en page : noms lisibles, titres en gras, 1re ligne figée, largeurs, € et dates (se refait à chaque sauvegarde : un vieux Sheet se met à jour tout seul)
+      const nL = t => G[t].rows.length, rq = [], rn = [];
+      ONGLETS.forEach(t => {
+        const id = e.ids[t]; if (id == null) return;
+        if (nL(t) + 200 > (e.lignes[t] || 1000)) { e.lignes[t] = nL(t) + 700; rn.push({ updateSheetProperties: { properties: { sheetId: id, gridProperties: { rowCount: e.lignes[t], columnCount: 26 } }, fields: 'gridProperties.rowCount,gridProperties.columnCount' } }); }
+        rn.push({ updateSheetProperties: { properties: { sheetId: id, title: TITRES[t], gridProperties: { frozenRowCount: 1 } }, fields: 'title,gridProperties.frozenRowCount' } });
+        rq.push({ repeatCell: { range: { sheetId: id, startRowIndex: 0 }, cell: {}, fields: 'userEnteredFormat' } });
+        rq.push({ repeatCell: { range: { sheetId: id, startRowIndex: 0, endRowIndex: 1 }, cell: { userEnteredFormat: { backgroundColor: { red: .17, green: .17, blue: .17 }, textFormat: { bold: true, foregroundColor: { red: 1, green: 1, blue: 1 } }, verticalAlignment: 'MIDDLE' } }, fields: 'userEnteredFormat(backgroundColor,textFormat,verticalAlignment)' } });
+        G[t].euro.forEach(c => rq.push({ repeatCell: { range: { sheetId: id, startRowIndex: 1, startColumnIndex: c, endColumnIndex: c + 1 }, cell: { userEnteredFormat: { numberFormat: { type: 'NUMBER', pattern: '#,##0.00 "€"' }, horizontalAlignment: 'RIGHT' } }, fields: 'userEnteredFormat(numberFormat,horizontalAlignment)' } }));
+        G[t].date.forEach(c => rq.push({ repeatCell: { range: { sheetId: id, startRowIndex: 1, startColumnIndex: c, endColumnIndex: c + 1 }, cell: { userEnteredFormat: { numberFormat: { type: 'DATE', pattern: 'dd/mm/yyyy' }, horizontalAlignment: 'LEFT' } }, fields: 'userEnteredFormat(numberFormat,horizontalAlignment)' } }));
+        G[t].sections.forEach(r => rq.push({ repeatCell: { range: { sheetId: id, startRowIndex: r, endRowIndex: r + 1 }, cell: { userEnteredFormat: { backgroundColor: { red: .9, green: .9, blue: .9 }, textFormat: { bold: true } } }, fields: 'userEnteredFormat(backgroundColor,textFormat)' } }));
+        G[t].larg.forEach((w, c) => rq.push({ updateDimensionProperties: { range: { sheetId: id, dimension: 'COLUMNS', startIndex: c, endIndex: c + 1 }, properties: { pixelSize: w }, fields: 'pixelSize' } }));
       });
-      if (agrandir.length) await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + ':batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: agrandir }) });
-      const q = n => "'" + n.replace(/'/g, "''") + "'";
+      // Noms des onglets d'abord (indispensable pour écrire au bon endroit), puis les couleurs : une erreur de mise en forme ne bloque jamais la sauvegarde.
+      const bu = r => g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + ':batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requests: r }) });
+      if (rn.length) await bu(rn);
+      if (rq.length) { try { await bu(rq); } catch (err) { if (/ 401| 403/.test(err.message) || /expiré/.test(err.message)) throw err; } }
+      const q = n => "'" + TITRES[n].replace(/'/g, "''") + "'";
       // Écrire d'abord, effacer ensuite seulement ce qui dépasse : une coupure au milieu ne laisse jamais le Sheet vide.
       await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchUpdate', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ valueInputOption: 'RAW', data: ONGLETS.map(t => ({ range: q(t) + '!A1', values: G[t].map(L => L.concat(Array(Math.max(0, 26 - L.length)).fill('')).slice(0, 26)) })) }) });
-      await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchClear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ranges: ONGLETS.map(t => q(t) + '!A' + (G[t].length + 1) + ':Z') }) });
+        body: JSON.stringify({ valueInputOption: 'RAW', data: ONGLETS.map(t => ({ range: q(t) + '!A1', values: G[t].rows.map(L => L.concat(Array(Math.max(0, 26 - L.length)).fill('')).slice(0, 26)) })) }) });
+      await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchClear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ranges: ONGLETS.map(t => q(t) + '!A' + (nL(t) + 1) + ':Z') }) });
       e.le = new Date().toISOString(); e.rev = C.rev;
       LS.set('svg', e);
       return e;

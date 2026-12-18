@@ -10,7 +10,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
 
 const G = { fichiers: {}, sheets: {}, appels: [], expire: false, panne: null };
 const fauxGoogle = pg => B.fauxGoogle(pg, G);
-const lignesJournal = () => { const s = Object.values(G.sheets)[0]; return s ? (s.onglets['Journal'] || []).map(L => L[1]) : []; };
+const lignesJournal = () => { const s = Object.values(G.sheets)[0]; return s ? (s.onglets['Dépenses et revenus'] || []).slice(1).map(L => L[2]) : []; };
 const contenuJSON = () => { const f = Object.values(G.fichiers)[0]; return f ? JSON.parse(f.contenu) : null; };
 
 (async () => {
@@ -29,10 +29,10 @@ const contenuJSON = () => { const f = Object.values(G.fichiers)[0]; return f ? J
   const a = await p.evaluate(() => ({ mode: S.mode, svg: LS.get('svg', null), gis: window.__gis, txt: document.querySelector('#sheetIn').innerText }));
   const js = contenuJSON(), sh = Object.values(G.sheets)[0];
   ok('A_activation', /PASSER SUR CE TÉLÉPHONE/.test(a0) && a.mode === 'tel' && a.svg && a.svg.sheet && a.svg.json && a.gis && a.gis[0].prompt === 'consent' && js && js.classeur && sh
-    && Object.keys(sh.onglets).join(',') === 'Journal,Échéancier,Paramètres,À venir' && lignesJournal().filter(x => x === 'Bus').length === journal.filter(l => l.lib === 'Bus').length
+    && Object.keys(sh.onglets).join(',') === 'Dépenses et revenus,Prélèvements,Catégories et budgets,À venir' && lignesJournal().filter(x => x === 'Bus').length === journal.filter(l => l.lib === 'Bus').length
     && /Dernière sauvegarde/.test(a.txt) && /à jour/.test(a.txt) && /Ouvrir ma sauvegarde/.test(a.txt) && Object.values(G.fichiers).filter(f => f.meta.appProperties.jauge === 'copie').length === 1, { svg: a.svg, gis: a.gis, onglets: sh && Object.keys(sh.onglets), txt: a.txt.slice(0, 400) });
-  const cats = sh ? (sh.onglets['Paramètres'] || []).slice(9, 13).map(L => L.slice(0, 3).join('|')) : [];
-  ok('A_formatParametres', cats[0] === 'Salaire|Revenus|Revenu' && sh.onglets['Journal'][3][12] === 'Saisi le', { cats, entete: sh && sh.onglets['Journal'][3] });
+  const cats = sh ? (sh.onglets['Catégories et budgets'] || []).slice(1, 5).map(L => L.slice(0, 3).join('|')) : [];
+  ok('A_formatParametres', cats[0] === 'Salaire|Revenus|Revenu' && sh.onglets['Dépenses et revenus'][0].slice(0, 6).join('|') === 'Date|Mois compté|Libellé|Catégorie|Montant|Payé en', { cats, entete: sh && sh.onglets['Dépenses et revenus'][0] });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'svg-active.png') });
   // B : saisie → sauvegarde automatique (délai raccourci pour le test)
   const nAvant = G.appels.length;
