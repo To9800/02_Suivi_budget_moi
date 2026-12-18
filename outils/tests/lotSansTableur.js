@@ -54,6 +54,22 @@ async function ouvrir(b, G, scriptAppels) {
   await p.evaluate(() => sauverDrive(true)); await p.waitForTimeout(2500);
   const f = await p.evaluate(() => ({ svg: LS.get('svg', null), t: $('#sheetIn') ? $('#sheetIn').innerText : '' }));
   ok('F_sauvegarde', f.svg && f.svg.json && Object.keys(G.fichiers).length >= 1, { svg: !!f.svg, fichiers: Object.keys(G.fichiers).length });
+  // K : sauvegarde par fichier (sans Google) : export puis reprise sur un téléphone neuf
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exporterFichier())]);
+  const chemin = path.join(os.tmpdir(), 'sauv-test.json'); await dl.saveAs(chemin);
+  const fj = JSON.parse(fs.readFileSync(chemin, 'utf8'));
+  const k0 = await p.evaluate(() => LS.get('expLe', null));
+  ok('K_export', fj.app === 'jauge' && fj.classeur && fj.classeur.onglets && /Boulangerie test/.test(JSON.stringify(fj.classeur.onglets['Journal'])) && /\.json$/.test(dl.suggestedFilename()) && k0 && k0.rev >= 1, { nom: dl.suggestedFilename(), exp: k0 });
+  { const sc2 = { n: 0 }, G2 = { fichiers: {}, sheets: {}, appels: [] }; const o = await ouvrir(b, G2, sc2);
+    const [fc] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('#kfic')]); await fc.setFiles(chemin); await o.p.waitForTimeout(800);
+    const k1 = await o.p.evaluate(() => ({ t: $('#kfic').textContent, lock: !$('#lock').hidden }));
+    await o.p.click('#kfic'); await o.p.waitForTimeout(2500);
+    const k2 = await o.p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, l: !!S.journal.find(e => /Boulangerie test/.test(e.lib || '')), svg: LS.get('svg', null) }));
+    ok('K_import', k1.lock && /TOUCHE ENCORE/.test(k1.t) && !k2.lock && k2.mode === 'tel' && k2.l && !k2.svg && sc2.n === 0, { k1, k2 });
+    // fichier qui n'est pas une sauvegarde : refusé
+    const o2 = await ouvrir(b, { fichiers: {}, sheets: {}, appels: [] }, { n: 0 }); fs.writeFileSync(chemin + '.x', '{"a":1}');
+    const [fc2] = await Promise.all([o2.p.waitForEvent('filechooser'), o2.p.click('#kfic')]); await fc2.setFiles(chemin + '.x'); await o2.p.waitForTimeout(800);
+    const k3 = await o2.p.evaluate(() => ({ lock: !$('#lock').hidden, err: $('#kerr0').textContent })); ok('K_mauvaisFichier', k3.lock && /pas une sauvegarde/.test(k3.err), k3); await o.ctx.close(); await o2.ctx.close(); }
   // G : nouveau téléphone
   await ctx.close();
   ({ p, ctx, errs: errs } = await ouvrir(b, G, sc));
@@ -80,6 +96,14 @@ async function ouvrir(b, G, scriptAppels) {
   await p.click('#kvide'); await p.waitForTimeout(2500);
   const j2 = await p.evaluate(() => ({ lock: !$('#lock').hidden, svg: localStorage.getItem('jauge-commun.svg'), n: S.journal.length }));
   ok('J_donneesExistantes', /TOUCHE ENCORE/.test(j1.t) && j1.lock && j1.svg && !j2.lock && !j2.svg && j2.n === 0, { j1, j2 });
+  // L : Réglages › reprendre un fichier : remplace les données du téléphone après un 2e toucher
+  { const o = await ouvrir(b, { fichiers: {}, sheets: {}, appels: [] }, { n: 0 }); await o.p.click('#kvide'); await o.p.waitForTimeout(2000);
+    await o.p.evaluate(() => { S.form = { mode: 'donnees' }; ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); });
+    const [fc] = await Promise.all([o.p.waitForEvent('filechooser'), o.p.click('[data-act="fichier-import"]')]); await fc.setFiles(chemin); await o.p.waitForTimeout(800);
+    const l1 = await o.p.evaluate(() => ({ t: $('#sheetIn').innerText, n: S.journal.length }));
+    await o.p.click('[data-act="fichier-import"]'); await o.p.waitForTimeout(2500);
+    const l2 = await o.p.evaluate(() => ({ l: !!S.journal.find(e => /Boulangerie test/.test(e.lib || '')), mode: S.mode }));
+    ok('L_importReglages', /TOUCHE ENCORE : REMPLACER PAR LE FICHIER/.test(l1.t) && l1.n === 0 && l2.l && l2.mode === 'tel', { l1: l1.t.slice(0, 300), l2 }); if (SHOTS) await o.p.screenshot({ path: path.join(SHOTS, 'sans-fichier.png') }); await o.ctx.close(); }
   // I : appli de Théo (index.html du dépôt 02) : option coupée
   const ths = path.join(DEPOT, 'index.html'); const t = fs.readFileSync(ths, 'utf8');
   ok('I_theo', DIR === DEPOT || (/const DEPART_SANS_TABLEUR = false;/.test(t) && /const TEL_DISPO = false;/.test(t)), 'ok');

@@ -6254,6 +6254,7 @@ function verrouiller(msg) {
     <p class="muted" style="font-size:12px;margin:8px 0 18px;text-align:left">Tes dépenses restent sur ce téléphone. Une copie de secours est gardée dans ton Google Drive (il faut un compte Google). Google peut afficher « cette appli n'a pas été validée » : c'est normal, touche « Avancé » puis « Continuer ».</p>
     <p class="muted" style="font-size:12px;margin:0 0 6px;text-align:left">Tu changes de téléphone ?</p>
     <button class="ghost" id="krest" style="margin-bottom:6px">J'AI DÉJÀ UNE SAUVEGARDE</button>
+    <button class="ghost" id="kfic" style="margin-bottom:6px">J'AI UN FICHIER DE SAUVEGARDE</button>
     <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
     <details style="margin-top:14px"${S.api ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
     <input class="libin" id="uin" type="url" placeholder="Lien de ton script (finit par /exec)" value="${esc(S.api || '')}" autocomplete="off" style="font-size:14px">
@@ -6278,7 +6279,7 @@ function verrouiller(msg) {
     } catch (e) { go.textContent = 'OUVRIR'; $('#kerr').textContent = 'Connexion impossible : vérifie le lien, ta connexion internet, et que le déploiement est en accès « Tout le monde ».'; }
   };
   go.addEventListener('click', valider);
-  if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); }
+  if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); }
   $('#kin').addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
   if (!DEPART_SANS_TABLEUR) setTimeout(() => (S.api ? $('#kin') : $('#uin')).focus(), 100);
 }
@@ -6333,6 +6334,51 @@ async function reprendreDepuisVerrou() {
     LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} });
     S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
     S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Sauvegarde reprise : tes données sont sur ce téléphone.');
+  } catch (e) { S.busy = false; z.textContent = 'Pas repris : ' + (e && e.message || e); }
+}
+// (9.147) Sauvegarde par fichier (sans Google) : le classeur du téléphone dans un fichier .json, même contenu que la copie du Drive.
+async function exporterFichier() {
+  const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
+  try {
+    const m = await moteurTel(); await m.appel({ action: 'data', key: S.key }); const C = m.instantane(); if (!C) throw new Error('rien à enregistrer');
+    const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), classeur: C }), nom = 'budget-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
+    const f = new File([corps], nom, { type: 'application/json' });
+    if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }); } catch (e) { if (e && e.name === 'AbortError') return dire('Pas enregistré.'); throw e; } }
+    else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
+    LS.set('expLe', { t: Date.now(), rev: m.revision() }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)');
+    if (S.form && S.form.mode === 'donnees') rendreForm();
+  } catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
+}
+// Choisit un fichier de sauvegarde et le lit ; renvoie { sauve, classeur } ou null
+function choisirFichier() {
+  return new Promise(ok => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.style.display = 'none'; document.body.appendChild(i);
+    i.onchange = async () => { try { const d = JSON.parse(await i.files[0].text()); if (!d || d.app !== 'jauge' || !d.classeur || !d.classeur.onglets) throw 0; ok(d); } catch (e) { ok(null); } i.remove(); };
+    i.addEventListener('cancel', () => { ok(undefined); i.remove(); });
+    i.click();
+  });
+}
+const quandFichier = d => new Date(d.sauve).toLocaleString('fr-FR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).toUpperCase();
+async function appliquerFichier(d, cle) {
+  const m = await moteurTel(); await m.restaurer(d.classeur, cle);
+  const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok) throw new Error((r && r.message) || 'fichier illisible');
+  S.key = cle; LS.set('key', cle); S.mode = 'tel'; LS.set('mode', 'tel'); LS.del('svg'); // la sauvegarde Drive d'avant ne correspond plus : une nouvelle sera créée à côté
+  LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}), j0: cleJ0(r.data) });
+  S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
+}
+async function importerFichierReglages() {
+  const f = S.form, z = $('#ferrF'), dire = x => { if (z) z.textContent = x; };
+  try {
+    if (!f.fc) { const d = await choisirFichier(); if (d === undefined) return; if (!d) return dire("Ce fichier n'est pas une sauvegarde de l'appli."); f.fc = d; f.armI = quandFichier(d); return rendreForm(); }
+    const d = f.fc; f.fc = null; f.armI = null; await appliquerFichier(d, S.key); fermer(); rendre(true); toastOK('Fichier repris : tes dépenses sont sur ce téléphone.');
+  } catch (e) { f.fc = null; f.armI = null; dire('Pas repris : ' + (e && e.message || e)); }
+}
+async function reprendreFichierVerrou() {
+  const z = $('#kerr0'), b = $('#kfic'); if (S.busy) return;
+  try {
+    if (!b.dataset.pret) { const d = await choisirFichier(); if (d === undefined) return; if (!d) { z.textContent = "Ce fichier n'est pas une sauvegarde de l'appli."; return; } window.__fic = d; b.dataset.pret = '1'; b.textContent = 'TOUCHE ENCORE : REPRENDRE LE FICHIER DU ' + quandFichier(d); z.textContent = ''; return; }
+    S.busy = true; oublierCompte(); LS.set('api', ''); await appliquerFichier(window.__fic, nouvelleCle()); window.__fic = null;
+    S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Fichier repris : tes dépenses sont sur ce téléphone.');
   } catch (e) { S.busy = false; z.textContent = 'Pas repris : ' + (e && e.message || e); }
 }
 function rendreLien() {
@@ -6393,6 +6439,10 @@ function rendreDonnees() {
         ${e.sheetUrl ? `<a class="opt" href="${esc(e.sheetUrl)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir ma sauvegarde (Google Sheets)</span><span class="muted">↗</span></a>` : ''}
         <div class="note" style="display:block;margin-top:8px">La sauvegarde se fait toute seule pendant 1 heure après chaque SAUVEGARDER MAINTENANT. Ensuite, touche ce bouton quand tu as saisi des dépenses (l'appli te le rappelle). Pendant l'essai, Google redemandera ton accord environ une fois par semaine : c'est normal.</div>`;
     }
+    h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER</div>
+      <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
+      <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
+      <button class="ghost" data-act="fichier-import" style="margin-top:8px">${f.armI ? 'TOUCHE ENCORE : REMPLACER PAR LE FICHIER DU ' + esc(f.armI) : 'REPRENDRE UN FICHIER'}</button>`;
     if (S.api) h += `<div class="grp" style="margin-top:18px">TON ANCIEN FICHIER</div>
       <div class="note" style="display:block">Il est resté tel qu'au jour du passage. Si tu y reviens, les dépenses saisies sur ce téléphone depuis y sont renvoyées ; une dépense modifiée ou supprimée ici t'est signalée, à corriger dans le fichier (l'Échéancier, les catégories et les budgets changés ici ne suivent pas).</div>
       <button class="danger ${f.arm ? 'armed' : ''}" data-act="donnees-fichier" style="margin-top:10px">${f.arm ? 'TOUCHE ENCORE : RETOUR À MON ANCIEN FICHIER' : 'REVENIR À MON ANCIEN FICHIER'}</button>`;
@@ -7159,6 +7209,8 @@ document.addEventListener('click', ev => {
     case 'donnees-tel': passerTelephone(); break;
     case 'drive-connecter': case 'drive-sauver': sauverDrive(a === 'drive-connecter'); break;
     case 'drive-restaurer': restaurerDrive(); break;
+    case 'fichier-export': exporterFichier(); break;
+    case 'fichier-import': importerFichierReglages(); break;
     case 'donnees-fichier': if (!S.form.arm) { S.form.arm = true; rendreForm(); } else revenirFichier(); break;
     case 'lien-ok': okLien(); break;
   }
@@ -7202,10 +7254,13 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { co
 
 /* ================= DÉMARRAGE ================= */
 if (S.mode === 'tel') setTimeout(() => moteurTel().then(m => {
-  const e = LS.get('svg', null), j = 86400000, vu = LS.get('svgRappel', 0);
-  if (Date.now() - vu < j / 2) return;
-  if (!e) { LS.set('svgRappel', Date.now()); toast('Tes dépenses sont seulement sur ce téléphone : crée ta sauvegarde Drive', 'CRÉER', () => { ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); }); }
-  else if (m.revision() !== e.rev && Date.now() - new Date(e.le).getTime() > j / 2) { LS.set('svgRappel', Date.now()); toast('Des dépenses ne sont pas encore dans ta sauvegarde Drive', 'SAUVEGARDER', () => sauverDrive(false)); }
+  // (9.147) rappel : toutes les 12 h (fichier Google) ; 3 jours dans l'appli commune sans tableur. Un export en fichier compte comme une sauvegarde.
+  const e = LS.get('svg', null), ex = LS.get('expLe', null), j = 86400000, pas = DEPART_SANS_TABLEUR ? 3 * j : j / 2, vu = LS.get('svgRappel', 0);
+  if (Date.now() - vu < pas) return;
+  const aOuvrir = () => { ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); };
+  const tD = e ? new Date(e.le).getTime() : 0, tF = ex ? ex.t : 0, dern = Math.max(tD, tF), revSauve = tD >= tF ? (e ? e.rev : -1) : ex.rev;
+  if (!e && !ex) { LS.set('svgRappel', Date.now()); toast('Tes dépenses sont seulement sur ce téléphone : crée ta sauvegarde', 'CRÉER', aOuvrir); }
+  else if (m.revision() !== revSauve && Date.now() - dern > pas) { LS.set('svgRappel', Date.now()); if (e && tD >= tF) toast('Des dépenses ne sont pas encore dans ta sauvegarde Drive', 'SAUVEGARDER', () => sauverDrive(false)); else toast('Pense à sauvegarder tes dépenses', 'SAUVEGARDER', aOuvrir); }
 }).catch(() => {}), 4000);
 if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafraichir(true); pomper(); if (/[?&]saisie=1/.test(location.search)) { ouvrirSaisie(null); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } }
 // (9.27) Mises à jour automatiques : quand une nouvelle version est installée, l'appli se recharge d'elle-même
