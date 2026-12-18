@@ -120,7 +120,7 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     S.y = 2026; S.m = 12; S.tab = 'stats'; S.statsVue = 'annee'; rendre(); const an = document.body.innerText;
     r.motND = /NON DÉPENSÉ CHAQUE MOIS/.test(an) && !/CE QUI RESTE/.test(an); r.moisTermines = /janvier à fin novembre/.test(an);
     S.statsVue = 'mois'; rendre(); const mo = document.body.innerText; r.memeDate = /VS NOVEMBRE AU 9/.test(mo) && /mois pas fini/.test(mo);
-    r.fix = !!document.querySelector('[data-act="mois-fix"]'); document.querySelector('[data-act="mois-fix"]').click(); r.fixOuvert = /CHARGES FIXES ET ABONNEMENTS ▴/.test(document.body.innerText);
+    r.fix = !!document.querySelector('[data-act="mois-fix"]'); document.querySelector('[data-act="mois-fix"]').click(); r.fixOuvert = /CHARGES FIXES ▴/.test(document.body.innerText);
     const cat = S.journal.find(e => e.y === 2026 && e.m === 11 && estCourante(e.cat)).cat;
     document.querySelector(`[data-act="fiche"][data-cat="${cat}"]`).click();
     const fi = document.querySelector('#sheetIn').innerText; r.fiche = !/PLUS GROSSES LIGNES/.test(fi) && /MOYENNE \(\d+ MOIS\)/.test(fi) && /VOIR TOUTES LES LIGNES DE 2026/.test(fi);

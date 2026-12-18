@@ -815,7 +815,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.141';
+const VERSION = '9.142';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2160,7 +2160,7 @@ const INFOS = {
   ndMois: ["NON DÉPENSÉ CHAQUE MOIS", "• <b>Barres</b> : revenus − dépenses de chaque mois (ce qui est resté sur ton compte ou parti sur un livret). Rouge = dépensé plus que gagné. Pâle = prévu.<br>• <b>Courbe</b> : le cumul depuis janvier, sa valeur écrite au bout (pointillés = prévu). Elle est réduite pour tenir dans le cadre : lis sa valeur, pas l'échelle de gauche.<br>• Ex. +300, −100, +200 → courbe à 300, 200, 400."],
   abos: ["MES ABONNEMENTS", "Tes abonnements de Prévu en cours, ta part s'ils sont partagés.<br>• À passer en revue tous les 3 mois : touche un abonnement pour l'arrêter, le modifier ou noter ta part."],
   compAns: ["COMPARAISON DES ANNÉES", "Moyenne par mois de chaque année (mois terminés seulement).<br>• <b>Dépensé</b> : barre plus courte = année où tu as moins dépensé.<br>• <b>Non dépensé</b> : revenus − dépenses, ce que tu as mis de côté compris.<br>• Ex. 1 800 € dépensés et +200 € non dépensés par mois en 2026."],
-  parCat: ["PAR CATÉGORIE", "• <b>Trait</b> : ta moyenne des mois d'avant (12 au plus).<br>• <b>%</b> : écart avec cette moyenne, en rouge dès +20 %, seulement pour un mois terminé et après 3 mois de dépenses notées.<br>• Les charges et abonnements sont repliés en bas.<br>• Touche une catégorie pour son historique."],
+  parCat: ["PAR CATÉGORIE", "• <b>Trait</b> : ta moyenne des mois d'avant (12 au plus).<br>• <b>%</b> : écart avec cette moyenne, en rouge dès +20 %, seulement pour un mois terminé et après 3 mois de dépenses notées.<br>• La liste suit Tout · Charges · Plaisir (les pastilles du haut). Charges fixes et abonnements sont repliés en haut.<br>• Au-delà du trait, la partie en trop est en rouge (dès +20 %).<br>• Touche une catégorie pour son historique."],
   nd: ["NON DÉPENSÉ", "Depuis janvier : revenus − dépenses = l'argent resté sur ton compte ou mis en épargne."],
   courbe: ["TON COMPTE JOUR PAR JOUR", "<b>Ce qu'il y a vraiment sur ton compte</b> (banque + espèces) : fin du mois d'avant <b>+</b> ce que ce mois-ci rapporte ou coûte (le cumul de tous tes mois, pas le bilan du mois seul).<br>• Ex. 58 € fin novembre + décembre +23 € → environ <b>81 €</b>.<br>• En cours de mois, gros chiffre = ton <b>point le plus bas</b> ; pointillés = la suite si tu tiens tes budgets ; sous 0 € = découvert." + (avanceOn() ? "<br>• Salaire reçu en avance (Prévu › fiche du salaire) ou ligne « 📅 Compter pour le mois prochain » : sur la courbe, au mois où elle compte ; le grand chiffre de l'accueil l'inclut dès le jour reçu. La ligne « sans … » sous la courbe dit ce qui est déjà passé sur le compte (+ reçu, − payé)." : "")] };
 const qi = k => LS.get('aidesOff', false) ? '' : `<span class="qi" data-act="info" data-k="${k}" role="button" aria-label="Explication">?</span>`;
@@ -6050,8 +6050,8 @@ function centPile(v) { const T = v.reduce((a, b) => a + b, 0) || 1, r = v.map(x 
 function familleDe(n, E, X) { const c = catMap()[n]; return c && FIX.includes(c.groupe) ? 'fix' : !horsEssentiel(n, E) || (X || exclusSerie()).includes(n) ? 'quo' : 'pla'; }
 const FAM = { fix: 'Charges fixes', quo: 'Charges du quotidien', pla: 'Plaisir' };
 // (9.141, Théo) les barres de la liste reprennent les couleurs de l'anneau : Tout = couleur de la famille ; Charges / Plaisir = la nuance de la pastille (rang dans l'anneau, au-delà de 4 = gris pâle)
-const FAMC = { fix: 'var(--ink3)', quo: 'var(--a1)', pla: 'var(--a2)' }, NUANCES = [1, .72, .52, .36];
-function teinteLigne(v, fam, rang) { return v === 'tout' ? [FAMC[fam], 1] : rang < 4 ? [v === 'cha' ? 'var(--a1)' : 'var(--a2)', NUANCES[rang]] : ['var(--ink3)', .4]; }
+const FAMC = { fix: 'var(--ink3)', quo: 'var(--a1)', pla: 'var(--a2)' }, NUANCES = [1, .75, .6, .45];
+function teinteLigne(v, fam, rang) { return v === 'tout' ? [FAMC[fam], 1] : rang < 4 ? [v === 'cha' ? 'var(--a1)' : 'var(--a2)', NUANCES[rang]] : ['var(--ink3)', .25]; }
 function anneauSVG(C, op, coul, total, acts = []) { // (9.126, Théo) chaque part se touche
   const R = 46, L = 2 * Math.PI * R; let a = 0;
   const arcs = C.map((c, i) => { const l = c / 100 * L, g = C.filter(x => x > 0).length > 1 ? Math.min(2, l / 3) : 0, s = `<circle r="${R}" cx="60" cy="60" fill="none" stroke="${coul[i] || 'var(--ink)'}" stroke-opacity="${op[i]}" stroke-width="20" stroke-dasharray="${Math.max(0, l - g)} ${L}" stroke-dashoffset="${-a}" transform="rotate(-90 60 60)"${acts[i] ? ' ' + acts[i] + ' style="cursor:pointer"' : ''}/>`; a += l; return c > 0 ? s : ''; }).join('');
@@ -6067,7 +6067,7 @@ function barreGagnes(dep, ep, rv, per, futur, pa = 0) { // pa (comptable) = prê
   const seg = (v, c, t) => v > 0 ? `<i style="width:${v / S0 * 100}%;background:${c}" title="${t}"></i>` : '';
   const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ok' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : Math.round(pR) <= -1 ? `<b>${-Math.round(pR)} €</b> remboursés par tes proches` : '', kr >= 1 ? `<b>${kr} €</b> sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
   return `<div class="sec"><span>SUR 100 € GAGNÉS ${qi('gagnes')}</span><span>REPÈRE 20 €</span></div>
-    <div class="bgagn" role="img" aria-label="Sur 100 € gagnés ${per}">${seg(d, 'var(--ink)', 'dépensé')}${seg(eP, 'var(--acc,var(--ok))', 'de côté')}${seg(p, 'var(--warn)', 'prêté ou avancé')}${seg(Math.max(0, r), 'var(--ink3)', 'resté')}${d + 20 <= 100 ? `<em style="left:${(d + 20) / S0 * 100}%"></em>` : ''}</div>
+    <div class="bgagn" role="img" aria-label="Sur 100 € gagnés ${per}">${seg(d, 'var(--ink)', 'dépensé')}${seg(eP, 'var(--acc,var(--ok))', 'de côté')}${seg(p, 'var(--warn)', 'prêté ou avancé')}${seg(Math.max(0, r), 'color-mix(in srgb,var(--ink3) 45%,var(--track))', 'resté')}${d + 20 <= 100 ? `<em style="left:${(d + 20) / S0 * 100}%"></em>` : ''}</div>
     <div class="note" style="display:block;margin-top:4px;font-size:12px">${txt.join(' · ')}</div>`; // (9.132, Théo) sur une ligne : la période est déjà écrite sous l'anneau
 }
 // (9.124, Théo) o.mois = { m } : l'anneau d'un mois, comparé au mois d'avant (sans liste : les barres du mois suivent) ; o.ep = { ep, rv, dep } : la barre « sur 100 € gagnés »
@@ -6093,7 +6093,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
     acts = top.map(n => `data-act="fiche" data-cat="${esc(n)}"`).concat(reste.length === 1 ? [`data-act="fiche" data-cat="${esc(reste[0])}"`] : []); // (9.126) toucher une catégorie ouvre sa fiche
   }
   const total = vals.reduce((t, x) => t + x, 0), C = total > 0 ? centPile(vals) : vals.map(() => 0), sPv = valsP.reduce((t, x) => t + x, 0), CP = sPv > 0 ? centPile(valsP) : null;
-  const op = vals.map((_, i) => v === 'tout' ? 1 : i >= 4 ? 0.4 : NUANCES[i]);
+  const op = vals.map((_, i) => v === 'tout' ? 1 : i >= 4 ? 0.25 : NUANCES[i]);
   const stM = M ? statut(y, M.m) : '', per = M ? (stM === 'cours' ? 'ce mois-ci, Prévu compris' : MOIS[M.m - 1].toLowerCase() + (stM === 'futur' ? ', prévu' : '')) : dern < 12 ? 'janvier à fin ' + MOIS[dern - 1].toLowerCase() : 'année ' + y;
   const ep = o.ep ? barreGagnes(o.ep.dep, o.ep.ep, o.ep.rv, per, stM === 'futur', o.ep.pa || 0) : '';
   let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() + (y !== now.getFullYear() ? ' ' + y : '') : y} ${qi('ouPart')}</span></div>`; // (9.125) « sur 100 € dépensés » : dans l'anneau et le « ? » (le titre tient sur une ligne)
@@ -6194,17 +6194,17 @@ function statsMois(y, m) {
   { const tM = {}, pM = {}; Object.keys(c.par).forEach(n => tM[n] = c.par[n].j + c.par[n].e); Object.keys(pm.par).forEach(n => pM[n] = pm.par[n].j + pm.par[n].e); // (9.124, Théo) l'anneau du mois, comparé au mois d'avant
     const clM = Object.keys(tM).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tM[n] > 0).sort((a, b) => tM[b] - tM[a]);
     if (clM.length) h += blocOuPart(clM, tM, pM, y, 12, { mois: { m }, ep: { ep: c.epN || 0, rv: c.rev || 0, dep: c.dep || 0, pa: (c.ep - c.epN) + (c.av || 0) } }); }
+  const vM = ['tout', 'cha', 'pla'].includes(S.anVue) ? S.anVue : 'tout', EM = essentiels(), XM = exclusSerie(), famM = n => familleDe(n, EM, XM), ordF = { fix: 0, quo: 1, pla: 2 };
   const fini = y * 12 + m < nowYM() && nAct >= 3; // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
-  h += `<div class="sec"><span>PAR CATÉGORIE ${qi('parCat')}</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
+  h += `<div class="sec"><span>PAR CATÉGORIE${vM === 'cha' ? ' · CHARGES' : vM === 'pla' ? ' · PLAISIR' : ''} ${qi('parCat')}</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
   // (9.93) les charges fixes sur une ligne repliable : le loyer n'écrase plus les barres des dépenses courantes
   const barre = (x, mx) => `<button class="sbar" data-act="fiche" data-cat="${esc(x.n)}" style="width:100%"><span class="n">${esc(x.n)}</span><span class="b" style="position:relative"><i style="width:${x.v / mx * 100}%;background:${x.moy && x.v > x.moy * 1.2 ? `linear-gradient(90deg,color-mix(in srgb,${x.cc} ${Math.round(x.oo * 100)}%,transparent) ${x.moy / x.v * 100}%,var(--bad) ${x.moy / x.v * 100}%)` : `color-mix(in srgb,${x.cc} ${Math.round(x.oo * 100)}%,transparent)`}"></i><em style="left:${x.moy / mx * 100}%"></em></span><span class="v">${e0(x.v)}</span><span class="d">${fini && x.moy >= 1 ? deltaMoy(pct(x.v, x.moy)) : ''}</span></button>`;
   // (9.141, Théo) comme Année : la liste suit la vue (Tout · Charges · Plaisir), rangée par famille, barres aux couleurs de l'anneau ; le dépassement de ta moyenne reste en rouge (la barre garde sa couleur jusqu'au trait, le surplus est rouge)
-  const vM = ['tout', 'cha', 'pla'].includes(S.anVue) ? S.anVue : 'tout', EM = essentiels(), XM = exclusSerie(), famM = n => familleDe(n, EM, XM), ordF = { fix: 0, quo: 1, pla: 2 };
   const lv = l.filter(x => vM === 'tout' || (vM === 'cha') === (famM(x.n) !== 'pla')); lv.forEach((x, i) => { [x.cc, x.oo] = teinteLigne(vM, famM(x.n), i); });
   if (vM === 'tout') lv.sort((a, b) => ordF[famM(a.n)] - ordF[famM(b.n)] || b.v - a.v);
   const LC = lv.filter(x => famM(x.n) !== 'fix'), LF = lv.filter(x => famM(x.n) === 'fix'), echelle = L => Math.max(1, ...L.map(x => Math.max(x.v, x.moy)));
   if (LF.length) {
-    h += `<button class="sbar" data-act="mois-fix" style="width:100%"><span class="n" style="width:auto;flex:1">CHARGES FIXES ET ABONNEMENTS ${S.moisFix ? '▴' : '▾'}</span><span class="v">${e0(LF.reduce((t, x) => t + x.v, 0))}</span><span class="d"></span></button>`;
+    h += `<button class="sbar" data-act="mois-fix" style="width:100%"><span class="n" style="width:auto;flex:1">CHARGES FIXES ${S.moisFix ? '▴' : '▾'}</span><span class="v">${e0(LF.reduce((t, x) => t + x.v, 0))}</span><span class="d"></span></button>`;
     if (S.moisFix) { const mxF = echelle(LF); LF.forEach(x => h += barre(x, mxF)); }
   }
   const mxC = echelle(LC); LC.forEach(x => h += barre(x, mxC));
