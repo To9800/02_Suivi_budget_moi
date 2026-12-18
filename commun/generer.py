@@ -39,6 +39,7 @@ def fabriquer(p):
     html = remplacer(html, 'const RECUP_PREFS = true;', f'const RECUP_PREFS = {"true" if p.get("recup_prefs", False) else "false"};')   # (9.99) écran Récupérer mes réglages : Théo seulement
     html = remplacer(html, 'const LIVRETS_LIES = true;', f'const LIVRETS_LIES = {"true" if p.get("livrets_lies", False) else "false"};')   # lien livrets → Portefeuille : Théo seulement
     html = remplacer(html, 'const DEPART_SANS_TABLEUR = false;', f'const DEPART_SANS_TABLEUR = {"true" if p.get("sans_tableur", False) else "false"};')   # (9.147) départ sans Google Sheets : appli commune seulement
+    html = remplacer(html, "const MODELE_VIERGE = '';", "const MODELE_VIERGE = '" + str(p.get('modele_vierge', '')).replace("'", '') + "';")   # (9.153) modèle vierge à copier (synchro automatique) : appli commune seulement
     html = remplacer(html, 'const TEL_DISPO = false;', f'const TEL_DISPO = {"true" if p.get("tel_dispo", False) else "false"};')   # (9.147) option « Où sont mes données » rallumée : appli commune seulement
     html = remplacer(html, r'const HEURES_SEMAINE_DEFAUT = [0-9.]+;', f'const HEURES_SEMAINE_DEFAUT = {p.get("heures_semaine", 35)};', regex=True)
     jd = '[' + ', '.join(f"['{a}', '{b}']" for a, b in p['jd_defaut']) + ']'   # jours avec dépenses non saisies (voyage)

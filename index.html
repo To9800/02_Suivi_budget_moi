@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.152';
+const VERSION = '9.153';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -862,6 +862,7 @@ function libSansLivret(lib) { const p = livretPos(lib); let r = String(lib || ''
   else if (p && normLiv(r.slice(p.i, p.i + p.n.length)) === p.n.toLowerCase()) { let a = p.i; while (a > 0 && /[\s·:\-–—/]/.test(r.charAt(a - 1))) a--; r = r.slice(0, a) + r.slice(p.i + p.n.length); } // au milieu : le livret (à sa place, accents compris) et ce qui le sépare du mot d'avant
   return /^retrait livret$/i.test(r) ? '' : r; }
 const DEPART_SANS_TABLEUR = false; // (9.147) appli commune : départ sans Google Sheets (données sur le téléphone + sauvegarde Drive) ; Théo : non
+const MODELE_VIERGE = ''; // (9.153) identifiant du « Budget · modèle vierge » (lien de copie) : appli commune seulement (commun.json)
 const TEL_DISPO = false; // essai arrêté par Théo le 24/11 (il reste sur son fichier) ; l'option reste visible tant qu'un téléphone est en mode téléphone
 // Sauvegarde dans le Drive (sauvegarde.js) : identifiant de l'appli chez Google (public, ce n'est pas un secret).
 const GOOGLE_CLIENT_ID = '744152701006-9cm0gsv6sr23ipgq02jikgo5ccacrit4.apps.googleusercontent.com';
@@ -6503,52 +6504,33 @@ function copierTexte(t, msg) {
   const fin = () => toast(msg), echec = () => toast('Copie impossible : sélectionne le texte à la main');
   try { navigator.clipboard.writeText(t).then(fin, echec); } catch (e) { echec(); }
 }
-async function copierCodeScript() {
-  try { const r = await fetch('./apps-script/Code.js', { cache: 'no-store' }); if (!r.ok) throw 0; copierTexte(await r.text(), 'Code copié ✓ : colle-le dans Apps Script'); }
-  catch (e) { toast('Code introuvable : vérifie ta connexion et réessaie'); }
-}
+const urlModele = () => 'https://docs.google.com/spreadsheets/d/' + MODELE_VIERGE + '/copy';
 function rendreSynchro() {
-  const f = S.form, fic = LS.get('synchro', null), cle = S.key;
-  const num = (n, ok) => `<span style="flex-shrink:0;width:26px;font-weight:700">${ok ? '✅' : n}</span>`;
-  const bloc = (n, ok, titre, corps) => `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:16px">${num(n, ok)}<div style="flex:1;text-align:left"><b>${titre}</b><div class="note" style="display:block;margin-top:4px">${corps}</div></div></div>`;
+  const f = S.form, cle = S.key;
+  const bloc = (n, titre, corps) => `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:16px"><span style="flex-shrink:0;width:26px;font-weight:700">${n}</span><div style="flex:1;text-align:left"><b>${titre}</b><div class="note" style="display:block;margin-top:4px">${corps}</div></div></div>`;
   $('#sheetIn').innerHTML = enteteSheet('MES DONNÉES', 'donnees') + `<div class="grp" style="margin-top:14px">SYNCHRONISATION AUTOMATIQUE</div>
-    <div class="note" style="display:block"><b>Option facultative</b> : sans elle, ton appli marche très bien avec ta sauvegarde. Cinq étapes, une seule fois. <b>Les étapes 2 à 4 se font sur un ordinateur</b> (l'éditeur de Google marche mal sur un téléphone). Tes dépenses restent aussi sur ce téléphone, rien n'est effacé.</div>
-    ${bloc(1, !!fic, 'Sur ton téléphone : créer ton fichier', `Un fichier Google est créé dans ton Drive avec tes dépenses d'aujourd'hui.${fic ? ' Si tu en as noté depuis, touche « Mettre à jour ».' : ''}
-      <div class="err" id="ferr1"></div><button class="${fic ? 'ghost' : 'go'}" data-act="sync-creer" style="margin-top:8px">${fic ? 'METTRE MON FICHIER À JOUR' : 'CRÉER MON FICHIER'}</button>
-      ${fic ? `<a class="opt" href="${esc(fic.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier</span><span class="muted">↗</span></a>` : ''}`)}
-    ${bloc(2, false, 'Sur l\'ordinateur : coller le code', `Touche COPIER LE CODE, puis colle-le dans un message ou un mail que tu t\'envoies à toi-même. Sur ton ordinateur, ouvre ce message, puis le fichier <b>« Jauge · mon fichier (synchronisation automatique) »</b> (bouton « Ouvrir mon fichier » de l\'étape 1 : <b>pas</b> « Jauge · sauvegarde »), puis le menu <b>Extensions › Apps Script</b>. Efface tout ce qui s\'y trouve, colle le code, puis clique sur l\'icône 💾.
-      <button class="ghost" data-act="sync-code" style="margin-top:8px">COPIER LE CODE</button>`)}
-    ${bloc(3, false, 'Sur l\'ordinateur : choisir ta clé', `Recharge ton fichier : un menu <b>Budget</b> apparaît. Clique sur <b>Budget › Choisir ma clé</b>, tape cette clé, puis retape-la pour confirmer. Touche COPIER MA CLÉ et envoie-la-toi comme le code. Garde-la : c'est ton mot de passe.
+    <div class="note" style="display:block"><b>Option facultative</b> : sans elle, ton appli marche très bien avec ta sauvegarde. Quatre étapes, une seule fois. <b>Les étapes 2 et 3 se font sur un ordinateur</b> (l'éditeur de Google marche mal sur un téléphone). Tes dépenses restent aussi sur ce téléphone, rien n'est effacé.</div>
+    ${bloc(1, 'Faire ta copie du modèle', `Un fichier Google tout prêt (le code est déjà dedans, tu n'as rien à coller). Sur téléphone, touche OUVRIR LE MODÈLE : Google te propose de <b>faire une copie</b> dans ton Drive, accepte. Pour continuer sur ordinateur, touche COPIER LE LIEN et envoie-le-toi (mail, message).
+      <button class="go" data-act="sync-modele" style="margin-top:8px">OUVRIR LE MODÈLE</button>
+      <button class="ghost" data-act="sync-lien" style="margin-top:8px">COPIER LE LIEN</button>`)}
+    ${bloc(2, 'Sur l\'ordinateur : choisir ta clé', `<div>• Ouvre <b>ta copie</b> du fichier.</div><div>• Clique sur le menu <b>Budget › Choisir ma clé (installation)</b> (s'il n'apparaît pas, recharge la page). Google demande une autorisation la première fois : accepte, c'est ton propre fichier.</div><div>• Tape la clé ci-dessous, puis retape-la pour confirmer. Garde-la : c'est ton mot de passe.</div>
       <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
       <button class="ghost" data-act="sync-cle" style="margin-top:8px">COPIER MA CLÉ</button>`)}
-    ${bloc(4, false, 'Sur l\'ordinateur : mettre en ligne', `Dans Apps Script, clique sur <b>Déployer › Nouveau déploiement</b>, puis sur la petite roue ⚙ à côté de « Sélectionner le type » et choisis <b>Application Web</b>. « Exécuter en tant que » : <b>Moi</b>. « Qui a accès » : <b>Tout le monde</b> (sans ta clé, l\'adresse ne donne rien). Clique sur Déployer, puis <b>Autoriser l\'accès</b> : si Google affiche « n\'a pas validé cette appli », clique sur Paramètres avancés puis « Accéder à… » (c\'est ton propre fichier). Copie l\'adresse de l\'application Web et envoie-la-toi.`)}
-    ${bloc(5, false, 'Sur ton téléphone : coller l\'adresse', `<input class="libin" data-f="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(f.syncUrl || '')}" autocomplete="off" style="font-size:14px">
-      <div class="err" id="ferr"></div><button class="go" data-act="sync-go" style="margin-top:6px">TESTER ET ACTIVER</button>`)}`;
+    ${bloc(3, 'Sur l\'ordinateur : mettre en ligne', `<div>• Dans ta copie : <b>Extensions › Apps Script</b>.</div><div>• Clique sur <b>Déployer › Nouveau déploiement</b>, puis sur la petite roue ⚙ à côté de « Sélectionner le type » et choisis <b>Application Web</b>.</div><div>• « Exécuter en tant que » : <b>Moi</b>. « Qui a accès » : <b>Tout le monde</b> (sans ta clé, l'adresse ne donne rien : seule ta clé protège l'accès).</div><div>• Clique sur Déployer, puis <b>Autoriser l'accès</b> : si Google affiche « n'a pas validé cette appli », clique sur Paramètres avancés puis « Accéder à… » (c'est ton propre fichier).</div><div>• Copie l'<b>URL de l'application Web</b> (elle finit par /exec) et envoie-la-toi.</div>`)}
+    ${bloc(4, 'Sur ton téléphone : coller l\'adresse', `Tes dépenses sont copiées dans ta copie du modèle, puis l'appli vérifie qu'elles y sont <b>toutes</b>, une par une, avant de changer. Compte une minute.
+      <input class="libin" data-f="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(f.syncUrl || '')}" autocomplete="off" style="font-size:14px;margin-top:6px">
+      <div class="err" id="ferr"></div><button class="go" data-act="sync-go" style="margin-top:6px">COPIER MES DÉPENSES ET ACTIVER</button>`)}`;
   lierChamps();
-}
-async function creerFichierSync() {
-  const z = $('#ferr1'), dire = x => { if (z) z.textContent = x; };
-  if (S.busy || S.mode !== 'tel') return;
-  S.busy = true; // posé tout de suite : un 2e toucher pendant la fenêtre Google ne crée pas un 2e fichier
-  try {
-    const sv = await sauvegardeTel();
-    if (!sv.connecte()) { dire('Connexion à Google…'); await sv.connecter(!LS.get('svg', null)); }
-    dire('Création du fichier…');
-    const old = LS.get('synchro', null), r = await sv.creerFichier(old && old.id);
-    LS.set('synchro', { id: r.id, url: r.url, le: new Date().toISOString() });
-    S.busy = false; if (S.form && S.form.mode === 'synchro') rendreSynchro(); toast('Fichier prêt ✓');
-  } catch (e) { S.busy = false; dire("Le fichier n'a pas pu être créé. Vérifie ta connexion, puis touche « Créer mon fichier » pour réessayer."); }
-  if (S.queue.length) pomper(); // une dépense notée pendant l'attente part maintenant
 }
 // Dit en une phrase en quoi le fichier (a) diffère du téléphone (b) : sans cela, « ça ne marche pas » ne veut rien dire pour la personne.
 function ecartDonnees(a, b) {
   const J = d => d.journal || [], ja = J(a), jb = J(b);
   if (ja.length !== jb.length) return 'le fichier contient ' + ja.length + ' ligne' + (ja.length > 1 ? 's' : '') + ' de dépenses, le téléphone ' + jb.length;
-  const cm = ['mois', 'lib', 'cat', 'montant', 'date', 'row'];
+  const cm = ['mois', 'lib', 'cat', 'montant', 'date'];
   for (let i = 0; i < jb.length; i++) { const x = ja[i], y = jb[i], k = cm.find(c => String(x[c] == null ? '' : x[c]) !== String(y[c] == null ? '' : y[c]));
     if (k) return 'dépense « ' + y.lib + ' » du ' + y.mois + ' : ' + k + ' « ' + (x[k] == null ? 'vide' : x[k]) + ' » dans le fichier, « ' + (y[k] == null ? 'vide' : y[k]) + ' » sur le téléphone'; 
     if (!!x.especes !== !!y.especes || !!x.enLigne !== !!y.enLigne) return 'dépense « ' + y.lib + ' » : le « payé en » diffère'; }
-  const sec = [['catégorie', 'categories', c => [c.nom, c.groupe, c.type, c.budget, c.suivi]], ['prélèvement', 'echeancier', e => [e.lib, e.cat, e.montant, e.freq, e.jour, e.pause]], ['élément « À venir »', 'avenir', v => [v.mois, v.lib, v.montant, v.fait]]];
+  const sec = [['catégorie', 'categories', c => [c.nom, c.groupe, c.type, c.budget, c.suivi]], ['prélèvement', 'echeancier', e => [e.lib, e.cat, e.montant, e.freq, e.jour, e.pause, e.f == null ? null : e.f, e.g == null ? null : e.g, e.h == null ? null : e.h, e.i == null ? null : e.i]], ['élément « À venir »', 'avenir', v => [v.mois, v.lib, v.cat, v.montant, !!v.fait, v.jour == null ? null : v.jour]]];
   for (const [nom, cle, f] of sec) { const A = (a[cle] || []).map(f), B = (b[cle] || []).map(f);
     if (A.length !== B.length) return nom + 's : ' + A.length + ' dans le fichier, ' + B.length + ' sur le téléphone';
     for (let i = 0; i < B.length; i++) if (JSON.stringify(A[i]) !== JSON.stringify(B[i])) return nom + ' « ' + B[i][0] + ' » : ' + JSON.stringify(A[i]) + ' dans le fichier, ' + JSON.stringify(B[i]) + ' sur le téléphone'; }
@@ -6563,33 +6545,55 @@ async function passerAuFichier() {
   if (!URL_OK(u)) return dire("Colle l'adresse complète : elle finit par /exec");
   if (S.mode !== 'tel') return;
   if (S.queue.length || S.busy) return dire('Un enregistrement est en cours, réessaie dans un instant.');
-  S.busy = true; dire('Vérification de ton fichier…');
-  let telD, fic;
+  S.busy = true; dire('Vérification de ta copie…');
+  const poster = async corps => {
+    const rep = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ key: S.key }, corps)), redirect: 'follow' });
+    let j; try { j = JSON.parse(await rep.text()); } catch (e) { throw new Error("l'adresse ne répond pas comme prévu : refais l'étape 3 (accès « Tout le monde »)"); }
+    if (j && j.ok) return j;
+    const msg = String((j && j.message) || '');
+    if (j && j.error === 'SANS_CLE') throw new Error("la clé n'est pas encore enregistrée dans ta copie : refais l'étape 2");
+    if (j && j.error === 'CLE') throw new Error("la clé enregistrée dans ta copie n'est pas celle de l'étape 2 : refais l'étape 2");
+    if (j && j.error === 'NON_VIDE') throw new Error("cette copie contient déjà des dépenses : refais une copie neuve du modèle (étape 1), puis les étapes 2 et 3 avec elle");
+    if (j && j.error === 'DEJA_FAIT') throw new Error("cette copie a déjà reçu un transfert : refais une copie neuve du modèle (étape 1)");
+    if (j && j.error === 'OCCUPE') throw new Error('le fichier est occupé, réessaie dans un instant');
+    if (/Cannot read properties of null|getRange|getSheetByName|Onglet introuvable|Action inconnue/i.test(msg)) throw new Error("ce fichier n'est pas une copie du modèle à jour : refais une copie avec le bouton de l'étape 1");
+    throw new Error(msg || 'fichier illisible');
+  };
+  const rs = d => resumeDonnees(d) + JSON.stringify((d.journal || []).map(l => [l.mois, l.lib, l.cat, Number(l.montant), l.date || null, !!l.especes, !!l.enLigne]));
+  let telD, fic, id;
   try {
     const m = await moteurTel(); const r = await m.appel({ action: 'data', key: S.key });
     if (!r || !r.ok || !r.data) throw new Error('lecture du téléphone impossible'); telD = r.data;
-    const rep = await fetch(u, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'data', key: S.key }), redirect: 'follow' });
-    let j; try { j = JSON.parse(await rep.text()); } catch (e) { throw new Error("l'adresse ne répond pas comme prévu : refais l'étape 4 (accès « Tout le monde »)"); }
-    if (!j || !j.ok || !j.data) {
-      if (j && j.error === 'SANS_CLE') throw new Error("la clé n'est pas encore enregistrée dans ton fichier : refais l'étape 3");
-      if (j && j.error === 'CLE') throw new Error("la clé enregistrée dans ton fichier n'est pas celle de l'étape 3 : refais l'étape 3");
-      if (/Cannot read properties of null|getRange|getSheetByName|Onglet introuvable/i.test(String((j && j.message) || ''))) throw new Error("le code est dans un autre fichier que « Jauge · mon fichier (synchronisation automatique) » (le fichier « Jauge · sauvegarde » ne convient pas). Ouvre le bon fichier avec le bouton « Ouvrir mon fichier » de l'étape 1, puis refais l'étape 2");
-      throw new Error((j && j.message) || 'fichier illisible');
+    const v0 = await poster({ action: 'data' }); // adresse, clé et version du script
+    const vs = String((v0.data && v0.data.apiVersion) || '0').split('.').map(Number);
+    if (!(vs[0] > 5 || (vs[0] === 5 && vs[1] >= 19))) throw new Error("le script de ta copie est trop ancien (version " + ((v0.data && v0.data.apiVersion) || '?') + ") : refais une copie du modèle avec le bouton de l'étape 1");
+    // Mois que le modèle ne connaît pas : refusé avant d'écrire quoi que ce soit (sinon ces dépenses ne seraient pas comptées)
+    const connus = new Set((v0.data && v0.data.mois) || []), inconnus = [...new Set((telD.journal || []).concat(telD.avenir || []).map(l => l.mois).filter(x => x && !connus.has(x)))];
+    const dejaFait = rs(v0.data) === rs(telD); // transfert déjà complet (la réponse finale s'était perdue) : on vérifie et on bascule
+    if (!dejaFait && inconnus.length) throw new Error('tes dépenses contiennent un mois que le modèle ne connaît pas (' + inconnus[0] + ') : ce transfert n\'est pas possible');
+    id = LS.get('syncId', null); if (!id) { id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10); LS.set('syncId', id); }
+    if (!dejaFait) {
+    dire('Copie de tes dépenses…');
+    const b = await poster({ action: 'import-base', id, cats: telD.categories, soldes: telD.soldes, controle: telD.controle, debut: telD.debut, ech: telD.echeancier, avenir: telD.avenir, prefs: telD.prefs, defis: telD.defis });
+    if (b.ignores > 0) throw new Error('une année de ton budget n\'existe pas dans le modèle : ce transfert n\'est pas possible');
+    const J = telD.journal || [], PAQ = 1000;
+    for (let i = 0; i < J.length; i += PAQ) {
+      dire('Copie de tes dépenses… ' + Math.min(i + PAQ, J.length) + ' sur ' + J.length);
+      await poster({ action: 'import-journal', id, depart: i, lignes: J.slice(i, i + PAQ).map(l => ({ mois: l.mois, lib: l.lib, cat: l.cat, montant: l.montant, date: l.date || null, especes: !!l.especes, enLigne: !!l.enLigne })) });
     }
-    fic = j.data;
-    // Le fichier doit contenir exactement ce qu'il y a sur le téléphone (réglages et défis mis à part : ils partent juste après).
-    // + chaque ligne du Journal (date, espèces, en ligne) et la date de départ : un fichier dont les dates n'ont pas été reconnues fausserait les séries.
-    const rs = d => resumeDonnees(Object.assign({}, d, { prefs: null, defis: null, debut: null })) + JSON.stringify([(d.journal || []).map(l => [l.row, l.mois, l.lib, l.cat, Number(l.montant), l.date || null, !!l.especes, !!l.enLigne]), d.debut || null]);
-    if (rs(fic) !== rs(telD)) throw new Error("ton fichier ne contient pas exactement les mêmes données que ton téléphone (" + ecartDonnees(fic, telD) + "). Touche « Mettre mon fichier à jour » à l'étape 1, puis recommence ici");
-    const r2 = await m.appel({ action: 'data', key: S.key }); // une saisie faite pendant la vérification : on annule
-    if (!r2 || !r2.ok || rs(r2.data) !== rs(telD) || S.queue.length) throw new Error('une dépense a été notée pendant la vérification : réessaie');
-  } catch (e) { S.busy = false; if (S.queue.length) pomper(); return dire('Rien n\'a changé : ' + (e instanceof TypeError ? 'pas de connexion. Vérifie ton réseau et réessaie' : (e && e.message || e)) + '.'); }
+    }
+    dire('Vérification, dépense par dépense…');
+    fic = (await poster({ action: 'data' })).data;
+    if (rs(fic) !== rs(telD)) throw new Error("la copie ne contient pas exactement les mêmes données que ton téléphone. Touche encore le bouton : la copie reprend sans doublon. Si ça recommence, envoie une capture de cet écran (détail : " + ecartDonnees(fic, telD) + ")");
+    const r2 = await m.appel({ action: 'data', key: S.key }); // une saisie faite pendant le transfert : on recommence
+    if (!r2 || !r2.ok || rs(r2.data) !== rs(telD) || S.queue.length) throw new Error('une dépense a été notée pendant le transfert : touche encore le bouton, la copie reprend sans doublon');
+    try { await poster({ action: 'import-fin', id }); } catch (e2) { if (!dejaFait) throw e2; } // clôture : plus aucun rejeu possible, un fichier rempli n'est jamais effacé
+  } catch (e) { S.busy = false; if (S.queue.length) pomper(); return dire('Rien n\'a changé sur ton téléphone : ' + (e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(String(e && e.message)) ? 'pas de connexion. Vérifie ton réseau et touche encore le bouton' : (e && e.message || e)) + '.'); }
   // Bascule : le fichier devient la source. Les données du téléphone restent là (filet de sécurité).
+  LS.del('syncId');
   S.api = u; LS.set('api', u); S.mode = 'fichier'; LS.set('mode', 'fichier'); LS.del('telDepuis');
   S.data = prepData(fic); S.journal = entriesFromData(fic); S.lastFetch = Date.now(); S.actualise = true; sauver();
   S.busy = false; S.form = null; fermer();
-  Object.keys(telD.prefs || {}).forEach(k => setPref(k, telD.prefs[k])); // jeu, tirelires, envies… vers le fichier
-  Object.keys(telD.defis || {}).forEach(k => { const d = telD.defis[k]; if (d && d.cat) appel('defi', { mois: k, cat: d.cat, montant: d.montant }); });
   memo = new Map(); rendre(true); pomper();
   toastOK('C\'est fait ✓ Tes dépenses se synchronisent maintenant tout de suite avec ton fichier Google. Ta clé (à garder pour un autre appareil) : ' + S.key);
 }
@@ -6600,7 +6604,7 @@ async function passerAuFichier() {
 function resumeDonnees(d) {
   const pm = {}; (d.journal || []).forEach(l => { pm[l.mois] = Math.round(((pm[l.mois] || 0) + Number(l.montant || 0)) * 100) / 100; });
   return JSON.stringify({ n: (d.journal || []).length, pm, cats: (d.categories || []).map(c => [c.nom, c.groupe, c.type, c.budget, c.suivi]),
-    ech: (d.echeancier || []).map(e => [e.lib, e.cat, e.montant, e.freq, e.jour, e.pause]), av: (d.avenir || []).map(a => [a.mois, a.lib, a.montant, a.fait]),
+    ech: (d.echeancier || []).map(e => [e.lib, e.cat, e.montant, e.freq, e.jour, e.pause, e.f == null ? null : e.f, e.g == null ? null : e.g, e.h == null ? null : e.h, e.i == null ? null : e.i]), av: (d.avenir || []).map(a => [a.mois, a.lib, a.cat, a.montant, !!a.fait, a.jour == null ? null : a.jour]),
     soldes: d.soldes, ctl: d.controle, debut: d.debut, defis: d.defis, prefs: d.prefs, libres: d.libres });
 }
 // Les mois du téléphone commencent exactement comme ceux du fichier (le téléphone en ajoute ensuite jusqu'à l'an prochain)
@@ -6637,9 +6641,9 @@ function rendreDonnees() {
       <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
       <button class="ghost" data-act="xlsx-import" style="margin-top:8px">${f.armX ? 'TOUCHE ENCORE : ' + esc(f.armX) : 'IMPORTER UN FICHIER EXCEL (MON ANCIEN BUDGET)'}</button>
       <button class="ghost" data-act="fichier-import" style="margin-top:8px">${f.armI ? 'TOUCHE ENCORE : REMPLACER PAR LE FICHIER DU ' + esc(f.armI) : 'REPRENDRE UN FICHIER'}</button>`;
-    if (DEPART_SANS_TABLEUR && !S.api) h += `<div class="grp" style="margin-top:18px">SYNCHRONISATION AUTOMATIQUE (FACULTATIF)</div>
-      <div class="note" style="display:block">Tes dépenses sont enregistrées <b>tout de suite</b> dans ton propre fichier Google, sur tous tes appareils, sans bouton à toucher. Installation : environ 10 minutes, une seule fois, avec un ordinateur. Tes dépenses actuelles sont copiées dans le fichier.</div>
-      <button class="ghost" data-act="go:synchro" style="margin-top:8px">${LS.get('synchro', null) ? 'REPRENDRE L\'INSTALLATION ›' : 'PASSER EN SYNCHRO AUTOMATIQUE ›'}</button>`;
+    if (DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api) h += `<div class="grp" style="margin-top:18px">SYNCHRONISATION AUTOMATIQUE (FACULTATIF)</div>
+      <div class="note" style="display:block">Tes dépenses sont enregistrées <b>tout de suite</b> dans ton propre fichier Google, sur tous tes appareils, sans bouton à toucher. Installation : environ 10 minutes, une seule fois, avec un ordinateur. Tes dépenses actuelles sont copiées dans ta copie du modèle.</div>
+      <button class="ghost" data-act="go:synchro" style="margin-top:8px">PASSER EN SYNCHRO AUTOMATIQUE ›</button>`;
     if (S.api) h += `<div class="grp" style="margin-top:18px">TON ANCIEN FICHIER</div>
       <div class="note" style="display:block">Il est resté tel qu'au jour du passage. Si tu y reviens, les dépenses saisies sur ce téléphone depuis y sont renvoyées ; une dépense modifiée ou supprimée ici t'est signalée, à corriger dans le fichier (l'Échéancier, les catégories et les budgets changés ici ne suivent pas).</div>
       <button class="danger ${f.arm ? 'armed' : ''}" data-act="donnees-fichier" style="margin-top:10px">${f.arm ? 'TOUCHE ENCORE : RETOUR À MON ANCIEN FICHIER' : 'REVENIR À MON ANCIEN FICHIER'}</button>`;
@@ -7411,8 +7415,8 @@ document.addEventListener('click', ev => {
     case 'go:donnees': if (toastGarde) { toastGarde = null; $('#toast').classList.remove('on'); } S.form = { mode: 'donnees' }; rendreForm(); break;
     case 'donnees-tel': passerTelephone(); break;
     case 'go:synchro': S.form = { mode: 'synchro', retour: 'donnees' }; rendreForm(); $('#sheet').scrollTop = 0; break;
-    case 'sync-creer': creerFichierSync(); break;
-    case 'sync-code': copierCodeScript(); break;
+    case 'sync-modele': window.open(urlModele(), '_blank', 'noopener'); break;
+    case 'sync-lien': copierTexte(urlModele(), 'Lien copié ✓ : ouvre-le sur ton ordinateur'); break;
     case 'sync-cle': copierTexte(S.key, 'Clé copiée ✓'); break;
     case 'sync-go': passerAuFichier(); break;
     case 'drive-connecter': case 'drive-sauver': sauverDrive(a === 'drive-connecter'); break;

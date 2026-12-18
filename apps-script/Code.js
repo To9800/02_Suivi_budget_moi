@@ -14,7 +14,7 @@
  * @OnlyCurrentDoc
  * Le script ne demande l'accès qu'au fichier qui le contient, rien d'autre du Drive.
  */
-const VERSION_API = '5.18'; // 5.18 (12/12/2026) : onglet Diagnostic protégé (aucune formule écrite depuis une demande, actions inconnues anonymisées, lectures réussies non notées), noms de catégorie commençant par = + - @ refusés, page /exec sans nom de fichier ; 5.17 (05/12/2026) : soldes au 1er janvier lus jusqu'à la ligne 200 (modèle 2027 → 2100)
+const VERSION_API = '5.19'; // 5.19 (18/12/2026) : import des données d'un téléphone dans un fichier vide (actions import-base, import-journal, import-fin ; refusé si le fichier contient déjà des dépenses) ; 5.18 (12/12/2026) : onglet Diagnostic protégé (aucune formule écrite depuis une demande, actions inconnues anonymisées, lectures réussies non notées), noms de catégorie commençant par = + - @ refusés, page /exec sans nom de fichier ; 5.17 (05/12/2026) : soldes au 1er janvier lus jusqu'à la ligne 200 (modèle 2027 → 2100)
 
 // Vide : le script est dans le fichier (Extensions › Apps Script). Rempli seulement pour un script séparé.
 const ID_FICHIER = '';
@@ -106,7 +106,10 @@ const ECRITURES_ = {
   'av-del': r => avSupprimer_(r.row, r.attendu),
   'defi': r => defi_(r.mois, r.cat, r.montant),
   'pref-set': r => prefSet_(r.cle, r.valeur),
-  'av-paye': r => avPaye_(r.row, r.attendu, r.ligne)
+  'av-paye': r => avPaye_(r.row, r.attendu, r.ligne),
+  'import-base': r => importBase_(r),
+  'import-journal': r => importJournal_(r),
+  'import-fin': r => importFin_(r)
 };
 
 // v5.11 : plusieurs envois en une demande, exécutés dans l'ordre sous un seul verrou.
@@ -688,4 +691,96 @@ function avPaye_(row, attendu, ligne) {
   if (!r.ok) return r;
   sh.getRange(row, 5).setValue(true);
   return { ok: true, row: r.row };
+}
+
+/* ---------- (5.19) Import des données d'un téléphone dans ce fichier (fichier vide seulement) ---------- */
+// Étapes : import-base (catégories, soldes, contrôle, date de départ, Échéancier, À venir, réglages, défis), import-journal
+// (dépenses par paquets, à une position précise : rejouable sans doublon), import-fin (clôture : plus aucun rejeu possible).
+// Protection : un fichier qui contient déjà des dépenses, des prélèvements ou des achats prévus est refusé (NON_VIDE), sauf
+// pour la même opération d'import (même identifiant) tant qu'elle n'est pas clôturée : un 2e import ne peut jamais effacer des données.
+function importVide_(ss) {
+  const plein = (sh, r, nc) => !!sh && sh.getMaxRows() >= r && sh.getRange(r, 1, sh.getMaxRows() - r + 1, nc).getValues().some(L => L.some(v => v !== '' && v !== false && v !== null));
+  return !plein(ss.getSheetByName('Journal'), 5, 4) && !plein(ss.getSheetByName('Échéancier'), 5, 3) && !plein(ss.getSheetByName('À venir'), 4, 4);
+}
+// Une valeur qui commencerait par = + - @ deviendrait une formule dans le Sheets : refusée (libellés exceptés, écrits en texte).
+function formule_(v) { return /^[=+\-@]/.test(String(v == null ? '' : v).trim()); }
+function importId_(r) { return String((r && r.id) || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60); }
+function importOuvert_(r) { // l'import en cours (même identifiant, pas clôturé) ?
+  const P = PropertiesService.getScriptProperties(), id = importId_(r);
+  return !!id && P.getProperty('IMPORT_ID') === id && P.getProperty('IMPORT_FINI') !== id;
+}
+function importBase_(r) {
+  const ss = classeur_(), P = PropertiesService.getScriptProperties(), id = importId_(r);
+  if (!id) return { ok: false, error: 'INVALIDE', message: "Identifiant d'import manquant." };
+  const par = ss.getSheetByName('Paramètres'), ech = ss.getSheetByName('Échéancier'), av = ss.getSheetByName('À venir'), jou = ss.getSheetByName('Journal');
+  if (!par || !ech || !av || !jou) return { ok: false, error: 'INVALIDE', message: "Ce fichier n'est pas le modèle (onglet manquant : Paramètres, Journal, Échéancier ou À venir)." };
+  if (P.getProperty('IMPORT_FINI') === id) return { ok: false, error: 'DEJA_FAIT', message: 'Cet import est déjà terminé.' };
+  if (P.getProperty('IMPORT_ID') !== id && !importVide_(ss)) return { ok: false, error: 'NON_VIDE', message: 'Ce fichier contient déjà des dépenses, des prélèvements ou des achats prévus : utilise une copie neuve du modèle vierge.' };
+  const cats = Array.isArray(r.cats) ? r.cats : [], ecs = Array.isArray(r.ech) ? r.ech : [], avs = Array.isArray(r.avenir) ? r.avenir : [];
+  if (cats.length > 31) return { ok: false, error: 'INVALIDE', message: 'Trop de catégories (31 au plus).' };
+  if (cats.some(c => !c || !String(c.nom || '').trim() || /^[=+\-@]/.test(String(c.nom).trim()))) return { ok: false, error: 'INVALIDE', message: 'Nom de catégorie incorrect.' };
+  if (cats.some(c => formule_(c.groupe) || formule_(c.suivi)) || ecs.some(e => formule_(e.cat) || formule_(e.freq)) || avs.some(a => formule_(a.mois) || formule_(a.cat)) || formule_((r.controle || {}).mois))
+    return { ok: false, error: 'INVALIDE', message: 'Une valeur commence par = + - ou @ : refusée.' };
+  P.setProperty('IMPORT_ID', id); // posé avant d'écrire : en cas de coupure, la même opération peut reprendre
+  // Catégories : colonnes A, B, D, E ; la colonne C (type) est une formule du fichier, on n'y touche pas.
+  const L = Array.from({ length: 31 }, (_, i) => cats[i] || null);
+  par.getRange('A10:B40').setValues(L.map(c => c ? [String(c.nom).trim(), String(c.groupe || '').trim()] : ['', '']));
+  par.getRange('D10:E40').setValues(L.map(c => c ? [typeof c.budget === 'number' ? c.budget : '', String(c.suivi || '')] : ['', '']));
+  let ignores = 0;
+  Object.keys(r.soldes || {}).forEach(a => { const x = soldeDepart_(a, r.soldes[a]); if (!x.ok) ignores++; });
+  const c = r.controle || {};
+  par.getRange('B43:B45').setValues([[String(c.mois || '')], [typeof c.solde === 'number' ? c.solde : ''], [typeof c.especes === 'number' ? c.especes : '']]);
+  const nr = ss.getRangeByName('DebutEcheancier'), m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(r.debut || ''));
+  if (nr) { if (m) nr.setValue(new Date(+m[1], +m[2] - 1, +m[3])); else nr.clearContent(); }
+  // Échéancier
+  const num = v => (v === null || v === undefined || v === '') ? '' : Number(v);
+  ech.getRange(5, 1, finEch_(ech) - 4, 10).clearContent();
+  if (ecs.length) {
+    if (4 + ecs.length > ech.getMaxRows()) ech.insertRowsAfter(ech.getMaxRows(), 4 + ecs.length - ech.getMaxRows() + 20);
+    ech.getRange(5, 1, ecs.length, 1).setNumberFormat('@');
+    ech.getRange(5, 1, ecs.length, 10).setValues(ecs.map(e => [String(e.lib), String(e.cat), Math.round(Number(e.montant) * 100) / 100, String(e.freq), num(e.jour), num(e.f), num(e.g), num(e.h), num(e.i), e.pause ? true : '']));
+  }
+  // À venir
+  av.getRange(4, 1, finAv_(av) - 3, 6).clearContent();
+  if (avs.length) {
+    if (3 + avs.length > av.getMaxRows()) av.insertRowsAfter(av.getMaxRows(), 3 + avs.length - av.getMaxRows() + 20);
+    av.getRange(4, 1, avs.length, 2).setNumberFormat('@');
+    av.getRange(4, 1, avs.length, 6).setValues(avs.map(a => [String(a.mois), String(a.lib), String(a.cat), Math.round(Number(a.montant) * 100) / 100, a.fait ? true : false, num(a.jour)]));
+  }
+  // Journal : remis à blanc (seulement possible pour une reprise du même import ou un fichier vide)
+  jou.getRange(5, 1, nbLignesJournal_(jou), 4).clearContent();
+  if (jou.getMaxColumns() >= COL_DATE) jou.getRange(5, COL_DATE, nbLignesJournal_(jou), 1).clearContent();
+  const cp = colPaye_(jou, false); if (cp) jou.getRange(5, cp, nbLignesJournal_(jou), 1).clearContent();
+  // Réglages synchronisés et défis
+  const prefs = r.prefs || {};
+  for (const k of Object.keys(prefs)) { const x = prefSet_(k, prefs[k]); if (!x.ok) return x; }
+  const defis = r.defis || {};
+  for (const k of Object.keys(defis)) { const d = defis[k]; if (d && d.cat) { const x = defi_(k, d.cat, d.montant); if (!x.ok) return x; } }
+  return { ok: true, ignores };
+}
+function importJournal_(r) {
+  if (!importOuvert_(r)) return { ok: false, error: 'INVALIDE', message: "Import non démarré ou déjà terminé." };
+  const lignes = Array.isArray(r.lignes) ? r.lignes : [], dep = Math.floor(Number(r.depart));
+  if (!(dep >= 0) || lignes.length > 1500) return { ok: false, error: 'INVALIDE', message: 'Paquet incorrect.' };
+  if (!lignes.length) return { ok: true, n: 0 };
+  if (lignes.some(l => !l || formule_(l.mois) || formule_(l.cat))) return { ok: false, error: 'INVALIDE', message: 'Une valeur commence par = + - ou @ : refusée.' };
+  if (lignes.some(l => !l || !isFinite(Number(l.montant)) || !String(l.mois || '') || !String(l.cat || ''))) return { ok: false, error: 'INVALIDE', message: 'Ligne de dépense incorrecte.' };
+  const jou = classeur_().getSheetByName('Journal'), n = lignes.length, row = 5 + dep, fin = row + n - 1;
+  if (fin > jou.getMaxRows()) jou.insertRowsAfter(jou.getMaxRows(), fin - jou.getMaxRows() + 100);
+  jou.getRange(row, 2, n, 1).setNumberFormat('@');
+  jou.getRange(row, 1, n, 4).setValues(lignes.map(l => [String(l.mois), String(l.lib == null ? '' : l.lib), String(l.cat), Math.round(Number(l.montant) * 100) / 100]));
+  if (jou.getMaxColumns() < COL_DATE) jou.insertColumnsAfter(jou.getMaxColumns(), COL_DATE - jou.getMaxColumns());
+  if (!jou.getRange(4, COL_DATE).getValue()) jou.getRange(4, COL_DATE).setValue('Saisi le');
+  jou.getRange(row, COL_DATE, n, 1).setValues(lignes.map(l => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(l.date || '')); return [m ? new Date(+m[1], +m[2] - 1, +m[3]) : '']; }));
+  jou.getRange(row, COL_DATE, n, 1).setNumberFormat('dd/MM/yyyy');
+  if (lignes.some(l => l.especes === true || l.enLigne === true)) {
+    const c = colPaye_(jou, true);
+    jou.getRange(row, c, n, 1).setValues(lignes.map(l => [l.especes === true ? 'Espèces' : (l.enLigne === true ? 'En ligne' : '')]));
+  }
+  return { ok: true, n };
+}
+function importFin_(r) {
+  if (!importOuvert_(r)) return { ok: false, error: 'INVALIDE', message: "Import non démarré ou déjà terminé." };
+  PropertiesService.getScriptProperties().setProperty('IMPORT_FINI', importId_(r));
+  return { ok: true };
 }

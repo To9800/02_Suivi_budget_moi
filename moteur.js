@@ -88,7 +88,7 @@
       getSheetByName: n => feuilles[n] || null,
       insertSheet: n => { C.onglets[n] = { n: 5, c: 6, v: {} }; return (feuilles[n] = new Feuille(n, C.onglets[n])); },
       getSpreadsheetTimeZone: () => 'Europe/Paris',
-      getRangeByName: n => n === 'DebutEcheancier' ? { getValue: () => C.debut ? new Date(+C.debut.slice(0, 4), +C.debut.slice(5, 7) - 1, +C.debut.slice(8, 10)) : '' } : null,
+      getRangeByName: n => n === 'DebutEcheancier' ? { getValue: () => C.debut ? new Date(+C.debut.slice(0, 4), +C.debut.slice(5, 7) - 1, +C.debut.slice(8, 10)) : '', setValue: d => { C.debut = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }, clearContent: () => { C.debut = null; } } : null,
       getUrl: () => '',
       getName: () => 'Ce téléphone'
     };
