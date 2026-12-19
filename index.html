@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.160';
+const VERSION = '9.161';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -3696,8 +3696,9 @@ function rendreReglages() {
     <button class="opt" data-act="${nq || nr ? 'file' : 'refresh'}"><span>${nq ? 'Envois en attente' : nr ? 'Envois refusés à revoir' : S.mode === 'tel' ? 'Actualiser' : 'Actualiser depuis le fichier'}</span><span class="${nq ? 'c-bad' : 'muted'} mono" style="font-size:12px">${nq ? nq + ' en attente · voir ›' : nr ? 'voir ›' : 'à jour'}</span></button>
     ${S.data.url && S.mode !== 'tel' ? `<a class="opt" href="${esc(S.data.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier Google Sheets</span><span class="muted">↗</span></a>` : ''}
     ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' ? `<div class="note" style="display:block;margin:4px 0 8px">Ton fichier Google est ta sauvegarde : ne le supprime pas.</div>` : ''}
-    ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' ? `<button class="opt" data-act="fichier-export"><span>Enregistrer une copie datée de mon budget<br><small class="muted">${LS.get('expLe', null) ? 'dernière : ' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })) : 'un fichier à garder où tu veux, sans autorisation Google'}</small></span><span class="muted">⤓</span></button>` : ''}
-    ${S.data.url && S.mode !== 'tel' && urlExport(S.data.url) ? `<a class="opt" href="${esc(urlExport(S.data.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Télécharger une copie (Excel)<br><small class="muted">au cas où, à garder de côté</small></span><span class="muted">⤓</span></a>` : ''}
+    ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' ? `<button class="opt" data-act="fichier-export"><span>Télécharger une sauvegarde (fichier .json)<br><small class="muted">${LS.get('expLe', null) ? 'dernière : ' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })) + ' · ' : ''}pour retrouver ton budget sur un nouveau téléphone, sans autorisation Google</small></span><span class="muted">⤓</span></button>` : ''}
+    ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' && S.data.url && urlCopie(S.data.url) ? `<a class="opt" href="${esc(urlCopie(S.data.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Copie Google Sheets dans mon Drive<br><small class="muted">Google ouvre « Faire une copie » : tu choisis le nom et le dossier (par défaut, le même que ton fichier)</small></span><span class="muted">↗</span></a>` : ''}
+    ${!DEPART_SANS_TABLEUR && S.data.url && S.mode !== 'tel' && urlExport(S.data.url) ? `<a class="opt" href="${esc(urlExport(S.data.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Télécharger une copie (Excel)<br><small class="muted">au cas où, à garder de côté</small></span><span class="muted">⤓</span></a>` : ''}
     ${S.mode === 'tel' || (TEL_DISPO && !(DEPART_SANS_TABLEUR && S.api)) ? op('go:donnees', 'Où sont mes données', S.mode === 'tel' ? (S.api ? 'sur ce téléphone (essai)' : 'sur ce téléphone')  : 'dans mon fichier Google', '›') : ''}
     ${S.mode === 'tel' ? '' : op('go:lien', 'Lien de mon script', '', 'modifier ›')}
     ${S.mode === 'tel' ? '' : `<button class="danger ${S.form.armOut ? 'armed' : ''}" data-act="logout" style="margin-top:14px">${S.form.armOut ? 'TOUCHE ENCORE : DÉCONNEXION DE CE TÉLÉPHONE' : 'SE DÉCONNECTER / CHANGER DE COMPTE'}</button>`}
@@ -3706,6 +3707,7 @@ function rendreReglages() {
 
 
 // (9.120, Théo) copie Excel du fichier Google (le navigateur doit être connecté au compte Google du fichier)
+function urlCopie(u) { const m = /\/spreadsheets\/d\/([\w-]+)/.exec(String(u || '')); return m ? 'https://docs.google.com/spreadsheets/d/' + m[1] + '/copy' : null; } // (9.161) page « Faire une copie » de Google : copie complète dans le Drive de la personne, sans autorisation donnée à l'appli
 function urlExport(u) { const m = /\/spreadsheets\/d\/([\w-]+)/.exec(String(u || '')); return m ? 'https://docs.google.com/spreadsheets/d/' + m[1] + '/export?format=xlsx' : null; }
 /* ---- solde ---- */
 function soldeCalcule(y, m, base) {

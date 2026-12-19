@@ -115,6 +115,8 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   ok('G_envoiScript', sc.corps.slice(n0).some(x => JSON.stringify(x).includes('Après bascule')) && fg.journal.some(l => l.lib === 'Après bascule'), sc.corps.slice(n0).map(x => x.action));
   const h = await p.evaluate(async () => { fermer(); ouvrirReglages(); return $('#sheetIn').innerText; });
   ok('H_plusDoption', !/Où sont mes données/.test(h), h.slice(0, 200));
+  { const c = await p.evaluate(() => { S.data.url = 'https://docs.google.com/spreadsheets/d/ABC123/edit'; fermer(); ouvrirReglages(); const a = [...document.querySelectorAll('#sheetIn a.opt')].map(x => x.href); return { a, t: $('#sheetIn').innerText }; });
+    ok('H2_copieSheetsPasExcel', c.a.some(x => x === 'https://docs.google.com/spreadsheets/d/ABC123/copy') && !/Excel/.test(c.t) && /Télécharger une sauvegarde \(fichier \.json\)/.test(c.t) && /Copie Google Sheets dans mon Drive/.test(c.t), c); }
   const bad0 = errs.filter(x => !/Failed to load resource|net::/.test(x));
   console.log(JSON.stringify(R, null, 1)); const bad = Object.keys(OK).filter(k => !OK[k]);
   console.log(bad.length ? 'ÉCHEC: ' + bad.join(', ') : 'VERDICT: OK'); console.log('ERREURS JS: ' + (bad0.length ? bad0.join(' | ') : 'aucune'));
