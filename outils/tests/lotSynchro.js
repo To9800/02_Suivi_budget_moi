@@ -55,6 +55,15 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   await p.click('[data-act="go:synchro"]'); await p.waitForTimeout(300);
   const s0 = await ecran();
   ok('A2_ecran', /OUVRIR LE MODÈLE/.test(s0) && /COPIER LE LIEN/.test(s0) && /COPIER MA CLÉ/.test(s0) && /Budget › Choisir ma clé/.test(s0) && /Application Web/.test(s0) && /COPIER MES DÉPENSES ET ACTIVER/.test(s0) && /ordinateur/.test(s0) && !/Chrome|Claude|COPIER LE CODE|Extensions › Apps Script.*Efface/.test(s0), s0.slice(0, 500));
+  // (9.167) choix Ordinateur / Téléphone pour les étapes 2 et 3
+  ok('A2b_choix', /SUR ORDINATEUR/.test(s0) && /SUR TÉLÉPHONE/.test(s0) && /COPIER LE LIEN/.test(s0) && /CHOISIR MA CLÉ/.test(s0) && !/version ordinateur/.test(s0), s0.slice(0, 300));
+  await p.click('[data-act="sync-app"][data-v="tel"]'); await p.waitForTimeout(200);
+  const stel = await ecran();
+  ok('A2c_tel', /version ordinateur/.test(stel) && /paysage/.test(stel) && /Application Web/.test(stel) && /COPIER MA CLÉ/.test(stel) && /COPIER MES DÉPENSES ET ACTIVER/.test(stel), stel.slice(0, 300));
+  if (SHOTS) { await p.evaluate(() => { $('#sheet').scrollTop = 0; }); await p.screenshot({ path: path.join(SHOTS, 'sync-tel-haut.png') }); await p.evaluate(() => { $('#sheet').scrollTop = 700; }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(SHOTS, 'sync-tel-milieu.png') }); await p.evaluate(() => { $('#sheet').scrollTop = 0; }); }
+  await p.click('[data-act="sync-app"][data-v="ordi"]'); await p.waitForTimeout(200);
+  const so = await ecran();
+  ok('A2d_retour', /COPIER LE LIEN/.test(so) && !/paysage/.test(so), so.slice(0, 200));
   if (SHOTS) { await p.evaluate(() => { $('#sheet').scrollTop = 0; }); await p.screenshot({ path: path.join(SHOTS, 'sync-haut.png') }); await p.evaluate(() => { $('#sheet').scrollTop = 99999; }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(SHOTS, 'sync-bas.png') }); await p.evaluate(() => { $('#sheet').scrollTop = 0; }); }
   await p.evaluate(() => { window.__copie = []; window.__ouvert = []; window.open = (u) => { window.__ouvert.push(u); return null; }; Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.__copie.push(t); return Promise.resolve(); } }, configurable: true }); });
   await p.click('[data-act="sync-modele"]'); await p.click('[data-act="sync-lien"]'); await p.click('[data-act="sync-cle"]'); await p.waitForTimeout(400);
