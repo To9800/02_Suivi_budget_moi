@@ -286,6 +286,7 @@
       await ecrireTout(db, { classeur: JSON.stringify(nouveau), rev: nouveau.rev }); C = nouveau;
       return true;
     };
+    M.depuis = (data, cle) => depuisDonnees(data, cle);   // (9.160) classeur de sauvegarde fabriqué depuis la réponse « data » (mode fichier Google), sans toucher au téléphone
     M.revision = () => (C ? C.rev : 0);
     M.instantane = () => (C ? JSON.parse(JSON.stringify(C)) : null);   // pour la sauvegarde
     // Une demande à la fois, dans l'ordre (comme le verrou du script)

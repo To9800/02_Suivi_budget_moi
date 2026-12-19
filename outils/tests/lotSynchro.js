@@ -104,6 +104,11 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
     ok('F5_carteResteApresSynchro', /BIEN DÉMARRER/.test(c) && /Synchro automatique active/.test(c) && !/Sauvegarde simple/.test(c), c.slice(0, 300)); }
   const f4 = await p.evaluate(async () => { const m = await moteurTel(); const r = await m.appel({ action: 'data', key: S.key }); return { tel: r.data.journal.length, toast: $('#toastT').textContent }; });
   ok('F4_telephoneGarde', f4.tel === tel.journal.length && /Ta clé/.test(f4.toast), f4);
+  { // F6 (9.160) : copie datée en synchro automatique, sans autorisation Google, relisible par « Reprendre un fichier »
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.evaluate(() => { exporterFichier(); })]);
+    let corps = ''; if (dl) corps = require('fs').readFileSync(await dl.path(), 'utf8');
+    let d = null; try { d = JSON.parse(corps); } catch (e) {}
+    ok("F6_copieDatee", dl && /^budget-sauvegarde-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()) && d && d.app === 'jauge' && d.classeur && d.classeur.onglets && d.classeur.onglets['Journal'] && /Lait test/.test(corps) && !/AIza|access_token/.test(corps) && d.classeur.props.APP_KEY === 'copie' && !corps.includes(await p.evaluate(() => S.key)), { nom: dl && dl.suggestedFilename(), n: corps.length }); }
   // G : une saisie ensuite part vers le script (le fichier), et plus d'option dans Réglages
   const n0 = sc.corps.length; await saisir('Après bascule', '5,00'); await p.waitForTimeout(1500);
   const fg = await fic();

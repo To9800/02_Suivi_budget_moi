@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.159';
+const VERSION = '9.160';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -3696,6 +3696,7 @@ function rendreReglages() {
     <button class="opt" data-act="${nq || nr ? 'file' : 'refresh'}"><span>${nq ? 'Envois en attente' : nr ? 'Envois refusés à revoir' : S.mode === 'tel' ? 'Actualiser' : 'Actualiser depuis le fichier'}</span><span class="${nq ? 'c-bad' : 'muted'} mono" style="font-size:12px">${nq ? nq + ' en attente · voir ›' : nr ? 'voir ›' : 'à jour'}</span></button>
     ${S.data.url && S.mode !== 'tel' ? `<a class="opt" href="${esc(S.data.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier Google Sheets</span><span class="muted">↗</span></a>` : ''}
     ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' ? `<div class="note" style="display:block;margin:4px 0 8px">Ton fichier Google est ta sauvegarde : ne le supprime pas.</div>` : ''}
+    ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' ? `<button class="opt" data-act="fichier-export"><span>Enregistrer une copie datée de mon budget<br><small class="muted">${LS.get('expLe', null) ? 'dernière : ' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })) : 'un fichier à garder où tu veux, sans autorisation Google'}</small></span><span class="muted">⤓</span></button>` : ''}
     ${S.data.url && S.mode !== 'tel' && urlExport(S.data.url) ? `<a class="opt" href="${esc(urlExport(S.data.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Télécharger une copie (Excel)<br><small class="muted">au cas où, à garder de côté</small></span><span class="muted">⤓</span></a>` : ''}
     ${S.mode === 'tel' || (TEL_DISPO && !(DEPART_SANS_TABLEUR && S.api)) ? op('go:donnees', 'Où sont mes données', S.mode === 'tel' ? (S.api ? 'sur ce téléphone (essai)' : 'sur ce téléphone')  : 'dans mon fichier Google', '›') : ''}
     ${S.mode === 'tel' ? '' : op('go:lien', 'Lien de mon script', '', 'modifier ›')}
@@ -6306,8 +6307,7 @@ function verrouiller(msg) {
     <details style="margin-top:6px"${!S.api && msg ? ' open' : ''}><summary class="muted" style="font-size:13px;cursor:pointer">J'ai déjà des données (nouveau téléphone, ancien budget)</summary><div style="margin-top:10px">
     <button class="ghost" id="krest" style="margin-bottom:6px">REPRENDRE MA SAUVEGARDE GOOGLE DRIVE</button>
     <button class="ghost" id="kfic" style="margin-bottom:6px">REPRENDRE UN FICHIER DE SAUVEGARDE</button>
-    <button class="ghost" id="kxls" style="margin-bottom:6px">IMPORTER MON BUDGET EXCEL OU SHEETS</button>
-    <p class="muted" style="font-size:12px;margin:0 0 6px;text-align:left">Ton budget est dans Google Sheets ? Exporte-le en .xlsx, puis touche le dernier bouton.</p></div></details>
+    </div></details>
     <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
     <details style="margin-top:14px"${S.api ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
     <input class="libin" id="uin" type="url" placeholder="Lien de ton script (finit par /exec)" value="${esc(S.api || '')}" autocomplete="off" style="font-size:14px">
@@ -6332,7 +6332,7 @@ function verrouiller(msg) {
     } catch (e) { go.textContent = 'OUVRIR'; $('#kerr').textContent = 'Connexion impossible : vérifie le lien, ta connexion internet, et que le déploiement est en accès « Tout le monde ».'; }
   };
   go.addEventListener('click', valider);
-  if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); $('#kxls').addEventListener('click', importerXlsxVerrou); }
+  if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); }
   $('#kin').addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
   if (!DEPART_SANS_TABLEUR) setTimeout(() => (S.api ? $('#kin') : $('#uin')).focus(), 100);
 }
@@ -6340,7 +6340,7 @@ function verrouiller(msg) {
 // La clé est fabriquée toute seule (la personne n'en voit jamais). La sauvegarde Drive se propose ensuite (rappel de l'appli).
 // (9.147) Réglages de ce téléphone (thème, style, favoris ★, ordres, options, étapes cochées…) : gardés dans les sauvegardes (Drive et fichier) avec le classeur.
 // Jamais ce qui est propre à l'appareil (clé, mode, lien, envois en attente, copie de travail, état de la sauvegarde Drive).
-const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe'];
+const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu'];
 function exporterLocal() {
   const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(PREFIXE_LS)) continue; const n = k.slice(PREFIXE_LS.length); if (LOCAL_APPAREIL.includes(n)) continue; try { o[n] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } catch (e) {}
   return o;
@@ -6401,13 +6401,18 @@ async function reprendreDepuisVerrou() {
 async function exporterFichier() {
   const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
   try {
-    const m = await moteurTel(); await m.appel({ action: 'data', key: S.key }); const C = m.instantane(); if (!C) throw new Error('rien à enregistrer');
+    const m = await moteurTel(); let C, rev = 0;
+    if (S.api && S.mode !== 'tel') { // (9.160) synchro automatique : copie datée fabriquée depuis le fichier Google (aucune autorisation en plus)
+      const r = await api('data'); if (!r || !r.ok || !r.data) throw new Error((r && r.message) || 'fichier Google illisible'); C = m.depuis(r.data, 'copie'); // clé factice : la vraie clé du script ne doit jamais sortir dans le fichier
+    } else { await m.appel({ action: 'data', key: S.key }); C = m.instantane(); rev = m.revision(); }
+    if (!C) throw new Error('rien à enregistrer');
     const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), local: exporterLocal(), classeur: C }), nom = 'budget-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
     const f = new File([corps], nom, { type: 'application/json' });
     if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }); } catch (e) { if (e && e.name === 'AbortError') return dire('Pas enregistré.'); throw e; } }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-    LS.set('expLe', { t: Date.now(), rev: m.revision() }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)');
+    LS.set('expLe', { t: Date.now(), rev }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)');
     if (S.form && S.form.mode === 'donnees') rendreForm();
+    else if (S.api && S.mode !== 'tel') rendre();
   } catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
 }
 // Choisit un fichier de sauvegarde et le lit ; renvoie { sauve, classeur } ou null
@@ -6441,53 +6446,6 @@ async function reprendreFichierVerrou() {
     S.busy = true; oublierCompte(); LS.set('api', ''); await appliquerFichier(window.__fic, nouvelleCle()); window.__fic = null;
     S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Fichier repris : tes dépenses sont sur ce téléphone.');
   } catch (e) { S.busy = false; z.textContent = 'Pas repris : ' + (e && e.message || e); }
-}
-// (9.147) Import d'un fichier Excel (.xlsx) du budget : lu dans le téléphone par importxlsx.js (rien n'est envoyé nulle part).
-let IX_ = null;
-function lecteurXlsx() {
-  return IX_ || (IX_ = new Promise((ok, ko) => {
-    if (window.LireXlsx) return ok(window.LireXlsx);
-    const s = document.createElement('script'); s.src = 'importxlsx.js';
-    s.onload = () => window.LireXlsx ? ok(window.LireXlsx) : (IX_ = null, ko(new Error('Lecteur Excel illisible')));
-    s.onerror = () => { IX_ = null; ko(new Error('Lecteur Excel introuvable (pas de réseau ?)')); };
-    document.head.appendChild(s);
-  }));
-}
-// Choisit un .xlsx et le lit : { data, resume } ; undefined si la personne annule
-function choisirXlsx() {
-  return new Promise((ok, ko) => {
-    const i = document.createElement('input'); i.type = 'file'; i.accept = '.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'; i.style.display = 'none'; document.body.appendChild(i);
-    i.onchange = async () => { try { const L = await lecteurXlsx(), data = await L(await i.files[0].arrayBuffer()), n = data.journal.length, p = data.echeancier.length;
-      ok({ data, resume: 'IMPORTER ' + n + ' LIGNE' + (n > 1 ? 'S' : '') + ' DU JOURNAL, ' + data.categories.length + ' CATÉGORIES, ' + p + ' PRÉLÈVEMENT' + (p > 1 ? 'S' : '') }); } catch (e) { ko(e); } i.remove(); };
-    i.addEventListener('cancel', () => { ok(undefined); i.remove(); });
-    i.click();
-  });
-}
-async function appliquerXlsx(data, cle, garder) {
-  if (S.queue.length) throw new Error("il reste des envois en attente : attends qu'ils partent, puis recommence");
-  const m = await moteurTel();
-  if (garder) { const avant = await m.appel({ action: 'data', key: S.key }); if (avant && avant.ok && avant.data) { data.prefs = avant.data.prefs || {}; data.defis = avant.data.defis || {}; } } // jeu, tirelires, envies : un fichier Excel n'en contient pas, on garde ceux du téléphone
-  await m.importer(data, cle);
-  const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok || !r.data) throw new Error((r && r.message) || 'import illisible');
-  if (r.data.journal.length !== data.journal.length || r.data.categories.length !== data.categories.length || r.data.echeancier.length !== data.echeancier.length) throw new Error("l'import ne correspond pas exactement au fichier");
-  S.key = cle; LS.set('key', cle); S.mode = 'tel'; LS.set('mode', 'tel'); LS.del('svg'); // une nouvelle sauvegarde sera créée à côté de l'ancienne
-  LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: '{}', j0: cleJ0(r.data) });
-  S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
-}
-async function importerXlsxReglages() {
-  const f = S.form, z = $('#ferrF'), dire = x => { if (z) z.textContent = x; };
-  try {
-    if (!f.xl) { const r = await choisirXlsx(); if (r === undefined) return; f.xl = r.data; f.armX = r.resume + ' ET REMPLACER CE TÉLÉPHONE'; return rendreForm(); }
-    const d = f.xl; f.xl = null; f.armX = null; await appliquerXlsx(d, S.key, true); fermer(); rendre(true); toastOK('Ton fichier est importé. Ton jeu, tes tirelires et tes envies sont gardés.');
-  } catch (e) { f.xl = null; f.armX = null; dire('Pas importé : ' + (e && e.message || e)); }
-}
-async function importerXlsxVerrou() {
-  const z = $('#kerr0'), b = $('#kxls'); if (S.busy) return;
-  try {
-    if (!b.dataset.pret) { const r = await choisirXlsx(); if (r === undefined) return; window.__xl = r.data; b.dataset.pret = '1'; b.textContent = 'TOUCHE ENCORE : ' + r.resume; z.textContent = ''; return; }
-    S.busy = true; z.textContent = 'Import en cours…'; oublierCompte(); LS.set('api', ''); await appliquerXlsx(window.__xl, nouvelleCle()); window.__xl = null;
-    S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Ton budget est importé. Le jeu, les tirelires et les envies repartent de zéro : ils ne sont pas dans un fichier Excel.');
-  } catch (e) { S.busy = false; delete b.dataset.pret; b.textContent = 'IMPORTER MON BUDGET EXCEL OU SHEETS'; z.textContent = 'Pas importé : ' + (e && e.message || e); }
 }
 function rendreLien() {
   const f = S.form;
@@ -6658,7 +6616,6 @@ function rendreDonnees() {
     h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER (SANS COMPTE GOOGLE)</div>
       <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
       <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
-      <button class="ghost" data-act="xlsx-import" style="margin-top:8px">${f.armX ? 'TOUCHE ENCORE : ' + esc(f.armX) : 'IMPORTER UN FICHIER EXCEL (MON ANCIEN BUDGET)'}</button>
       <button class="ghost" data-act="fichier-import" style="margin-top:8px">${f.armI ? 'TOUCHE ENCORE : REMPLACER PAR LE FICHIER DU ' + esc(f.armI) : 'REPRENDRE UN FICHIER'}</button>`;
     if (S.api) h += `<div class="grp" style="margin-top:18px">TON ANCIEN FICHIER</div>
       <div class="note" style="display:block">Il est resté tel qu'au jour du passage. Si tu y reviens, les dépenses saisies sur ce téléphone depuis y sont renvoyées ; une dépense modifiée ou supprimée ici t'est signalée, à corriger dans le fichier (l'Échéancier, les catégories et les budgets changés ici ne suivent pas).</div>
@@ -7441,7 +7398,6 @@ document.addEventListener('click', ev => {
     case 'drive-restaurer': restaurerDrive(); break;
     case 'fichier-export': exporterFichier(); break;
     case 'fichier-import': importerFichierReglages(); break;
-    case 'xlsx-import': importerXlsxReglages(); break;
     case 'donnees-fichier': if (!S.form.arm) { S.form.arm = true; rendreForm(); } else revenirFichier(); break;
     case 'lien-ok': okLien(); break;
   }
@@ -7493,6 +7449,10 @@ if (S.mode === 'tel') setTimeout(() => moteurTel().then(m => {
   if (!e && !ex) { LS.set('svgRappel', Date.now()); toast('Tes dépenses sont seulement sur ce téléphone : crée ta sauvegarde', 'CRÉER', aOuvrir); }
   else if (m.revision() !== revSauve && Date.now() - dern > pas) { LS.set('svgRappel', Date.now()); if (e && tD >= tF) toast('Des dépenses ne sont pas encore dans ta sauvegarde Drive', 'SAUVEGARDER', () => sauverDrive(false)); else toast('Pense à sauvegarder tes dépenses', 'SAUVEGARDER', aOuvrir); }
 }).catch(() => {}), 4000);
+// (9.160, Théo) Synchro automatique : rappel tous les 3 mois de garder une copie datée du budget (fichier .json, aucune autorisation Google), jamais plus d'un rappel par semaine.
+if (DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel') setTimeout(() => { const j = 86400000, ex = LS.get('expLe', null), depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
+  if (Date.now() - Math.max(ex ? ex.t : 0, depuis) < 90 * j || Date.now() - LS.get('copieVu', 0) < 7 * j) return;
+  LS.set('copieVu', Date.now()); toast('Pense à garder une copie de ton budget (tous les 3 mois)', 'COPIER', () => exporterFichier()); }, 6000);
 if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafraichir(true); pomper(); if (/[?&]saisie=1/.test(location.search)) { ouvrirSaisie(null); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } }
 // (9.27) Mises à jour automatiques : quand une nouvelle version est installée, l'appli se recharge d'elle-même
 // (jamais pendant une saisie : elle attend que la fenêtre soit fermée). Au retour au premier plan (Firefox garde l'appli
