@@ -1,5 +1,5 @@
 /**
- * BUDGET · API du budget (Apps Script) · v5.19
+ * BUDGET · API du budget (Apps Script) · v5.20
  * ------------------------------------------
  * Relié au fichier budget qui le contient : lit Paramètres, Échéancier, Journal et « À venir », et y écrit
  * ce que l'appli envoie. Chaque demande doit contenir la clé (menu Budget › Choisir ma clé).
@@ -14,7 +14,7 @@
  * @OnlyCurrentDoc
  * Le script ne demande l'accès qu'au fichier qui le contient, rien d'autre du Drive.
  */
-const VERSION_API = '5.19'; // version du script : l'appli la lit pour savoir quelles actions sont disponibles
+const VERSION_API = '5.20'; // version du script : l'appli la lit pour savoir quelles actions sont disponibles
 
 // Vide : le script est dans le fichier (Extensions › Apps Script). Rempli seulement pour un script séparé.
 const ID_FICHIER = '';
@@ -30,7 +30,7 @@ function choisirCle() {
   if (r.getSelectedButton() !== ui.Button.OK) return;
   const cle = String(r.getResponseText() || '').trim();
   if (cle.length < 6) { ui.alert('Clé trop courte : au moins 6 caractères. Recommence par le menu Budget.'); return; }
-  // (5.16) La clé est demandée deux fois : une faute de frappe ne doit pas t'enfermer dehors.
+  // La clé est demandée deux fois : une faute de frappe ne doit pas t'enfermer dehors.
   const r2 = ui.prompt('Ma clé : confirmation', 'Retape exactement la même clé pour la confirmer.', ui.ButtonSet.OK_CANCEL);
   if (r2.getSelectedButton() !== ui.Button.OK) return;
   if (String(r2.getResponseText() || '').trim() !== cle) { ui.alert("Les deux clés sont différentes : rien n'a été enregistré. Recommence par le menu Budget › Choisir ma clé."); return; }
@@ -53,7 +53,7 @@ function verifier() {
 /* ---------- Points d'entrée ---------- */
 
 // Ouvrir le lien /exec dans un navigateur affiche juste un message de contrôle.
-function doGet() { // (5.18) sans clé : ni nom de fichier, seulement la version
+function doGet() { // sans clé : ni nom de fichier, seulement la version
   return ContentService.createTextOutput('Budget · script ' + VERSION_API + ' en ligne ✓');
 }
 
@@ -69,7 +69,7 @@ function doPost(e) {
   // Un lot : une ligne avec le nombre d'envois et d'échecs (le détail de chaque échec va dans « Détail »).
   const nom = action === 'lot' && out && out.ok && out.detail ? 'lot (' + out.detail.ops + ' envois, ' + out.detail.echecs + ' échec' + (out.detail.echecs > 1 ? 's' : '') + ')' : action;
   try { if (action !== 'data') console.log(nom + ' → ' + (out && out.ok ? 'ok' : 'refusé : ' + (out && out.message))); } catch (x) {}
-  // (5.18) Diagnostic : une action inconnue n'est jamais recopiée telle quelle (on pourrait y glisser une formule) ; les lectures réussies ne sont plus notées (écriture inutile à chaque ouverture)
+  // Diagnostic : une action inconnue n'est jamais recopiée telle quelle (on pourrait y glisser une formule) ; les lectures réussies ne sont plus notées (écriture inutile à chaque ouverture)
   const connue = action === 'data' || action === 'lot' || Object.prototype.hasOwnProperty.call(ECRITURES_, action);
   if (!(action === 'data' && out && out.ok && Date.now() - t0 < 5000)) diagnostic_(connue ? nom : '(action inconnue)', Date.now() - t0, out);
   if (out && out.detail) delete out.detail;
@@ -112,7 +112,7 @@ const ECRITURES_ = {
   'import-fin': r => importFin_(r)
 };
 
-// v5.11 : plusieurs envois en une demande, exécutés dans l'ordre sous un seul verrou.
+// plusieurs envois en une demande, exécutés dans l'ordre sous un seul verrou.
 // Chaque envoi a sa propre réponse ; un envoi refusé ou en erreur n'empêche pas les suivants.
 function lot_(ops) {
   if (!Array.isArray(ops) || !ops.length || ops.length > 50) return { ok: false, error: 'INVALIDE', message: 'Lot vide ou trop long.' };
@@ -149,7 +149,7 @@ function diagnostic_(action, ms, out) {
     let sh = ss.getSheetByName('Diagnostic');
     if (!sh) { sh = ss.insertSheet('Diagnostic'); sh.appendRow(['Heure', 'Action', 'Durée (ms)', 'Résultat', 'Message', 'Détail']); sh.hideSheet(); }
     const ok = out && out.ok;
-    const txt = v => { v = String(v); return /^[=+\-@]/.test(v) ? "'" + v : v; }; // (5.18) jamais de formule dans le Diagnostic
+    const txt = v => { v = String(v); return /^[=+\-@]/.test(v) ? "'" + v : v; }; // jamais de formule dans le Diagnostic
     sh.appendRow([new Date(), txt(action), ms, ok ? 'ok' : txt(out && out.error || '?'), ok ? '' : txt(String(out && out.message || '').slice(0, 200)), out && out.detail ? txt(JSON.stringify(out.detail).slice(0, 400)) : '']);
     if (sh.getLastRow() > 400) sh.deleteRows(2, sh.getLastRow() - 301);
   } catch (e) { /* le diagnostic ne doit jamais bloquer un envoi */ }
@@ -301,7 +301,7 @@ function majPaye_(jou, row, l) {
 
 // « especes » : { depuis, base, deja, r: [{ d, m }] } (suivi des espèces entre deux contrôles du solde)
 // « envies » : { l: [{ i, l, p, c, d, s: 'att'|'ach'|'ren', f }], ren: { n, eco }, ach: { n, eco }, r: { taux, seuil, delai, env } }
-//              (liste d'envies avec délai, anciennes envies résumées en compteurs, réglages « Achats plaisir »)
+//             (liste d'envies avec délai, anciennes envies résumées en compteurs, réglages « Achats plaisir »)
 const PREFS_OK_ = ['tirelires', 'voyages', 'escalier', 'semaines', 'objectifs', 'jeu', 'especes', 'envies'];
 function prefs_() {
   const p = PropertiesService.getScriptProperties(), o = {};
@@ -319,8 +319,8 @@ function prefSet_(cle, valeur) {
 
 /* ---------- Défis du mois (gardés dans les propriétés du script) ---------- */
 
-// (5.18) Défis du mois rangés par année (DEFIS_2027, DEFIS_2028…) : une seule propriété aurait dépassé la limite de Google (9 Ko) vers 2043.
-// L'ancienne propriété DEFIS (avant 5.18) est toujours lue et n'est plus agrandie : rien du passé n'est perdu (succès et XP en dépendent).
+// Défis du mois rangés par année (DEFIS_2027, DEFIS_2028…) : une seule propriété aurait dépassé la limite de Google (9 Ko) vers 2043.
+// L'ancienne propriété DEFIS (d'avant le classement par année) est toujours lue et n'est plus agrandie : rien du passé n'est perdu (succès et XP en dépendent).
 function defisCles_() { // ancienne propriété + celles des années notées dans DEFIS_ANS (getProperty seul : compatible avec le moteur du téléphone)
   const P = PropertiesService.getScriptProperties(), L = [['DEFIS', P.getProperty('DEFIS')]];
   defisAns_().forEach(y => { const v = P.getProperty('DEFIS_' + y); if (v) L.push(['DEFIS_' + y, v]); });
@@ -346,7 +346,7 @@ function defi_(mois, cat, montant) {
 
 /* ---------- Écriture ---------- */
 
-// v5.14 · Mémoire durable des envois déjà faits (uid → ligne), pour qu'un envoi rejoué après une coupure
+// Mémoire durable des envois déjà faits (uid → ligne), pour qu'un envoi rejoué après une coupure
 // (le fichier a écrit, la réponse s'est perdue) ne soit pas appliqué deux fois, même le lendemain.
 // Propriété « UIDS » : { "type:uid": [ligne, decale(0/1), jour] }, 30 jours et ~8 000 caractères au plus (les plus anciens partent).
 // Toujours lue et écrite sous le verrou (avecVerrou_) : retenue en mémoire pendant la demande, écrite une fois à la fin.
@@ -379,7 +379,7 @@ function uidsEcrire_() {
   PropertiesService.getScriptProperties().setProperty('UIDS', t);
 }
 
-// v5.14 · Libellé écrit en texte : sinon Sheets transforme « =x », « +3 », « 1,20 », « 12/11 », « VRAI »…
+// Libellé écrit en texte : sinon Sheets transforme « =x », « +3 », « 1,20 », « 12/11 », « VRAI »…
 // en formule, nombre ou date, et la ligne ne se reconnaît plus ensuite (« La ligne a changé »).
 // La cellule du libellé passe au format « Texte brut » AVANT d'écrire, puis le texte est écrit tel quel
 // (pas d'apostrophe devant : dans une cellule déjà en texte brut, elle resterait collée au libellé).
@@ -401,7 +401,7 @@ function valider_(l, futurOk) {
   const mois = moisListe_(par);
   const cats = par.getRange('A10:A40').getValues().map(r => String(r[0]).trim());
   if (!l) throw new Error('Ligne vide.');
-  // « À venir » : un mois futur pas encore dans la liste du Journal est accepté s'il est bien écrit (v5.10).
+  // « À venir » : un mois futur pas encore dans la liste du Journal est accepté s'il est bien écrit.
   const moisBienEcrit = /^(Janvier|Février|Mars|Avril|Mai|Juin|Juillet|Août|Septembre|Octobre|Novembre|Décembre) \d{4}$/.test(String(l.mois));
   if (mois.indexOf(l.mois) < 0 && !(futurOk && moisBienEcrit)) return 'Mois inconnu : ' + l.mois;
   if (cats.indexOf(l.cat) < 0) return 'Catégorie inconnue : ' + l.cat;
@@ -457,7 +457,7 @@ function modifier_(row, attendu, l) {
   const jou = classeur_().getSheetByName('Journal');
   if (!(Number(row) >= 5)) return { ok: false, error: 'INVALIDE', message: 'Ligne inconnue.' };
   const r = jou.getRange(row, 1, 1, 4), v = r.getValues()[0];
-  // v5.14 : une modification déjà faite (renvoyée après une coupure) n'est plus refusée : on la réécrit à l'identique.
+  // une modification déjà faite (renvoyée après une coupure) n'est plus refusée : on la réécrit à l'identique.
   if (!identique_(v, attendu) && !identique_(v, Object.assign({}, l, { lib: l.lib || l.cat }))) return { ok: false, error: 'CHANGE', message: 'La ligne a changé dans le fichier.', detail: { row, fichier: v.map(String), attendu } };
   libEnTexte_(jou, row, 2);
   r.setValues([[l.mois, String(l.lib || l.cat), l.cat, Math.round(Number(l.montant) * 100) / 100]]);
@@ -467,7 +467,7 @@ function modifier_(row, attendu, l) {
 }
 
 function supprimer_(row, attendu, uid) {
-  // v5.14 : suppression déjà faite (renvoyée après une coupure) : on ne supprime pas la ligne suivante identique.
+  // suppression déjà faite (renvoyée après une coupure) : on ne supprime pas la ligne suivante identique.
   const cleUid = cleUid_('del', uid), vu = uidVu_(cleUid);
   if (vu) return { ok: true, row: vu[0], decale: vu[1] === 1, deja: true };
   if (!(Number(row) >= 5)) return { ok: false, error: 'INVALIDE', message: 'Ligne inconnue.' };
@@ -504,7 +504,7 @@ function echEnregistrer_(row, attendu, e, uid) {
   const ligne = [String(e.lib).trim(), e.cat, Math.round(Number(e.montant) * 100) / 100, e.freq,
     e.jour ? Math.min(31, Math.max(1, Math.round(Number(e.jour)))) : '',
     mois(e.f) || 1, mois(e.g) || 12, an(e.h), an(e.i), e.pause ? true : ''];
-  // v5.14 : nouvelle ligne renvoyée après une coupure (déjà écrite) : on renvoie sa ligne au lieu d'en créer une 2e.
+  // nouvelle ligne renvoyée après une coupure (déjà écrite) : on renvoie sa ligne au lieu d'en créer une 2e.
   const cleUid = row ? null : cleUid_('ech', uid), vu = uidVu_(cleUid);
   if (vu) return { ok: true, row: vu[0], deja: true };
   if (!row) {
@@ -527,7 +527,7 @@ function echSupprimer_(row, attendu) {
   const ech = classeur_().getSheetByName('Échéancier');
   if (row < 5 || row > finEch_(ech)) return { ok: false, error: 'INVALIDE', message: 'Ligne hors Échéancier.' };
   const v = ech.getRange(row, 1, 1, 3).getValues()[0];
-  if (v.every(x => String(x).trim() === '')) return { ok: true, row, deja: true }; // v5.14 : déjà supprimée (envoi renvoyé)
+  if (v.every(x => String(x).trim() === '')) return { ok: true, row, deja: true }; // déjà supprimée (envoi renvoyé)
   if (!echIdentique_(v, attendu)) return { ok: false, error: 'CHANGE', message: "La ligne a changé dans l'Échéancier." };
   ech.getRange(row, 1, 1, 10).clearContent();
   return { ok: true, row };
@@ -558,7 +558,7 @@ function catAjouter_(nom, groupe, budget, suivi) {
   nom = String(nom || '').trim();
   const par = classeur_().getSheetByName('Paramètres');
   if (!nom) return { ok: false, error: 'INVALIDE', message: 'Nom vide.' };
-  if (/^[=+\-@]/.test(nom)) return { ok: false, error: 'INVALIDE', message: 'Le nom doit commencer par une lettre ou un chiffre.' }; // (5.18) pas de formule
+  if (/^[=+\-@]/.test(nom)) return { ok: false, error: 'INVALIDE', message: 'Le nom doit commencer par une lettre ou un chiffre.' }; // pas de formule
   if (GROUPES_.indexOf(groupe) < 0) return { ok: false, error: 'INVALIDE', message: 'Groupe inconnu.' };
   if (ligneCat_(par, nom) > 0) return { ok: false, error: 'INVALIDE', message: 'Cette catégorie existe déjà.' };
   const a = par.getRange('A10:A40').getValues();
@@ -580,8 +580,8 @@ function remplacerCat_(ancien, nouveau) {
     v.forEach(r => { if (String(r[0]).trim() === ancien) { r[0] = nouveau; ch = true; n++; } });
     if (ch) rg.setValues(v);
   });
-  // Le défi du mois suit aussi le nouveau nom (v5.9).
-  defisCles_().forEach(([k, v]) => { const d = defisLire_(v); let dch = false; // (5.18) chaque propriété d'année
+  // Le défi du mois suit aussi le nouveau nom.
+  defisCles_().forEach(([k, v]) => { const d = defisLire_(v); let dch = false; // chaque propriété d'année
     Object.keys(d).forEach(m => { if (d[m] && d[m].cat === ancien) { d[m].cat = nouveau; dch = true; } });
     if (dch) PropertiesService.getScriptProperties().setProperty(k, JSON.stringify(d)); });
   return n;
@@ -593,7 +593,7 @@ function catModifier_(ancien, nom, groupe) {
   const r = ligneCat_(par, ancien);
   if (r < 0) return { ok: false, error: 'INVALIDE', message: 'Catégorie inconnue : ' + ancien };
   if (!nom) return { ok: false, error: 'INVALIDE', message: 'Nom vide.' };
-  if (/^[=+\-@]/.test(nom)) return { ok: false, error: 'INVALIDE', message: 'Le nom doit commencer par une lettre ou un chiffre.' }; // (5.18)
+  if (/^[=+\-@]/.test(nom)) return { ok: false, error: 'INVALIDE', message: 'Le nom doit commencer par une lettre ou un chiffre.' };
   if (nom !== ancien && ligneCat_(par, nom) > 0) return { ok: false, error: 'INVALIDE', message: 'Ce nom existe déjà.' };
   if (groupe && GROUPES_.indexOf(groupe) < 0) return { ok: false, error: 'INVALIDE', message: 'Groupe inconnu.' };
   par.getRange(r, 1, 1, 2).setValues([[nom, groupe || par.getRange(r, 2).getValue()]]);
@@ -650,7 +650,7 @@ function avEnregistrer_(row, attendu, a, uid) {
   if (!sh) return { ok: false, error: 'INVALIDE', message: 'Feuille « À venir » introuvable.' };
   const err = valider_({ mois: a.mois, lib: a.lib, cat: a.cat, montant: a.montant }, true);
   if (err) return { ok: false, error: 'INVALIDE', message: err };
-  // v5.14 : achat prévu renvoyé après une coupure (déjà écrit) : pas de 2e ligne.
+  // achat prévu renvoyé après une coupure (déjà écrit) : pas de 2e ligne.
   const cleUid = row ? null : cleUid_('av', uid), vu = uidVu_(cleUid);
   if (vu) return { ok: true, row: vu[0], deja: true };
   if (!row) {
@@ -678,7 +678,7 @@ function avEnregistrer_(row, attendu, a, uid) {
 function avSupprimer_(row, attendu) {
   const sh = classeur_().getSheetByName('À venir');
   const v = sh.getRange(row, 1, 1, 4).getValues()[0];
-  if (String(v[1]).trim() === '' && v[3] === '') return { ok: true, deja: true }; // v5.14 : déjà supprimé (envoi renvoyé)
+  if (String(v[1]).trim() === '' && v[3] === '') return { ok: true, deja: true }; // déjà supprimé (envoi renvoyé)
   if (!avIdentique_(v, attendu)) return { ok: false, error: 'CHANGE', message: 'La ligne a changé dans « À venir ».' };
   sh.getRange(row, 1, 1, 4).clearContent(); sh.getRange(row, 6).clearContent(); sh.getRange(row, 5).setValue(false);
   return { ok: true };
@@ -693,7 +693,7 @@ function avPaye_(row, attendu, ligne) {
   return { ok: true, row: r.row };
 }
 
-/* ---------- (5.19) Import des données d'un téléphone dans ce fichier (fichier vide seulement) ---------- */
+/* ---------- Import des données d'un téléphone dans ce fichier (fichier vide seulement) ---------- */
 // Étapes : import-base (catégories, soldes, contrôle, date de départ, Échéancier, À venir, réglages, défis), import-journal
 // (dépenses par paquets, à une position précise : rejouable sans doublon), import-fin (clôture : plus aucun rejeu possible).
 // Protection : un fichier qui contient déjà des dépenses, des prélèvements ou des achats prévus est refusé (NON_VIDE), sauf
