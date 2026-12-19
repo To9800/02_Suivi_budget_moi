@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.171';
+const VERSION = '9.172';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6505,7 +6505,7 @@ function rendreSynchro() {
     ${bloc(2, tel ? 'Sur le téléphone : choisir ta clé' : 'Sur l\'ordinateur : choisir ta clé', `${tel ? '<div>• Ouvre ta copie <b>dans le navigateur</b> (si elle s\'est ouverte dans l\'appli Sheets : Partager et exporter › Copier le lien, colle-le dans Safari ou Chrome), puis demande la <b>version ordinateur</b> (Safari : « aA » ; Chrome : menu ⋮). Tourne le téléphone en <b>paysage</b>.</div>' : '<div>• Ouvre ta copie.</div>'}<div>• Touche le bouton bleu <b>① CHOISIR MA CLÉ</b> (ou menu <b>Budget › Choisir ma clé</b>, parfois caché derrière « … »). Autorise Google, une seule fois : Avancé › Accéder à… › Autoriser.</div><div>• Tape la clé ci-dessous, deux fois. Garde-la.</div>
       <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
       <button class="ghost" data-act="sync-cle" style="margin-top:8px">COPIER MA CLÉ</button>`)}
-    ${bloc(3, tel ? 'Sur le téléphone : mettre en ligne' : 'Sur l\'ordinateur : mettre en ligne', `<div>• <b>Extensions › Apps Script › Déployer › Nouveau déploiement</b>, puis ⚙ › <b>Application Web</b>.</div><div>• Exécuter en tant que : <b>Moi</b> · Accès : <b>Tout le monde</b> (seule ta clé protège l'accès).</div><div>• Déployer, autorise Google une 2e fois (normal), puis copie l'<b>URL</b> (elle finit par /exec).</div>${tel ? '<div style="margin-top:6px">Reste en paysage, sans zoomer. Si la fenêtre se ferme : essaie l\'autre navigateur, ou fais cette étape sur ordinateur (les étapes 1 et 2 sont faites).</div>' : ''}`)}
+    ${bloc(3, tel ? 'Sur le téléphone : mettre en ligne' : 'Sur l\'ordinateur : mettre en ligne', `<div>• Touche le bouton bleu <b>② OUVRIR LE SCRIPT</b>, puis le lien (sur une copie plus ancienne : Extensions › Apps Script). Ensuite <b>Déployer › Nouveau déploiement</b>, puis ⚙ › <b>Application Web</b>.</div><div>• Exécuter en tant que : <b>Moi</b> · Accès : <b>Tout le monde</b> (seule ta clé protège l'accès).</div><div>• Déployer, autorise Google une 2e fois (normal), puis copie l'<b>URL</b> (elle finit par /exec).</div>${tel ? '<div style="margin-top:6px">Reste en paysage, sans zoomer. Si la fenêtre se ferme : essaie l\'autre navigateur, ou fais cette étape sur ordinateur (les étapes 1 et 2 sont faites).</div>' : ''}`)}
     ${bloc(4, 'Sur ton téléphone : coller l\'adresse', `Tes dépenses sont copiées puis vérifiées <b>une par une</b> avant de changer (environ 1 min).
       <input class="libin" data-f="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(f.syncUrl || '')}" autocomplete="off" style="font-size:14px;margin-top:6px">
       <div class="err" id="ferr"></div><button class="go" data-act="sync-go" style="margin-top:6px">COPIER MES DÉPENSES ET ACTIVER</button>`)}`;
