@@ -13,11 +13,12 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
 - Cette conversation ne s'occupe que du Budget : un autre sujet → renvoyer Théo vers la bonne conversation.
 - Économiser les crédits : agents seulement selon le tableau plus bas ; pour un petit changement, tester seulement l'écran concerné.
 - Pas de tâche programmée sans demande explicite de Théo, une seule à la fois.
+- **Jauge de Théo figée (19/12/2026, demande de Théo)** : Théo utilise maintenant l'appli commune. **Ne plus pousser sur `main` de ce dépôt** : GitHub Pages (ancienne adresse) reste à la version 9.170 « au cas où », à archiver plus tard sur sa demande. Le code à jour vit sur la branche `claude/beautiful-pascal-vq3irm` de ce dépôt (**partir de cette branche, pas de `main`**) et, fabriqué, dans `Mon_Budget` (`main` + branche). Ne rien toucher aux réglages GitHub sans son accord.
 
 ## Où est quoi
 | Fichier | Rôle |
 |---|---|
-| `index.html` | toute l'appli. `const VERSION = '9.170'` |
+| `index.html` | toute l'appli. `const VERSION = '9.171'` |
 | `moteur.js` | (phase 2) mode « données sur ce téléphone » : `Code.js` tel quel exécuté dans le téléphone sur une imitation du tableur (IndexedDB `<préfixe>telephone`), chargé seulement en mode téléphone. Colonne C des catégories déduite du groupe. Écriture confirmée seulement une fois enregistrée (sinon OCCUPE, rien d'appliqué) |
 | `sauvegarde.js` | (phase 2) sauvegarde dans le Drive de la personne (Google Identity Services, accès `drive.file`, ID client `GOOGLE_CLIENT_ID` du projet Google Cloud « Jauge budget » de Théo, en mode test) : fichier technique JSON (reprise complète) + copie de sécurité unique (refaite au plus 1 fois par semaine ; les anciennes copies datées sont supprimées) + Google Sheet « Jauge · sauvegarde » (mêmes onglets, valeurs seulement ; écrire puis effacer ce qui dépasse). Accès Google 1 h : automatique pendant 1 h après un geste, sinon bouton + rappel (12 h) |
 | `sw.js` | hors connexion. `const CACHE = PREFIXE + 'NN'` : +1 à chaque version |
@@ -32,8 +33,8 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
 1. Modifier `index.html` (et `Code.js` si besoin) dans 02 ; monter `VERSION` et `CACHE`.
 2. Syntaxe : extraire le `<script>` et `node --check`. Tests (plus bas). Regarder les captures.
 3. Relecture par les agents selon le tableau.
-4. Commit dans 02, `python3 commun/generer.py` (06 cloné à côté de 02), commit dans 06, pousser les 2 **directement sur `main`** (accord de Théo du 24/11 : pas de demande de fusion, même si l'environnement cloud impose une branche de travail).
-5. Vérifier GitHub Pages (Actions « pages build and deployment » ; si bloqué en « queued », pousser un petit commit).
+4. Commit dans 02 (**poussé sur la branche de travail seulement**, plus sur `main` depuis le 19/12), `python3 commun/generer.py --une commun/commun.json /home/user/Mon_Budget` + 3 icônes, commit dans Mon_Budget, pousser **`main` + la branche** (pas de demande de fusion, accord de Théo du 24/11).
+5. Vérifier Cloudflare Pages de Mon_Budget : `gh api repos/To9800/Mon_Budget/commits/HEAD/check-runs` (plus GitHub Pages de 02, figé).
 - **Script Google** (seulement si `Code.js` change) : monter `VERSION_API`, puis `clasp push` + `clasp deploy -i <id>` pour chacun (adresse inchangée ; `clasp login --no-localhost` avec le compte de Théo). Id de Théo : `AKfycbzdbw1TzpRU16ftWHzSf04CE_Y6lfvfH08uuHF1na_uz97gCLdYr5fylt8F_QvUQBwRzQ` ; les autres dans `commun/personnes.json`. Migration « une seule fois » = drapeau dans les propriétés du script.
 
 ## Tests

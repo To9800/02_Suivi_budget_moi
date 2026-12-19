@@ -20,7 +20,7 @@
   --paper:#F1EFE8;--card:#F8F6F0;--soft:#E6E3D8;--track:#D9D6CB;
   --ink:#2C2C2A;--ink2:#5F5E5A;--ink3:#888780;--rule:#B4B2A9;
   --nav:#2C2C2A;--navInk:#A9A79E;--navOn:#F1EFE8;
-  --ok:#1D9E75;--okInk:#0F6E56;--warn:#BA7517;--warnInk:#854F0B;--bad:#D85A30;--badInk:#993C1D;
+  --ok:#1D9E75;--okInk:#0F6E56;--warn:#BA7517;--warnInk:#854F0B;--bad:#D85A30;--badInk:#993C1D;--ep:#D4608F;--epInk:#B8436F;
   --veil:rgba(28,27,25,.42);
   --a1:#3F7FCF;--a2:#8F65D0;
   --mono:'IBM Plex Mono',ui-monospace,Menlo,monospace;--sans:'IBM Plex Sans',system-ui,sans-serif;
@@ -30,7 +30,7 @@
   --paper:#1C1B19;--card:#252421;--soft:#2F2E2B;--track:#383733;
   --ink:#F1EFE8;--ink2:#C9C6BC;--ink3:#8E8C85;--rule:#4F4E49;
   --nav:#0F0F0E;--navInk:#8E8C85;--navOn:#F1EFE8;
-  --ok:#5DCAA5;--okInk:#5DCAA5;--warn:#EF9F27;--warnInk:#FAC775;--bad:#F0997B;--badInk:#F0997B;
+  --ok:#5DCAA5;--okInk:#5DCAA5;--warn:#EF9F27;--warnInk:#FAC775;--bad:#F0997B;--badInk:#F0997B;--ep:#F093B5;--epInk:#F093B5;
   --veil:rgba(0,0,0,.6);
   --a1:#6BA6EE;--a2:#B494EA;
 }
@@ -118,7 +118,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .bar.an b{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-2px;background:var(--ink);border-radius:1px;z-index:1}
 .stamp{font-family:var(--mono);font-size:10px;font-weight:600;letter-spacing:1px;border:1.5px solid;padding:1px 5px;border-radius:2px;display:inline-block;transform:rotate(-4deg)}
 .s-ok{color:var(--okInk);border-color:var(--ok)}.s-warn{color:var(--warnInk);border-color:var(--warn)}.s-bad{color:var(--badInk);border-color:var(--bad);transform:rotate(3deg)}
-.c-ok{color:var(--okInk)}.c-warn{color:var(--warnInk)}.c-bad{color:var(--badInk)}.c-mute{color:var(--ink3)}
+.c-ok{color:var(--okInk)}.c-ep{color:var(--epInk)}.c-warn{color:var(--warnInk)}.c-bad{color:var(--badInk)}.c-mute{color:var(--ink3)}
 .alert{display:block;width:100%;text-align:left;border:1.5px solid var(--bad);color:var(--badInk);border-radius:6px;padding:10px 12px;font-size:13px;margin-top:6px}
 .alert ul{margin:8px 0 0;padding-left:16px;color:var(--ink2)}
 .note{font-size:12px;color:var(--ink2);margin-top:8px;display:flex;gap:6px;align-items:flex-start}
@@ -241,7 +241,7 @@ body.discret .axe{filter:blur(4px)}
 
 /* ===== 6.0 : thèmes complets ===== */
 :root[data-cth=kraft]{--paper:#E8DCC4;--card:#F1E7D2;--soft:#DCCDB0;--track:#CDBB98;--ink:#3B2F1E;--ink2:#5E4C33;--ink3:#8A7658;--rule:#B39F7C;--nav:#3B2F1E;--navInk:#BBA785;--navOn:#F1E7D2;--ok:#4E7D3A;--okInk:#3A5E2B;--warn:#B5651D;--warnInk:#7E4612;--bad:#B8432B;--badInk:#8A2F1C;--acc:#B5651D}
-:root[data-cth=poudre]{--paper:#F8E9EC;--card:#FDF3F5;--soft:#F0D8DE;--track:#E6C6CE;--ink:#4A2731;--ink2:#6E4652;--ink3:#9A7480;--rule:#D6AEB9;--nav:#4A2731;--navInk:#D6AEB9;--navOn:#FDF3F5;--ok:#2E9C7A;--okInk:#1D6E55;--warn:#C27A1C;--warnInk:#8A5612;--bad:#D6457E;--badInk:#A3285A;--acc:#D6457E}
+:root[data-cth=poudre]{--paper:#F8E9EC;--card:#FDF3F5;--soft:#F0D8DE;--track:#E6C6CE;--ink:#4A2731;--ink2:#6E4652;--ink3:#9A7480;--rule:#D6AEB9;--nav:#4A2731;--navInk:#D6AEB9;--navOn:#FDF3F5;--ok:#2E9C7A;--okInk:#1D6E55;--warn:#C27A1C;--warnInk:#8A5612;--bad:#D6457E;--badInk:#A3285A;--acc:#D6457E;--ep:#A8386A;--epInk:#8F2C58}
 :root[data-cth=nuit]{--paper:#0F1A2B;--card:#16233A;--soft:#1D2D47;--track:#263A59;--ink:#E8EEF8;--ink2:#B8C6DC;--ink3:#7F92B0;--rule:#34496B;--nav:#0A1220;--navInk:#7F92B0;--navOn:#E8EEF8;--ok:#4FD1A5;--okInk:#4FD1A5;--warn:#F2B84B;--warnInk:#F7CF7E;--bad:#FF7A85;--badInk:#FF9AA3;--veil:rgba(0,0,0,.6);--acc:#4FA3FF}
 :root[data-cth=terminal]{--paper:#0A0F0A;--card:#0F170F;--soft:#152015;--track:#1D2B1D;--ink:#9BE564;--ink2:#7FC24F;--ink3:#58873A;--rule:#2C4422;--nav:#050805;--navInk:#58873A;--navOn:#9BE564;--ok:#9BE564;--okInk:#9BE564;--warn:#E5D564;--warnInk:#E5D564;--bad:#FF6B5B;--badInk:#FF6B5B;--veil:rgba(0,0,0,.7);--sans:'IBM Plex Mono',monospace;--acc:#9BE564}
 :root[data-cth=noiror]{--paper:#0E0D0B;--card:#191714;--soft:#221F1A;--track:#2E2A22;--ink:#F3E6C4;--ink2:#D3C29A;--ink3:#9C8C66;--rule:#4A4130;--nav:#000;--navInk:#9C8C66;--navOn:#E2B84F;--ok:#E2B84F;--okInk:#E2B84F;--warn:#E8A33A;--warnInk:#F0C070;--bad:#E0664A;--badInk:#F08A70;--veil:rgba(0,0,0,.7);--acc:#E2B84F}
@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.170';
+const VERSION = '9.171';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6142,9 +6142,9 @@ function barreGagnes(dep, ep, rv, per, futur, pa = 0) { // pa (comptable) = prê
   let kd, ke, kp, kr; if (r >= 0 && e >= 0 && pR >= 0) [kd, ke, kp, kr] = centPile([d, eP, p, r]); else { kd = Math.round(d); ke = Math.round(eP); kp = Math.round(p); kr = 100 - kd - Math.round(e) - Math.round(pR); } // (comptable) toujours 100 pile
   const kE = e >= 0 ? ke : Math.round(e); // (comptable) la couleur et le 👏 suivent le chiffre affiché
   const seg = (v, c, t) => v > 0 ? `<i style="width:${v / S0 * 100}%;background:${c}" title="${t}"></i>` : '';
-  const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ok' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : Math.round(pR) <= -1 ? `<b>${-Math.round(pR)} €</b> remboursés par tes proches` : '', kr >= 1 ? `<b>${kr} €</b> sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
+  const txt = [`<b>${kd} €</b> dépensés`, kE >= 1 ? `<b class="${kE >= 20 ? 'c-ep' : ''}">${ke} €</b> ${futur ? 'à mettre' : 'mis'} de côté${kE >= 20 ? ' 👏' : ''}` : kE <= -1 ? `<b class="c-bad">${-kE} €</b> retirés de l'épargne` : 'rien de côté', kp >= 1 ? `<b>${kp} €</b> prêtés ou avancés` : Math.round(pR) <= -1 ? `<b>${-Math.round(pR)} €</b> remboursés par tes proches` : '', kr >= 1 ? `<b>${kr} €</b> sur le compte` : kr <= -1 ? `<b class="c-bad">${-kr} €</b> pris sur le compte` : ''].filter(Boolean);
   return `<div class="sec"><span>SUR 100 € GAGNÉS ${qi('gagnes')}</span><span>REPÈRE 20 €</span></div>
-    <div class="bgagn" role="img" aria-label="Sur 100 € gagnés ${per}">${seg(d, 'var(--ink)', 'dépensé')}${seg(eP, 'var(--acc,var(--ok))', 'de côté')}${seg(p, 'var(--warn)', 'prêté ou avancé')}${seg(Math.max(0, r), 'color-mix(in srgb,var(--ink3) 45%,var(--track))', 'resté')}${d + 20 <= 100 ? `<em style="left:${(d + 20) / S0 * 100}%"></em>` : ''}</div>
+    <div class="bgagn" role="img" aria-label="Sur 100 € gagnés ${per}">${seg(d, 'var(--ink)', 'dépensé')}${seg(eP, 'var(--ep)', 'de côté')}${seg(p, 'var(--warn)', 'prêté ou avancé')}${seg(Math.max(0, r), 'color-mix(in srgb,var(--ink3) 45%,var(--track))', 'resté')}${d + 20 <= 100 ? `<em style="left:${(d + 20) / S0 * 100}%"></em>` : ''}</div>
     <div class="note" style="display:block;margin-top:4px;font-size:12px">${txt.join(' · ')}</div>`; // (9.132, Théo) sur une ligne : la période est déjà écrite sous l'anneau
 }
 // (9.124, Théo) o.mois = { m } : l'anneau d'un mois, comparé au mois d'avant (sans liste : les barres du mois suivent) ; o.ep = { ep, rv, dep } : la barre « sur 100 € gagnés »
@@ -6176,12 +6176,12 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   let h = `<div class="sec"><span>OÙ PART L'ARGENT EN ${M ? MOIS[M.m - 1].toUpperCase() + (y !== now.getFullYear() ? ' ' + y : '') : y} ${qi('ouPart')}</span></div>`; // (9.125) « sur 100 € dépensés » : dans l'anneau et le « ? » (le titre tient sur une ligne)
   // (9.131, Théo) TOUT · CHARGES · PLAISIR en pastilles discrètes (plus une 2e rangée d'onglets) ; glisser sur ce bloc change de vue
   h += `<div class="oupz"><div class="anpills">${[['tout', 'TOUT'], ['cha', 'CHARGES'], ['pla', 'PLAISIR']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
-  if (!liste.length) return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div></div>` + ep;
+  if (!liste.length) { S._ep = ep; return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div></div>`; }
   h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total), acts)}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span>${acts.length ? '<span style="width:8px"></span>' : ''}</div>` : ''}${noms.map((n, i) => `<${acts[i] ? 'button ' + acts[i] : 'div'} class="lgann" style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px;width:100%;text-align:left"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}${acts.length ? `<span class="muted" style="flex:none;width:8px;font-size:12px">${acts[i] ? '›' : ''}</span>` : ''}</${acts[i] ? 'button' : 'div'}>`).join('')}</div></div>`;
   h += `<div class="note muted" style="display:block;margin-top:4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sur ${e0(total)} · ${per}</div>`; // (9.132, Théo) sur une ligne : les catégories en gain net (ex. paris sportifs) sont expliquées dans le « ? » // (9.125, Théo) l'explication passe dans le « ? »
   if (v === 'cha') { const abo = cl.filter(n => cm[n] && cm[n].groupe === 'Abonnements').reduce((t, n) => t + tot[n], 0), sT = somme(cl, tot); // (9.122) le poids des abonnements
     if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:4px">📺 Abonnements : <b>${e0(abo)}</b> · ${Math.round(abo / sT * 100)} € sur 100 € dépensés</div>`; }
-  h += '</div>' + ep;
+  h += '</div>'; S._ep = ep; // (9.171, Théo) la barre « sur 100 € gagnés » n'est pas liée à l'anneau : l'appelant la range plus bas (S._ep)
   if (M) return h;
   // la liste en € (touche une ligne pour sa fiche)
   const mx = tot[liste[0]];
@@ -6220,7 +6220,9 @@ function statsAnnee(y) {
   const dern = r.length ? r[r.length - 1].m : 0, tot = {}, prev = {};
   for (let k = 1; k <= dern; k++) { const a = calc(y, k).par, b = calc(y - 1, k).par; Object.keys(a).forEach(n => tot[n] = (tot[n] || 0) + a[n].j + a[n].e); Object.keys(b).forEach(n => prev[n] = (prev[n] || 0) + b[n].j + b[n].e); }
   const cl = Object.keys(tot).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tot[n] > 0).sort((a, b) => tot[b] - tot[a]);
+  S._ep = '';
   if (cl.length) h += blocOuPart(cl, tot, prev, y, dern, { ep: { ep: r.reduce((t, x) => t + x.ep, 0), rv: r.reduce((t, x) => t + x.rev, 0), dep, pa: r.reduce((t, x) => { const c = calc(y, x.m); return t + (c.ep - c.epN) + c.av; }, 0) } });
+  h += S._ep || ''; // (9.171, Théo) sous la liste et le TOTAL, avant « Mois par mois »
   h += `<div class="sec"><span>MOIS PAR MOIS</span><span>TOUCHE UN MOIS ›</span></div>` + graphMois(l);
   h += `<div class="sec"><span>NON DÉPENSÉ CHAQUE MOIS ${qi('ndMois')}</span></div>` + graphEpargne(l) + (() => { const B = bilanEpargne(y), det = B.retire > 0.5 ? ` (versé ${e0(B.verse)} · retiré ${e0(B.retire)})` : '';
     return `<div class="note" style="margin-top:4px">🐷 ${B.net < -0.5 ? `Épargne nette : <b>−${e0(-B.net)}</b> en ${y}${det} : tu as plus retiré que versé.` : `Dont <b>${e0(B.net)} d'épargne nette</b> en ${y}${det}.`}</div>`; })();
@@ -6274,7 +6276,7 @@ function statsMois(y, m) {
   if (!l.length) return T + '<div class="empty">Aucune dépense ce mois-ci.</div>';
   { const tM = {}, pM = {}; Object.keys(c.par).forEach(n => tM[n] = c.par[n].j + c.par[n].e); Object.keys(pm.par).forEach(n => pM[n] = pm.par[n].j + pm.par[n].e); // (9.124, Théo) l'anneau du mois, comparé au mois d'avant
     const clM = Object.keys(tM).filter(n => cm[n] && cm[n].type === 'Dépense' && !estAv(n) && tM[n] > 0).sort((a, b) => tM[b] - tM[a]);
-    if (clM.length) h += blocOuPart(clM, tM, pM, y, 12, { mois: { m }, ep: { ep: c.epN || 0, rv: c.rev || 0, dep: c.dep || 0, pa: (c.ep - c.epN) + (c.av || 0) } }); }
+    S._ep = ''; if (clM.length) h += blocOuPart(clM, tM, pM, y, 12, { mois: { m }, ep: { ep: c.epN || 0, rv: c.rev || 0, dep: c.dep || 0, pa: (c.ep - c.epN) + (c.av || 0) } }); }
   const vM = ['tout', 'cha', 'pla'].includes(S.anVue) ? S.anVue : 'tout', EM = essentiels(), XM = exclusSerie(), famM = n => familleDe(n, EM, XM), ordF = { fix: 0, quo: 1, pla: 2 };
   const fini = y * 12 + m < nowYM() && nAct >= 3; // (9.92) % seulement pour un mois terminé : un mois en cours comparé à des mois entiers serait trompeur
   h += `<div class="sec"><span>PAR CATÉGORIE${vM === 'cha' ? ' · CHARGES' : vM === 'pla' ? ' · PLAISIR' : ''} ${qi('parCat')}</span><span>${fini ? 'VS TA MOYENNE' : '| = TA MOYENNE'}</span></div>`;
@@ -6293,6 +6295,7 @@ function statsMois(y, m) {
     if (ngM.length && Math.abs(sNgM) >= 0.5) h += `<button class="sbar" ${ngM.length === 1 ? `data-act="fiche" data-cat="${esc(ngM[0])}"` : ''} style="width:100%"><span class="n" style="width:auto;flex:1;white-space:normal">${esc(ngM.length === 1 ? ngM[0] : 'Gains nets (' + ngM.length + ')')} <span class="muted" style="text-transform:none">· plus gagné que dépensé</span></span><span class="v c-ok">${e0(sNgM)}</span><span class="d"></span></button>`;
     const tV = lv.reduce((t, x) => t + x.v, 0) + sNgM, tMo = lv.reduce((t, x) => t + x.moy, 0) + sNgMo; // (9.144, Théo) le total de la vue, avec ou sans les charges fixes dépliées
     h += `<div class="sbar sbtot"><span class="n">TOTAL</span><span class="b" style="background:none"></span><span class="v">${e0(tV)}</span><span class="d">${fini && tMo >= 1 ? deltaMoy(pct(tV, tMo)) : ''}</span></div>`; }
+  h += S._ep || ''; // (9.171, Théo) comme Année : la barre « sur 100 € gagnés » sous la liste et le TOTAL
   return h + T;
 }
 
