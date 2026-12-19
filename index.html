@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.164';
+const VERSION = '9.165';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2362,7 +2362,7 @@ function carteOptions() {
     ${LOIN.map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}`;
 }
 function carteDemarrage() {
-  if (!DEPART_SANS_TABLEUR || !(S.api || S.mode === 'tel') || LS.get('demOk', false) || !S.data) return ''; // (9.159) la carte reste aussi une fois la synchro active
+  if (!DEPART_SANS_TABLEUR || !((S.api && LS.get('demSync', false)) || S.mode === 'tel') || LS.get('demOk', false) || !S.data) return ''; // (9.159) la carte reste aussi une fois la synchro active
   const y = new Date().getFullYear(), nE = (S.data.echeancier || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length;
   const dep = S.journal.some(e => !e.deleted), sol = typeof (S.data.soldes || {})[String(y)] === 'number', sauv = !!(LS.get('svg', null) || LS.get('expLe', null));
   const l = (ok, act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${ok ? '✅' : '⬜'} ${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
@@ -6345,7 +6345,7 @@ function verrouiller(msg) {
 // La clé est fabriquée toute seule (la personne n'en voit jamais). La sauvegarde Drive se propose ensuite (rappel de l'appli).
 // (9.147) Réglages de ce téléphone (thème, style, favoris ★, ordres, options, étapes cochées…) : gardés dans les sauvegardes (Drive et fichier) avec le classeur.
 // Jamais ce qui est propre à l'appareil (clé, mode, lien, envois en attente, copie de travail, état de la sauvegarde Drive).
-const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu'];
+const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'demSync'];
 function exporterLocal() {
   const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(PREFIXE_LS)) continue; const n = k.slice(PREFIXE_LS.length); if (LOCAL_APPAREIL.includes(n)) continue; try { o[n] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } catch (e) {}
   return o;
@@ -6567,7 +6567,7 @@ async function passerAuFichier() {
     try { await poster({ action: 'import-fin', id }); } catch (e2) { if (!dejaFait) throw e2; } // clôture : plus aucun rejeu possible, un fichier rempli n'est jamais effacé
   } catch (e) { S.busy = false; if (S.queue.length) pomper(); return dire('Rien n\'a changé sur ton téléphone : ' + (e instanceof TypeError || /Failed to fetch|NetworkError|Load failed/i.test(String(e && e.message)) ? 'pas de connexion. Vérifie ton réseau et touche encore le bouton' : (e && e.message || e)) + '.'); }
   // Bascule : le fichier devient la source. Les données du téléphone restent là (filet de sécurité).
-  LS.del('syncId');
+  LS.del('syncId'); LS.set('demSync', true); // (9.165) seule la personne passée en synchro automatique garde la carte « Bien démarrer »
   S.api = u; LS.set('api', u); S.mode = 'fichier'; LS.set('mode', 'fichier'); LS.del('telDepuis');
   S.data = prepData(fic); S.journal = entriesFromData(fic); S.lastFetch = Date.now(); S.actualise = true; sauver();
   S.busy = false; S.form = null; fermer();
@@ -7456,7 +7456,7 @@ if (S.mode === 'tel') setTimeout(() => moteurTel().then(m => {
   else if (m.revision() !== revSauve && Date.now() - dern > pas) { LS.set('svgRappel', Date.now()); if (e && tD >= tF) toast('Des dépenses ne sont pas encore dans ta sauvegarde Drive', 'SAUVEGARDER', () => sauverDrive(false)); else toast('Pense à sauvegarder tes dépenses', 'SAUVEGARDER', aOuvrir); }
 }).catch(() => {}), 4000);
 // (9.160, Théo) Synchro automatique : rappel tous les 3 mois de garder une copie datée du budget (fichier .json, aucune autorisation Google), jamais plus d'un rappel par semaine.
-if (DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel') setTimeout(() => { const j = 86400000, ex = LS.get('expLe', null), depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
+if (DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' && LS.get('demSync', false)) setTimeout(() => { const j = 86400000, ex = LS.get('expLe', null), depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
   if (Date.now() - Math.max(ex ? ex.t : 0, depuis) < 90 * j || Date.now() - LS.get('copieVu', 0) < 7 * j) return;
   LS.set('copieVu', Date.now()); toast('Pense à garder une copie de ton budget (tous les 3 mois)', 'COPIER', () => exporterFichier()); }, 6000);
 if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafraichir(true); pomper(); if (/[?&]saisie=1/.test(location.search)) { ouvrirSaisie(null); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } }
