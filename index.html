@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.154';
+const VERSION = '9.155';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2351,17 +2351,13 @@ function rendreLoin() {
       <span style="white-space:normal;flex:1"><b style="font-weight:600">${esc(x[1])}</b><small class="muted" style="display:block;font-size:12px;margin-top:2px">${esc(x[2])}</small></span>
       ${x[3] ? `<button class="ghost" data-act="loin-go" data-id="${x[0]}" style="flex-shrink:0;width:auto;padding:6px 10px;font-size:12px">${x[3].toUpperCase()} ›</button>` : ''}</div>`).join('');
 }
-// (9.154, Théo) Une fois les 5 gestes faits, la carte « Bien démarrer » propose directement les options avancées (mêmes interrupteurs que Réglages › Au quotidien › Options avancées),
-// puis, tout à la fin, la synchronisation automatique (facultative).
+// (9.155, Théo) Une fois les 5 gestes faits, la carte « Bien démarrer » propose « Pour aller plus loin » (les étapes de Réglages › Pour aller plus loin),
+// puis, tout à la fin, la synchronisation automatique (facultative). Les options avancées restent dans Réglages, sans en parler ici.
 function carteOptions() {
-  const tg = (act, on, lab, sub) => `<div class="opt"><span>${lab}<br><small class="muted" style="font-size:12px">${sub}</small></span><button class="tgl ${on ? 'on' : ''}" data-act="${act}" aria-label="${lab}"><i></i></button></div>`;
+  const L = LS.get('loinOk', []), auto = { tir: tirelires().length > 0 }, ok = id => auto[id] || L.includes(id);
   const l = (act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
-  return `<div class="grp" style="margin:14px 0 4px">OPTIONS AVANCÉES (FACULTATIF)</div>
-    ${tg('dem-reel', reelOn(), 'Montant réel', 'salaire ou prélèvement différent du prévu')}
-    ${tg('dem-ecart', ecartDepOn(), 'Écart de solde en dépense', "noter l'argent manquant en dépense")}
-    ${tg('dem-avance', avanceOn(), 'Reçu en avance', 'salaire reçu avant le 1er, compté le mois suivant')}
-    ${l('dem-moisp', '📅 Compter pour le mois prochain', 'réglage du bouton 📅 de la saisie, en fin de mois')}
-    ${l('go:loin-dem', '🧭 Pour aller plus loin', 'catégories, essentiels, tirelires, jeu… une étape à la fois')}
+  return `<div class="grp" style="margin:14px 0 4px">🧭 POUR ALLER PLUS LOIN · ${LOIN.filter(x => ok(x[0])).length}/${LOIN.length}</div>
+    ${LOIN.map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}
     ${DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api ? `<div class="grp" style="margin:14px 0 4px">TOUT À LA FIN (FACULTATIF)</div>` + l('dem-synchro', '🔄 Synchronisation automatique', 'enregistrée tout de suite dans ton Google Sheets (10 min, avec un ordinateur)') : ''}`;
 }
 function carteDemarrage() {
@@ -2371,7 +2367,7 @@ function carteDemarrage() {
   const l = (ok, act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${ok ? '✅' : '⬜'} ${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
   const n = [dep, nE > 0, nB > 0, sol, sauv].filter(Boolean).length;
   return `<div class="alerts"><div class="ah"><span>🎒 BIEN DÉMARRER · ${n}/5</span><button data-act="dem-ok" class="muted" style="font-size:12px;background:none;border:0">masquer</button></div>
-    <div class="note" style="display:block;margin:4px 0 8px">${n === 5 ? 'Tout est prêt ✓ Voici les options, toutes facultatives : tu pourras les changer à tout moment dans ⚙ Réglages.' : 'Cinq gestes, dans l\'ordre que tu veux. Chacun se coche tout seul.'}</div>
+    <div class="note" style="display:block;margin:4px 0 8px">${n === 5 ? 'Tout est prêt ✓ La suite est facultative, à ton rythme.' : 'Cinq gestes, dans l\'ordre que tu veux. Chacun se coche tout seul.'}</div>
     ${l(dep, 'saisie', 'Noter ma première dépense', dep ? 'c\'est fait ✓' : 'touche + : le montant, la catégorie, Entrée')}
     ${l(nE > 0, 'dem-prevu', 'Mes revenus et prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'salaire, loyer, abonnements… dans Prévu')}
     ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… un montant par mois')}
@@ -7239,10 +7235,6 @@ document.addEventListener('click', ev => {
     case 'go-budgets': S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); break;
     case 'dem-ok': LS.set('demOk', true); rendre(); break;
     case 'dem-prevu': S.tab = 'prevu'; rendre(); scrollTo(0, 0); break;
-    case 'dem-reel': LS.set('reelOn', !reelOn()); rendre(true); break;
-    case 'dem-ecart': LS.set('ecartDep', !ecartDepOn()); rendre(true); break;
-    case 'dem-avance': LS.set('avanceOn', !avanceOn()); rendre(true); break;
-    case 'dem-moisp': LS.set('regAv', true); ouvrirReglages(); break;
     case 'go:loin-dem': ouvrirReglages(); S.form = { mode: 'loin', retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'dem-synchro': ouvrirReglages(); S.form = { mode: 'synchro', retour: 'donnees' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'dem-sauv': ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); break;
