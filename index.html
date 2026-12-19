@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.162';
+const VERSION = '9.163';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6487,7 +6487,7 @@ function rendreSynchro() {
     ${bloc(1, 'Faire ta copie du modèle', `Un fichier Google tout prêt (le code est déjà dedans, tu n'as rien à coller). Sur téléphone, touche OUVRIR LE MODÈLE : Google te propose de <b>faire une copie</b> dans ton Drive, accepte. Pour continuer sur ordinateur, touche COPIER LE LIEN et envoie-le-toi (mail, message).
       <button class="go" data-act="sync-modele" style="margin-top:8px">OUVRIR LE MODÈLE</button>
       <button class="ghost" data-act="sync-lien" style="margin-top:8px">COPIER LE LIEN</button>`)}
-    ${bloc(2, 'Sur l\'ordinateur : choisir ta clé', `<div>• Ouvre <b>ta copie</b> du fichier.</div><div>• Clique sur le menu <b>Budget › Choisir ma clé (installation)</b> (s'il n'apparaît pas, recharge la page). Google demande alors <b>une seule fois</b> d'autoriser ton fichier : clique sur « Autoriser », choisis ton compte, puis « Paramètres avancés › Accéder à… › Autoriser ». C'est ton propre fichier.</div><div>• Tape la clé ci-dessous, puis retape-la pour confirmer. Garde-la : c'est ton mot de passe.</div>
+    ${bloc(2, 'Sur l\'ordinateur : choisir ta clé', `<div>• Ouvre <b>ta copie</b> du fichier.</div><div>• Clique sur le menu <b>Budget › Choisir ma clé (installation)</b> (s'il n'apparaît pas, recharge la page ; sur un écran étroit, il peut se cacher derrière le « … » à droite d'« Aide »). Google demande alors <b>une seule fois</b> d'autoriser ton fichier : clique sur « Autoriser », choisis ton compte, puis « Paramètres avancés › Accéder à… › Autoriser ». C'est ton propre fichier.</div><div>• Tape la clé ci-dessous, puis retape-la pour confirmer. Garde-la : c'est ton mot de passe.</div>
       <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
       <button class="ghost" data-act="sync-cle" style="margin-top:8px">COPIER MA CLÉ</button>`)}
     ${bloc(3, 'Sur l\'ordinateur : mettre en ligne', `<div>• Dans ta copie : <b>Extensions › Apps Script</b>.</div><div>• Clique sur <b>Déployer › Nouveau déploiement</b>, puis sur la petite roue ⚙ à côté de « Sélectionner le type » et choisis <b>Application Web</b>.</div><div>• « Exécuter en tant que » : <b>Moi</b>. « Qui a accès » : <b>Tout le monde</b> (sans ta clé, l'adresse ne donne rien : seule ta clé protège l'accès).</div><div>• Clique sur Déployer. Google demande une 2e autorisation (« Autoriser l'accès ») : c'est normal, c'est la même procédure qu'à l'étape 2 (ton compte, Avancé, puis Autoriser). Elle n'est demandée qu'une fois pour ce déploiement.</div><div>• Copie l'<b>URL de l'application Web</b> (elle finit par /exec) et envoie-la-toi.</div>`)}
