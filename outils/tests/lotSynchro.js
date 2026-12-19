@@ -59,7 +59,7 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   ok('A2b_choix', /SUR ORDINATEUR/.test(s0) && /SUR TÉLÉPHONE/.test(s0) && /COPIER LE LIEN/.test(s0) && /CHOISIR MA CLÉ/.test(s0) && !/version ordinateur/.test(s0), s0.slice(0, 300));
   await p.click('[data-act="sync-app"][data-v="tel"]'); await p.waitForTimeout(200);
   const stel = await ecran();
-  ok('A2c_tel', /version ordinateur/.test(stel) && /paysage/.test(stel) && /Application Web/.test(stel) && /COPIER MA CLÉ/.test(stel) && /COPIER MES DÉPENSES ET ACTIVER/.test(stel), stel.slice(0, 300));
+  ok('A2c_tel', /version ordinateur/.test(stel) && !/OUVRIR LE MODÈLE/.test(stel) && /COPIER LE LIEN/.test(stel) && /paysage/.test(stel) && /Application Web/.test(stel) && /COPIER MA CLÉ/.test(stel) && /COPIER MES DÉPENSES ET ACTIVER/.test(stel), stel.slice(0, 300));
   if (SHOTS) { await p.evaluate(() => { $('#sheet').scrollTop = 0; }); await p.screenshot({ path: path.join(SHOTS, 'sync-tel-haut.png') }); await p.evaluate(() => { $('#sheet').scrollTop = 700; }); await p.waitForTimeout(200); await p.screenshot({ path: path.join(SHOTS, 'sync-tel-milieu.png') }); await p.evaluate(() => { $('#sheet').scrollTop = 0; }); }
   await p.click('[data-act="sync-app"][data-v="ordi"]'); await p.waitForTimeout(200);
   const so = await ecran();
