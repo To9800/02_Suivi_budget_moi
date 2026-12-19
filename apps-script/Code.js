@@ -1,5 +1,5 @@
 /**
- * BUDGET · API du budget (Apps Script) · v5.17
+ * BUDGET · API du budget (Apps Script) · v5.19
  * ------------------------------------------
  * Relié au fichier budget qui le contient : lit Paramètres, Échéancier, Journal et « À venir », et y écrit
  * ce que l'appli envoie. Chaque demande doit contenir la clé (menu Budget › Choisir ma clé).
@@ -9,17 +9,17 @@
  * Colonne « Payé en » du Journal : « Espèces » ou « En ligne ». Préférences de l'appli gardées dans les propriétés du script.
  *
  * Installation : menu Budget › Choisir ma clé, puis Déployer › Nouveau déploiement › Application Web
- * (Exécuter en tant que : moi · Accès : tout le monde). Historique détaillé : git du dépôt 02_Suivi_budget_moi.
+ * (Exécuter en tant que : moi · Accès : tout le monde). Import d'un budget existant : actions import-base, import-journal, import-fin (fichier vide uniquement).
  *
  * @OnlyCurrentDoc
  * Le script ne demande l'accès qu'au fichier qui le contient, rien d'autre du Drive.
  */
-const VERSION_API = '5.19'; // 5.19 (18/12/2026) : import des données d'un téléphone dans un fichier vide (actions import-base, import-journal, import-fin ; refusé si le fichier contient déjà des dépenses) ; 5.18 (12/12/2026) : onglet Diagnostic protégé (aucune formule écrite depuis une demande, actions inconnues anonymisées, lectures réussies non notées), noms de catégorie commençant par = + - @ refusés, page /exec sans nom de fichier ; 5.17 (05/12/2026) : soldes au 1er janvier lus jusqu'à la ligne 200 (modèle 2027 → 2100)
+const VERSION_API = '5.19'; // version du script : l'appli la lit pour savoir quelles actions sont disponibles
 
 // Vide : le script est dans le fichier (Extensions › Apps Script). Rempli seulement pour un script séparé.
 const ID_FICHIER = '';
 
-// Menu « Budget » dans le fichier (installation d'une nouvelle personne, 24/11/2026) : choisir sa clé sans toucher au code.
+// Menu « Budget » dans le fichier (installation) : choisir sa clé sans toucher au code.
 function onOpen() {
   try { SpreadsheetApp.getUi().createMenu('Budget').addItem('Choisir ma clé (installation)', 'choisirCle').addToUi(); } catch (e) {}
 }

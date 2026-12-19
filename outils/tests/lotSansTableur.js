@@ -46,7 +46,7 @@ async function ouvrir(b, G, scriptAppels) {
   const c = await p.evaluate(() => ({ l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), q: S.queue.length, n: S.journal.length, rej: LS.get('rejets', []), form: S.form && Object.keys(S.form), t: (document.querySelector('.toast')||{}).innerText, err: ($('#ferr')||{}).textContent, sheet: ($('#sheetIn')||{}).innerText.slice(0,300) }));
   ok('C_saisie', c.l && c.q === 0 && sc.n === 0, c);
   const dm = await p.evaluate(() => { fermer(); S.tab = 'home'; rendre(); return $('#view').innerText; });
-  ok('C2_checkup', /BIEN DÉMARRER · 1\/5/.test(dm) && /Noter ma première dépense\s*\n?c'est fait/.test(dm), dm.slice(0, 300));
+  ok('C2_checkup', /BIEN DÉMARRER · 1\/4/.test(dm) && /Noter ma première dépense\s*\n?c'est fait/.test(dm), dm.slice(0, 300));
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-checkup.png') });
   const dm2 = await p.evaluate(() => { document.querySelector('[data-act="dem-ok"]').click(); return /BIEN DÉMARRER/.test($('#view').innerText); });
   ok('C3_masquer', dm2 === false, dm2);
@@ -58,11 +58,11 @@ async function ouvrir(b, G, scriptAppels) {
   await p.evaluate(() => { document.querySelector('[data-act="loin-go"][data-id="tir"]').click(); }); await p.waitForTimeout(300);
   const lg = await p.evaluate(() => S.form && S.form.mode); ok('C5_loinGo', lg === 'tiredit', lg); await p.evaluate(() => { fermer(); LS.del('loinOk'); });
   // C6 (9.154) : les 5 gestes faits → la carte propose les options avancées, puis la synchro tout à la fin
-  await p.evaluate(() => { fermer(); const y = new Date().getFullYear(); S.data.echeancier = [{ lib: 'Loyer', cat: 'Courses', montant: 1 }]; S.data.categories.forEach(c => { if (c.type === 'Dépense') c.budget = 50; }); S.data.soldes = Object.assign({}, S.data.soldes, { [String(y)]: 100 }); LS.set('expLe', { t: Date.now() }); LS.del('demOk'); S.tab = 'home'; rendre(); });
+  await p.evaluate(() => { fermer(); const y = new Date().getFullYear(); S.data.echeancier = [{ lib: 'Loyer', cat: 'Courses', montant: 1 }]; S.data.categories.forEach(c => { if (c.type === 'Dépense') c.budget = 50; }); S.data.soldes = Object.assign({}, S.data.soldes, { [String(y)]: 100 }); LS.del('expLe'); LS.del('svg'); LS.del('demOk'); S.tab = 'home'; rendre(); });
   if (SHOTS) { await p.evaluate(() => { const a = document.querySelector('.alerts'); if (a) a.scrollIntoView(); }); await p.waitForTimeout(300); await p.screenshot({ path: path.join(SHOTS, 'carte-5sur5.png') }); }
   const c5 = await p.evaluate(async () => { const t = $('#view').innerText; if (!document.querySelector('[data-act="dem-synchro"]')) return { t, sync: '' };
     document.querySelector('[data-act="dem-synchro"]').click(); await new Promise(x => setTimeout(x, 300)); return { t, sync: $('#sheetIn').innerText }; });
-  ok('C6_plusLoinApres5', /BIEN DÉMARRER · 5\/5/.test(c5.t) && /POUR ALLER PLUS LOIN · \d\/8/.test(c5.t) && /Mes catégories/.test(c5.t) && /Une tirelire/.test(c5.t) && !/OPTIONS AVANCÉES|Montant réel|Écart de solde|Reçu en avance/.test(c5.t) && /TOUT À LA FIN/.test(c5.t) && c5.t.indexOf('TOUT À LA FIN') > c5.t.indexOf('POUR ALLER PLUS LOIN') && /SYNCHRONISATION AUTOMATIQUE/.test(c5.sync), { t: c5.t.slice(-700), s: c5.sync.slice(0, 120) });
+  ok('C6_plusLoinApres5', /BIEN DÉMARRER · 4\/4/.test(c5.t) && /POUR ALLER PLUS LOIN · \d\/8/.test(c5.t) && /Mes catégories/.test(c5.t) && /Une tirelire/.test(c5.t) && !/OPTIONS AVANCÉES|Montant réel|Écart de solde|Reçu en avance/.test(c5.t) && /TOUT À LA FIN/.test(c5.t) && c5.t.indexOf('TOUT À LA FIN') > c5.t.indexOf('POUR ALLER PLUS LOIN') && /SYNCHRONISATION AUTOMATIQUE/.test(c5.sync), { t: c5.t.slice(-700), s: c5.sync.slice(0, 120) });
   // D : réouverture
   await p.reload(); await p.waitForTimeout(2500);
   const d = await p.evaluate(async () => { await rafraichir(true); return { lock: !$('#lock').hidden, mode: S.mode, l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')) }; });
