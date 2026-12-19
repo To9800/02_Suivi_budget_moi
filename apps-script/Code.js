@@ -1,5 +1,5 @@
 /**
- * BUDGET · API du budget (Apps Script) · v5.21
+ * BUDGET · API du budget (Apps Script) · v5.22
  * ------------------------------------------
  * Relié au fichier budget qui le contient : lit Paramètres, Échéancier, Journal et « À venir », et y écrit
  * ce que l'appli envoie. Chaque demande doit contenir la clé (menu Budget › Choisir ma clé).
@@ -14,7 +14,7 @@
  * @OnlyCurrentDoc
  * Le script ne demande l'accès qu'au fichier qui le contient, rien d'autre du Drive.
  */
-const VERSION_API = '5.21'; // version du script : l'appli la lit pour savoir quelles actions sont disponibles
+const VERSION_API = '5.22'; // version du script : l'appli la lit pour savoir quelles actions sont disponibles
 
 // Vide : le script est dans le fichier (Extensions › Apps Script). Rempli seulement pour un script séparé.
 const ID_FICHIER = '';
@@ -23,12 +23,11 @@ const ID_FICHIER = '';
 function onOpen() {
   try { SpreadsheetApp.getUi().createMenu('Budget').addItem('Choisir ma clé (installation)', 'choisirCle').addItem('Ouvrir le script (installation)', 'ouvrirScript').addToUi(); } catch (e) {}
 }
-// Bouton « ② OUVRIR LE SCRIPT » (et menu Budget) : donne le lien de l'éditeur de ce fichier, pour faire Déployer › Nouveau déploiement.
-// Aucun droit en plus : le lien est construit avec l'identifiant du script, rien n'est appelé chez Google.
+// Bouton « ② OUVRIR LE SCRIPT » (et menu Budget) : donne le lien vers la liste de tes scripts Google, pour faire Déployer › Nouveau déploiement.
+// Aucun droit en plus (5.22) : ni ScriptApp ni appel chez Google, seulement une petite fenêtre avec un lien fixe.
 function ouvrirScript() {
-  const url = 'https://script.google.com/home/projects/' + ScriptApp.getScriptId() + '/edit';
-  const html = HtmlService.createHtmlOutput('<p style="font:14px sans-serif;margin:0 0 12px">Touche le lien pour ouvrir le script, puis fais <b>Déployer › Nouveau déploiement</b>.</p>' +
-    '<p style="font:16px sans-serif;margin:0"><a href="' + url + '" target="_blank" rel="noopener">▶ Ouvrir le script</a></p>').setWidth(320).setHeight(150);
+  const html = HtmlService.createHtmlOutput('<p style="font:14px sans-serif;margin:0 0 12px">Touche le lien, ouvre le script qui porte le nom de ce fichier, puis fais <b>Déployer › Nouveau déploiement</b>.</p>' +
+    '<p style="font:16px sans-serif;margin:0"><a href="https://script.google.com/home" target="_blank" rel="noopener">▶ Ouvrir mes scripts</a></p>').setWidth(320).setHeight(170);
   SpreadsheetApp.getUi().showModalDialog(html, 'Ouvrir le script');
 }
 function choisirCle() {

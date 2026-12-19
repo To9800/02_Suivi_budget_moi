@@ -21,7 +21,7 @@ const n = t => +String(t).replace(/[^\d,−-]/g, '').replace(',', '.').replace('
       memo = new Map(); S.tab = 'stats'; S.statsVue = 'annee'; S.anVue = 'tout'; S.y = 2026; rendre(); const q = s => [...document.querySelectorAll(s)].map(x => x.innerText.replace(/\s+/g, ' ').replace(/ |\xa0/g, ' '));
       return { ou: q('#view .ndou')[0] || '', barre: q('#view .bgagn + .note')[0] || '' }; }, ex); await P.p.context().close(); return t; };
   const L = []; for (let m = 1; m <= 11; m++) L.push([2026, m, 'Loyer', 600]);
-  const somme = t => [...t.matchAll(/(\d+) € (dépensés|mis de côté|retirés de l'épargne|prêtés ou avancés|remboursés par tes proches|pris sur le compte|sur le compte)/g)].reduce((a, x) => a + (/retirés|remboursés|pris/.test(x[2]) ? -x[1] : +x[1]), 0);
+  const somme = t => [...t.matchAll(/(\d+) € (dépensés|de côté|retirés de l'épargne|prêtés ou avancés|remboursés par tes proches|pris sur le compte|sur le compte)/g)].reduce((a, x) => a + (/retirés|remboursés|pris/.test(x[2]) ? -x[1] : +x[1]), 0);
   const d1 = await run([...L, [2026, 3, 'Remboursement prêt', 300]]);
   ok('D_pretRembourse', /300 € remboursés par tes proches · 15 613 € restés sur ton compte courant \(janvier à fin novembre\)/.test(d1.ou) && somme(d1.barre) === 100, d1);
   const d2 = await run([...L, [2026, 3, 'Prêt à Marc', 300]]);
