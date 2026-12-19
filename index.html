@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.168';
+const VERSION = '9.169';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6496,10 +6496,10 @@ function rendreSynchro() {
     <div class="note" style="display:block;margin-top:10px"><b>Où vas-tu faire les étapes 2 et 3 ?</b></div>
     <div class="anpills" style="margin-top:6px">${[['ordi', 'SUR ORDINATEUR'], ['tel', 'SUR TÉLÉPHONE']].map(([k, l]) => `<button class="${(tel ? 'tel' : 'ordi') === k ? 'on' : ''}" data-act="sync-app" data-v="${k}">${l}</button>`).join('')}</div>
     <div class="note" style="display:block">${tel ? "Moins simple, mais faisable. Sinon, ordinateur." : "Le plus simple."}</div>
-    ${bloc(1, 'Faire ta copie du modèle', `Touche OUVRIR LE MODÈLE, puis « Faire une copie » (dans ton Drive).${tel ? '' : ' Pour finir sur ordinateur : COPIER LE LIEN, envoie-le-toi.'}
-      <button class="go" data-act="sync-modele" style="margin-top:8px">OUVRIR LE MODÈLE</button>
-      <button class="ghost" data-act="sync-lien" style="margin-top:8px">COPIER LE LIEN</button>`)}
-    ${bloc(2, tel ? 'Sur le téléphone : choisir ta clé' : 'Sur l\'ordinateur : choisir ta clé', `${tel ? '<div>• Ouvre ta copie <b>dans le navigateur</b>, pas dans l\'appli Sheets : copie son lien (Partager et exporter › Copier le lien), colle-le dans Safari ou Chrome, puis demande la <b>version ordinateur</b> (Safari : « aA » ; Chrome : menu ⋮). Tourne le téléphone en <b>paysage</b>.</div>' : '<div>• Ouvre ta copie.</div>'}<div>• Touche le bouton bleu <b>① CHOISIR MA CLÉ</b> (ou menu <b>Budget › Choisir ma clé</b>, parfois caché derrière « … »). Autorise Google, une seule fois : Avancé › Accéder à… › Autoriser.</div><div>• Tape la clé ci-dessous, deux fois. Garde-la.</div>
+    ${bloc(1, 'Faire ta copie du modèle', `${tel ? 'Touche COPIER LE LIEN, colle-le dans la barre d\'adresse de Safari ou Chrome, puis « Faire une copie » (dans ton Drive). OUVRIR LE MODÈLE marche aussi, mais ouvre souvent l\'appli Sheets.' : 'Touche COPIER LE LIEN, envoie-le-toi (mail, message), ouvre-le sur l\'ordinateur, puis « Faire une copie » (dans ton Drive).'}
+      <button class="go" data-act="sync-lien" style="margin-top:8px">COPIER LE LIEN</button>
+      <button class="ghost" data-act="sync-modele" style="margin-top:8px">OUVRIR LE MODÈLE</button>`)}
+    ${bloc(2, tel ? 'Sur le téléphone : choisir ta clé' : 'Sur l\'ordinateur : choisir ta clé', `${tel ? '<div>• Ouvre ta copie <b>dans le navigateur</b> (si elle s\'est ouverte dans l\'appli Sheets : Partager et exporter › Copier le lien, colle-le dans Safari ou Chrome), puis demande la <b>version ordinateur</b> (Safari : « aA » ; Chrome : menu ⋮). Tourne le téléphone en <b>paysage</b>.</div>' : '<div>• Ouvre ta copie.</div>'}<div>• Touche le bouton bleu <b>① CHOISIR MA CLÉ</b> (ou menu <b>Budget › Choisir ma clé</b>, parfois caché derrière « … »). Autorise Google, une seule fois : Avancé › Accéder à… › Autoriser.</div><div>• Tape la clé ci-dessous, deux fois. Garde-la.</div>
       <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
       <button class="ghost" data-act="sync-cle" style="margin-top:8px">COPIER MA CLÉ</button>`)}
     ${bloc(3, tel ? 'Sur le téléphone : mettre en ligne' : 'Sur l\'ordinateur : mettre en ligne', `<div>• <b>Extensions › Apps Script › Déployer › Nouveau déploiement</b>, puis ⚙ › <b>Application Web</b>.</div><div>• Exécuter en tant que : <b>Moi</b> · Accès : <b>Tout le monde</b> (seule ta clé protège l'accès).</div><div>• Déployer, autorise Google une 2e fois (normal), puis copie l'<b>URL</b> (elle finit par /exec).</div>${tel ? '<div style="margin-top:6px">Reste en paysage, sans zoomer. Si la fenêtre se ferme : essaie l\'autre navigateur, ou fais cette étape sur ordinateur (les étapes 1 et 2 sont faites).</div>' : ''}`)}
