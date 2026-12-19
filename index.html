@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.165';
+const VERSION = '9.166';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -3674,7 +3674,7 @@ function rendreReglages() {
     ${op('achats-reglages', '🛍 Achats plaisir', 'envies, petits achats, prix en heures', '›')}
     <button class="opt" data-act="regav" aria-expanded="${av}"><span>Options avancées<br><small class="muted" style="font-size:12px">réel, écart de solde, avance, mois prochain, livrets</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${av ? '▴' : '▾'}</span></button>
     ${av ? `${tg('reelon', reelOn(), 'Montant réel', "salaire ou prélèvement différent du prévu")}
-    ${!LIVRETS_LIES && S.api ? tg('livretslies', livretsLies(), 'Livrets liés', "seulement si un fichier Patrimoine est relié à ton budget") : ''}
+    ${!LIVRETS_LIES && S.api ? tg('livretslies', livretsLies(), 'Livrets liés', "uniquement si ton suivi Patrimoine est relié") : ''}
     ${tg('ecartdep', ecartDepOn(), 'Écart de solde en dépense', "noter l'argent manquant en dépense")}
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire reçu avant le 1er, compté le mois suivant")}
     <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">bouton 📅 de la saisie, en fin de mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
