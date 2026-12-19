@@ -13,6 +13,7 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
 - Cette conversation ne s'occupe que du Budget : un autre sujet → renvoyer Théo vers la bonne conversation.
 - Économiser les crédits : agents seulement selon le tableau plus bas ; pour un petit changement, tester seulement l'écran concerné.
 - Pas de tâche programmée sans demande explicite de Théo, une seule à la fois.
+- **Jauge de Théo figée (19/12/2026, demande de Théo)** : Théo utilise maintenant l'appli commune. **Ne plus pousser sur `main` de ce dépôt** : GitHub Pages (ancienne adresse) reste à la version 9.170 « au cas où », à archiver plus tard sur sa demande. **Le code à jour est sur la branche `claude/beautiful-pascal-vq3irm` de ce dépôt (partir de cette branche, pas de `main`, qui est en retard) et, fabriqué, dans `Mon_Budget`.** Ne rien toucher aux réglages GitHub sans son accord.
 
 ## Où est quoi
 | Fichier | Rôle |
