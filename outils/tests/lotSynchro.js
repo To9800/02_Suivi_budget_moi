@@ -100,6 +100,8 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   ok('F_bascule', st.mode === 'fichier' && st.api === URL && st.ls === 'fichier' && st.id === null && net(ff) === net(tel) && ff.journal.length === tel.journal.length && tel.journal.length >= 2, { st, nf: ff.journal.length, nt: tel.journal.length, err: await err() });
   ok('F2_etapes', act.slice(0, 5).join() === 'data,import-base,import-journal,data,import-fin', act);
   ok('F3_espacesEtPrefs', ff.journal.some(l => l.lib === 'Lait test' && l.especes) && ff.prefs.jeu && ff.prefs.jeu.xp === 12, { j: ff.journal.slice(-2), p: ff.prefs });
+  { const c = await p.evaluate(() => { fermer(); S.tab = 'home'; LS.del('demOk'); rendre(); const a = document.querySelector('.alerts'); return a ? a.innerText : ''; });
+    ok('F5_carteResteApresSynchro', /BIEN DÉMARRER/.test(c) && /Synchro automatique active/.test(c) && !/Sauvegarde simple/.test(c), c.slice(0, 300)); }
   const f4 = await p.evaluate(async () => { const m = await moteurTel(); const r = await m.appel({ action: 'data', key: S.key }); return { tel: r.data.journal.length, toast: $('#toastT').textContent }; });
   ok('F4_telephoneGarde', f4.tel === tel.journal.length && /Ta clé/.test(f4.toast), f4);
   // G : une saisie ensuite part vers le script (le fichier), et plus d'option dans Réglages

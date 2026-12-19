@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.158';
+const VERSION = '9.159';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2360,7 +2360,7 @@ function carteOptions() {
     ${LOIN.map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}`;
 }
 function carteDemarrage() {
-  if (!DEPART_SANS_TABLEUR || S.api || S.mode !== 'tel' || LS.get('demOk', false) || !S.data) return '';
+  if (!DEPART_SANS_TABLEUR || !(S.api || S.mode === 'tel') || LS.get('demOk', false) || !S.data) return ''; // (9.159) la carte reste aussi une fois la synchro active
   const y = new Date().getFullYear(), nE = (S.data.echeancier || []).filter(x => x.lib).length, nB = cats().filter(c => c.budget > 0).length;
   const dep = S.journal.some(e => !e.deleted), sol = typeof (S.data.soldes || {})[String(y)] === 'number', sauv = !!(LS.get('svg', null) || LS.get('expLe', null));
   const l = (ok, act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${ok ? '✅' : '⬜'} ${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
@@ -2373,7 +2373,7 @@ function carteDemarrage() {
     ${l(sol, 'ctrl', 'Mon solde de départ', sol ? 'noté ✓' : 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}
     <div class="grp" style="margin:14px 0 4px">POUR NE RIEN PERDRE</div>
     ${DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api ? l(false, 'dem-synchro', '🔄 Synchro automatique · recommandée', 'tes dépenses sont tout de suite dans ton Google Sheets, sur tous tes appareils (10 min, une fois, avec un ordinateur)').replace('⬜ ', '') : ''}
-    ${l(sauv, 'dem-sauv', '💾 Sauvegarde simple', sauv ? 'faite ✓ (à refaire de temps en temps)' : 'dans ton Drive (1 autorisation Google) ou dans un fichier (aucun compte), à relancer toi-même').replace(/⬜ |✅ /, sauv ? '✅ ' : '')}
+    ${S.api ? `<div class="note" style="display:block;margin:2px 0">✅ <b>Synchro automatique active</b> : ton fichier Google est ta sauvegarde (ne le supprime pas).</div>` : l(sauv, 'dem-sauv', '💾 Sauvegarde simple', sauv ? 'faite ✓ (à refaire de temps en temps)' : 'dans ton Drive (1 autorisation Google) ou dans un fichier (aucun compte), à relancer toi-même').replace(/⬜ |✅ /, sauv ? '✅ ' : '')}
     ${n === 4 ? carteOptions() : ''}
     </div>`;
 }
