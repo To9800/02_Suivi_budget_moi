@@ -51,7 +51,7 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   const go = async () => { await p.click('[data-act="sync-go"]'); await p.waitForTimeout(3500); };
   // A : la section existe, l'écran propose le modèle (plus de collage de code)
   const a = await p.evaluate(async () => { ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 300)); return $('#sheetIn').innerText; });
-  ok('A_section', /SYNCHRONISATION AUTOMATIQUE/.test(a) && /PASSER EN SYNCHRO AUTOMATIQUE/.test(a) && !/Chrome/.test(a), a.slice(-400));
+  ok('A_section', /SYNCHRONISATION AUTOMATIQUE/.test(a) && /PASSER EN SYNCHRO/.test(a) && !/Chrome/.test(a), a.slice(-400));
   await p.click('[data-act="go:synchro"]'); await p.waitForTimeout(300);
   const s0 = await ecran();
   ok('A2_ecran', /OUVRIR LE MODÈLE/.test(s0) && /COPIER LE LIEN/.test(s0) && /COPIER MA CLÉ/.test(s0) && /Budget › Choisir ma clé/.test(s0) && /Application Web/.test(s0) && /COPIER MES DÉPENSES ET ACTIVER/.test(s0) && /ordinateur/.test(s0) && !/Chrome|Claude|COPIER LE CODE|Extensions › Apps Script.*Efface/.test(s0), s0.slice(0, 500));

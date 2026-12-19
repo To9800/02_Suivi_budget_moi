@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.157';
+const VERSION = '9.158';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2357,8 +2357,7 @@ function carteOptions() {
   const L = LS.get('loinOk', []), auto = { tir: tirelires().length > 0 }, ok = id => auto[id] || L.includes(id);
   const l = (act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
   return `<div class="grp" style="margin:14px 0 4px">🧭 POUR ALLER PLUS LOIN · ${LOIN.filter(x => ok(x[0])).length}/${LOIN.length}</div>
-    ${LOIN.map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}
-    ${DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api ? `<div class="grp" style="margin:14px 0 4px">TOUT À LA FIN (FACULTATIF)</div>` + l('dem-synchro', '🔄 Synchronisation automatique', 'enregistrée tout de suite dans ton Google Sheets (10 min, avec un ordinateur)') : ''}`;
+    ${LOIN.map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}`;
 }
 function carteDemarrage() {
   if (!DEPART_SANS_TABLEUR || S.api || S.mode !== 'tel' || LS.get('demOk', false) || !S.data) return '';
@@ -2372,7 +2371,9 @@ function carteDemarrage() {
     ${l(nE > 0, 'dem-prevu', 'Mes revenus et prélèvements', nE ? nE + ' ligne' + (nE > 1 ? 's' : '') + ' dans Prévu' : 'salaire, loyer, abonnements… dans Prévu')}
     ${l(nB > 0, 'go-budgets', 'Mes budgets', nB ? nB + ' budget' + (nB > 1 ? 's' : '') + ' réglé' + (nB > 1 ? 's' : '') : 'courses, sorties, voyages… un montant par mois')}
     ${l(sol, 'ctrl', 'Mon solde de départ', sol ? 'noté ✓' : 'ce qu\'il y a sur ton compte, pour partir du bon chiffre')}
-    ${l(sauv, 'dem-sauv', 'Ma sauvegarde (facultatif)', sauv ? 'faite ✓ (pense à la refaire de temps en temps)' : 'dans ton Drive ou dans un fichier (sans compte Google) : si tu perds ton téléphone, tout se retrouve')}
+    <div class="grp" style="margin:14px 0 4px">POUR NE RIEN PERDRE</div>
+    ${DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api ? l(false, 'dem-synchro', '🔄 Synchro automatique · recommandée', 'tes dépenses sont tout de suite dans ton Google Sheets, sur tous tes appareils (10 min, une fois, avec un ordinateur)').replace('⬜ ', '') : ''}
+    ${l(sauv, 'dem-sauv', '💾 Sauvegarde simple', sauv ? 'faite ✓ (à refaire de temps en temps)' : 'dans ton Drive (1 autorisation Google) ou dans un fichier (aucun compte), à relancer toi-même').replace(/⬜ |✅ /, sauv ? '✅ ' : '')}
     ${n === 4 ? carteOptions() : ''}
     </div>`;
 }
@@ -3694,6 +3695,7 @@ function rendreReglages() {
     ${DEPART_SANS_TABLEUR && !S.api ? op('go:loin', '🧭 Pour aller plus loin', 'des étapes guidées, quand tu veux', 'ouvrir ›') : ''}
     <button class="opt" data-act="${nq || nr ? 'file' : 'refresh'}"><span>${nq ? 'Envois en attente' : nr ? 'Envois refusés à revoir' : S.mode === 'tel' ? 'Actualiser' : 'Actualiser depuis le fichier'}</span><span class="${nq ? 'c-bad' : 'muted'} mono" style="font-size:12px">${nq ? nq + ' en attente · voir ›' : nr ? 'voir ›' : 'à jour'}</span></button>
     ${S.data.url && S.mode !== 'tel' ? `<a class="opt" href="${esc(S.data.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir mon fichier Google Sheets</span><span class="muted">↗</span></a>` : ''}
+    ${DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' ? `<div class="note" style="display:block;margin:4px 0 8px">Ton fichier Google est ta sauvegarde : ne le supprime pas.</div>` : ''}
     ${S.data.url && S.mode !== 'tel' && urlExport(S.data.url) ? `<a class="opt" href="${esc(urlExport(S.data.url))}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Télécharger une copie (Excel)<br><small class="muted">au cas où, à garder de côté</small></span><span class="muted">⤓</span></a>` : ''}
     ${S.mode === 'tel' || (TEL_DISPO && !(DEPART_SANS_TABLEUR && S.api)) ? op('go:donnees', 'Où sont mes données', S.mode === 'tel' ? (S.api ? 'sur ce téléphone (essai)' : 'sur ce téléphone')  : 'dans mon fichier Google', '›') : ''}
     ${S.mode === 'tel' ? '' : op('go:lien', 'Lien de mon script', '', 'modifier ›')}
@@ -6636,8 +6638,13 @@ function rendreDonnees() {
     <button class="ghost" data-act="drive-restaurer" style="margin-top:8px">${f.armR ? 'TOUCHE ENCORE : REPRENDRE TA SAUVEGARDE DU ' + esc(f.armR) : 'REPRENDRE MA SAUVEGARDE DU DRIVE'}</button>`;
   else {
     h += `<div class="note" style="display:block">Tes dépenses sont <b>sur ce téléphone</b>${dep ? ' depuis le ' + esc(new Date(dep.le).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : ''}.</div>
-      <div class="grp" style="margin-top:18px">TA SAUVEGARDE (GOOGLE DRIVE)</div>`;
-    if (!e) h += `<div class="note" style="display:block">⚠ <b>Pas encore de sauvegarde</b> : si ce téléphone est perdu ou effacé, tes dépenses seraient perdues. Touche CRÉER MA SAUVEGARDE : elle est créée dans ton Drive. Google peut afficher « cette appli n\'a pas été validée » : c\'est normal, touche « Avancé » puis « Continuer ».</div>
+`;
+    if (DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api) h += `<div class="grp" style="margin-top:18px">🔄 SYNCHRONISATION AUTOMATIQUE · RECOMMANDÉE</div><div class="note" style="display:block">Tes dépenses sont enregistrées <b>tout de suite</b> dans ton propre fichier Google Sheets, sur tous tes appareils, sans bouton à toucher. Installation : environ 10 minutes, une seule fois, avec un ordinateur.</div>
+      <div class="note" style="display:block;margin-top:6px">Google te demandera ton accord à deux reprises. C'est normal : l'appli n'est pas « vérifiée » par Google, comme beaucoup d'applis personnelles. Tu gardes la main : le fichier est dans ton Drive, à toi.</div>
+      <button class="go" data-act="go:synchro" style="margin-top:8px">PASSER EN SYNCHRO ›</button>
+      <div class="note" style="display:block;margin-top:6px">Une fois la synchro active, ton fichier Google est ta sauvegarde : ne le supprime pas.</div>`;
+    h += `${DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api ? '<div class="grp" style="margin-top:22px">AUTRES FAÇONS DE SAUVEGARDER</div>' : ''}<div class="grp" style="margin-top:18px">SAUVEGARDE DANS TON DRIVE (GOOGLE)</div>`;
+    if (!e) h += `<div class="note" style="display:block">⚠ <b>Pas encore de sauvegarde</b> : si ce téléphone est perdu ou effacé, tes dépenses seraient perdues. Touche CRÉER MA SAUVEGARDE : elle est créée dans ton Drive. Google peut afficher « appli non vérifiée » : c\'est normal, touche « Avancé » puis « Continuer ».</div>
       <div class="err" id="ferr"></div><button class="go" data-act="drive-connecter" style="margin-top:8px">CRÉER MA SAUVEGARDE</button>`;
     else {
       const quand = new Date(e.le).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
@@ -6648,14 +6655,11 @@ function rendreDonnees() {
         ${DEPART_SANS_TABLEUR && !S.api ? '<div class="note" style="display:block;margin-top:6px">Cette copie sert à lire tes données. Si tu la modifies, l\'appli ne le verra pas.</div>' : ''}` : ''}
         <div class="note" style="display:block;margin-top:8px">La sauvegarde se fait toute seule pendant 1 heure après chaque SAUVEGARDER MAINTENANT. Ensuite, touche ce bouton quand tu as saisi des dépenses (l'appli te le rappelle). Google peut te redemander ton accord de temps en temps : c'est normal.</div>`;
     }
-    h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER</div>
+    h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER (SANS COMPTE GOOGLE)</div>
       <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
       <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
       <button class="ghost" data-act="xlsx-import" style="margin-top:8px">${f.armX ? 'TOUCHE ENCORE : ' + esc(f.armX) : 'IMPORTER UN FICHIER EXCEL (MON ANCIEN BUDGET)'}</button>
       <button class="ghost" data-act="fichier-import" style="margin-top:8px">${f.armI ? 'TOUCHE ENCORE : REMPLACER PAR LE FICHIER DU ' + esc(f.armI) : 'REPRENDRE UN FICHIER'}</button>`;
-    if (DEPART_SANS_TABLEUR && MODELE_VIERGE && !S.api) h += `<div class="grp" style="margin-top:18px">SYNCHRONISATION AUTOMATIQUE (FACULTATIF)</div>
-      <div class="note" style="display:block">Tes dépenses sont enregistrées <b>tout de suite</b> dans ton propre fichier Google, sur tous tes appareils, sans bouton à toucher. Installation : environ 10 minutes, une seule fois, avec un ordinateur. Tes dépenses actuelles sont copiées dans ta copie du modèle.</div>
-      <button class="ghost" data-act="go:synchro" style="margin-top:8px">PASSER EN SYNCHRO AUTOMATIQUE ›</button>`;
     if (S.api) h += `<div class="grp" style="margin-top:18px">TON ANCIEN FICHIER</div>
       <div class="note" style="display:block">Il est resté tel qu'au jour du passage. Si tu y reviens, les dépenses saisies sur ce téléphone depuis y sont renvoyées ; une dépense modifiée ou supprimée ici t'est signalée, à corriger dans le fichier (l'Échéancier, les catégories et les budgets changés ici ne suivent pas).</div>
       <button class="danger ${f.arm ? 'armed' : ''}" data-act="donnees-fichier" style="margin-top:10px">${f.arm ? 'TOUCHE ENCORE : RETOUR À MON ANCIEN FICHIER' : 'REVENIR À MON ANCIEN FICHIER'}</button>`;
