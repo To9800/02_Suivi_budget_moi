@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.167';
+const VERSION = '9.168';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6305,6 +6305,7 @@ function oublierCompte() {
 // Écran de connexion : chacun branche SON script et SA clé. Rien n'est stocké ailleurs que sur ce téléphone.
 function verrouiller(msg) {
   const l = $('#lock'); l.hidden = false;
+  const ouvrirF = S.api || S.ouvrirFichier, relie = S.mode === 'tel' && !S.api; S.ouvrirFichier = false; // relie : on vient d'une appli sur le téléphone, rien n'est oublié avant une connexion réussie
   l.innerHTML = `<div class="in"><div class="mono" style="letter-spacing:6px;font-weight:600;font-size:22px">BUDGET</div>
     <p class="muted" style="margin:6px 0 22px">ton budget, à l'aiguille près</p>
     ${DEPART_SANS_TABLEUR ? `<button class="go" id="kvide">COMMENCER MON BUDGET</button>
@@ -6314,29 +6315,34 @@ function verrouiller(msg) {
     <button class="ghost" id="kfic" style="margin-bottom:6px">REPRENDRE UN FICHIER DE SAUVEGARDE</button>
     </div></details>
     <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
-    <details style="margin-top:14px"${S.api ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
+    <details style="margin-top:14px"${ouvrirF ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
     <input class="libin" id="uin" type="url" placeholder="Lien de ton script (finit par /exec)" value="${esc(S.api || '')}" autocomplete="off" style="font-size:14px">
     <input class="libin" id="kin" type="password" placeholder="Ta clé" autocomplete="current-password" style="margin-top:0">
     <div class="err" id="kerr">${msg && !(DEPART_SANS_TABLEUR && !S.api) ? esc(msg) : ''}</div>
-    <button class="go" id="kgo">OUVRIR</button>
+    <button class="go" id="kgo">OUVRIR</button>${relie ? '<button class="ghost" id="kback" style="margin-top:8px">‹ RETOUR À MON APPLI (RIEN NE CHANGE)</button>' : ''}
     <p class="muted" style="font-size:12px;margin-top:18px;text-align:left">Le lien se trouve dans ton fichier : Extensions › Apps Script › Déployer › Gérer les déploiements. Il reste sur ce téléphone et n'est envoyé qu'à ton propre script.</p>${DEPART_SANS_TABLEUR ? '</div></details>' : ''}</div>`;
   const go = $('#kgo');
   const valider = async () => {
     const u = $('#uin').value.trim(), v = $('#kin').value.trim();
     if (!URL_OK(u)) { $('#kerr').textContent = 'Colle le lien complet de ton script (https://script.google.com/macros/s/…/exec)'; return; }
     if (!v) { $('#kerr').textContent = 'Tape ta clé'; return; }
-    const ancien = S.api;
-    if (ancien && ancien !== u) oublierCompte();
+    const ancien = S.api, depuisTel = relie;
+    if (!depuisTel && ancien && ancien !== u) oublierCompte();
+    if (depuisTel && (S.queue.length || S.busy)) { $('#kerr').textContent = 'Un enregistrement est en cours, réessaie dans un instant.'; return; }
+    const kTel = S.key;
     go.textContent = 'VÉRIFICATION…'; S.key = v; S.api = u;
+    const retour = () => { if (depuisTel) { S.key = kTel; S.api = ''; } }; // connexion ratée : l'appli du téléphone reste intacte
     try {
-      const r = await api('data');
-      if (!r.ok) { go.textContent = 'OUVRIR'; $('#kerr').textContent = r.message || 'Clé incorrecte'; return; }
+      const r = depuisTel ? await apiFichier('data') : await api('data');
+      if (!r.ok) { retour(); go.textContent = 'OUVRIR'; $('#kerr').textContent = r.message || 'Clé incorrecte'; return; }
+      if (depuisTel) { if (S.queue.length) { retour(); go.textContent = 'OUVRIR'; $('#kerr').textContent = 'Un enregistrement est en cours, réessaie dans un instant.'; return; } oublierCompte(); S.key = v; S.api = u; }
       // Même compte : on garde les envois en attente et les données du téléphone, ils partiront juste après (P1).
       LS.set('key', v); LS.set('api', u); if (!S.queue.length || !S.data) { S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.actualise = true; } sauver();
       l.hidden = true; S.lastFetch = Date.now(); setSync('ok'); rendre(); pomper();
-    } catch (e) { go.textContent = 'OUVRIR'; $('#kerr').textContent = 'Connexion impossible : vérifie le lien, ta connexion internet, et que le déploiement est en accès « Tout le monde ».'; }
+    } catch (e) { retour(); go.textContent = 'OUVRIR'; $('#kerr').textContent = 'Connexion impossible : vérifie le lien, ta connexion internet, et que le déploiement est en accès « Tout le monde ».'; }
   };
   go.addEventListener('click', valider);
+  if (relie) $('#kback').addEventListener('click', () => { l.hidden = true; });
   if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); }
   $('#kin').addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
   if (!DEPART_SANS_TABLEUR) setTimeout(() => (S.api ? $('#kin') : $('#uin')).focus(), 100);
@@ -6486,20 +6492,18 @@ function rendreSynchro() {
   const f = S.form, cle = S.key, tel = f.syncApp === 'tel';
   const bloc = (n, titre, corps) => `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:16px"><span style="flex-shrink:0;width:26px;font-weight:700">${n}</span><div style="flex:1;text-align:left"><b>${titre}</b><div class="note" style="display:block;margin-top:4px">${corps}</div></div></div>`;
   $('#sheetIn').innerHTML = enteteSheet('MES DONNÉES', 'donnees') + `<div class="grp" style="margin-top:14px">SYNCHRONISATION AUTOMATIQUE</div>
-    <div class="note" style="display:block"><b>Option facultative</b> : sans elle, ton appli marche très bien avec ta sauvegarde. Quatre étapes, une seule fois. Tes dépenses restent aussi sur ce téléphone, rien n'est effacé.</div>
+    <div class="note" style="display:block"><b>Option facultative</b> : ta sauvegarde suffit sans elle. Quatre étapes, une seule fois ; rien n'est effacé sur ce téléphone.</div>
     <div class="note" style="display:block;margin-top:10px"><b>Où vas-tu faire les étapes 2 et 3 ?</b></div>
     <div class="anpills" style="margin-top:6px">${[['ordi', 'SUR ORDINATEUR'], ['tel', 'SUR TÉLÉPHONE']].map(([k, l]) => `<button class="${(tel ? 'tel' : 'ordi') === k ? 'on' : ''}" data-act="sync-app" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="note" style="display:block">${tel ? "Plus délicat qu'avec un ordinateur, mais faisable. Si l'étape 3 ne marche pas, passe sur ordinateur pour cette étape-là." : "Le plus simple et le plus sûr."}</div>
-    ${bloc(1, 'Faire ta copie du modèle', `Un fichier Google tout prêt (le code est déjà dedans, tu n'as rien à coller). Touche OUVRIR LE MODÈLE : Google te propose de <b>faire une copie</b> dans ton Drive, accepte.${tel ? ' COPIER LE LIEN te sert si tu préfères finir sur ordinateur (envoie-le-toi par mail ou message).' : ' Pour continuer sur ordinateur, touche COPIER LE LIEN et envoie-le-toi (mail, message).'}
+    <div class="note" style="display:block">${tel ? "Moins simple, mais faisable. Sinon, ordinateur." : "Le plus simple."}</div>
+    ${bloc(1, 'Faire ta copie du modèle', `Touche OUVRIR LE MODÈLE, puis « Faire une copie » (dans ton Drive).${tel ? '' : ' Pour finir sur ordinateur : COPIER LE LIEN, envoie-le-toi.'}
       <button class="go" data-act="sync-modele" style="margin-top:8px">OUVRIR LE MODÈLE</button>
       <button class="ghost" data-act="sync-lien" style="margin-top:8px">COPIER LE LIEN</button>`)}
-    ${bloc(2, tel ? 'Sur le téléphone : version ordinateur' : 'Sur l\'ordinateur : choisir ta clé', tel ? `<div>• Si ta copie s'est ouverte dans l'appli Google Sheets (elle n'a pas les outils nécessaires), touche <b>Partager et exporter › Copier le lien</b>. Si elle s'est déjà ouverte dans ton navigateur, passe à la ligne « version ordinateur ».</div><div>• Ouvre ton navigateur (Safari ou Chrome), <b>colle le lien dans la barre d'adresse</b> (un lien collé s'ouvre dans le navigateur, un lien touché ouvre l'appli).</div><div>• Demande la <b>version ordinateur</b> du site : Safari iPhone, touche « aA » dans la barre puis « Demander le site pour ordinateur » ; Chrome, menu ⋮ puis « Demander le site pour ordinateur » (iPhone) ou « Version pour ordinateur » (Android).</div><div>• <b>Tourne ton téléphone en paysage</b> (si ça ne tourne pas, coupe le verrouillage de rotation) : c'est ce qui a marché sur iPhone pour l'étape 3.</div><div>• Dans la feuille « Commencer ici », touche le bouton bleu <b>① CHOISIR MA CLÉ</b> (ou le menu <b>Budget › Choisir ma clé (installation)</b>, caché derrière le « … » de la barre de menus). Google demande alors <b>une seule fois</b> d'autoriser ton fichier : « Autoriser », ton compte, puis « Paramètres avancés › Accéder à… › Autoriser ». C'est ton propre fichier.</div><div>• Tape la clé ci-dessous, puis retape-la pour confirmer. Garde-la : c'est ton mot de passe.</div>
-      <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
-      <button class="ghost" data-act="sync-cle" style="margin-top:8px">COPIER MA CLÉ</button>` : `<div>• Ouvre <b>ta copie</b> du fichier.</div><div>• Clique sur le bouton bleu <b>① CHOISIR MA CLÉ</b> de la feuille « Commencer ici », ou sur le menu <b>Budget › Choisir ma clé (installation)</b> (s'il n'apparaît pas, recharge la page ; sur un écran étroit, il peut se cacher derrière le « … » de la barre de menus). Google demande alors <b>une seule fois</b> d'autoriser ton fichier : clique sur « Autoriser », choisis ton compte, puis « Paramètres avancés › Accéder à… › Autoriser ». C'est ton propre fichier.</div><div>• Tape la clé ci-dessous, puis retape-la pour confirmer. Garde-la : c'est ton mot de passe.</div>
+    ${bloc(2, tel ? 'Sur le téléphone : choisir ta clé' : 'Sur l\'ordinateur : choisir ta clé', `${tel ? '<div>• Ouvre ta copie <b>dans le navigateur</b>, pas dans l\'appli Sheets : copie son lien (Partager et exporter › Copier le lien), colle-le dans Safari ou Chrome, puis demande la <b>version ordinateur</b> (Safari : « aA » ; Chrome : menu ⋮). Tourne le téléphone en <b>paysage</b>.</div>' : '<div>• Ouvre ta copie.</div>'}<div>• Touche le bouton bleu <b>① CHOISIR MA CLÉ</b> (ou menu <b>Budget › Choisir ma clé</b>, parfois caché derrière « … »). Autorise Google, une seule fois : Avancé › Accéder à… › Autoriser.</div><div>• Tape la clé ci-dessous, deux fois. Garde-la.</div>
       <div style="margin-top:6px;font-family:monospace;word-break:break-all;user-select:all">${esc(cle)}</div>
       <button class="ghost" data-act="sync-cle" style="margin-top:8px">COPIER MA CLÉ</button>`)}
-    ${bloc(3, tel ? 'Sur le téléphone : mettre en ligne' : 'Sur l\'ordinateur : mettre en ligne', `${tel ? '<div>• <b>Reste en paysage</b> et en version ordinateur, puis ne zoome plus : la fenêtre de déploiement se ferme d\'elle-même si la page bouge.</div>' : ''}<div>• Dans ta copie : <b>Extensions › Apps Script</b>.</div><div>• Clique sur <b>Déployer › Nouveau déploiement</b>, puis sur la petite roue ⚙ à côté de « Sélectionner le type » et choisis <b>Application Web</b>.</div><div>• « Exécuter en tant que » : <b>Moi</b>. « Qui a accès » : <b>Tout le monde</b> (sans ta clé, l'adresse ne donne rien : seule ta clé protège l'accès).</div><div>• Clique sur Déployer. Google demande une 2e autorisation (« Autoriser l'accès ») : c'est normal, c'est la même procédure qu'à l'étape 2 (ton compte, Avancé, puis Autoriser). Elle n'est demandée qu'une fois pour ce déploiement.</div><div>• Copie l'<b>URL de l'application Web</b> (elle finit par /exec)${tel ? '.' : ' et envoie-la-toi.'}</div>${tel ? '<div style="margin-top:6px"><b>La fenêtre se ferme aussitôt ?</b> Essaie dans l\'autre navigateur (Safari ↔ Chrome) ; sinon fais cette étape sur un ordinateur (les étapes 1 et 2 sont déjà faites ; COPIER LE LIEN plus haut te sert à retrouver ta copie).</div>' : ''}`)}
-    ${bloc(4, 'Sur ton téléphone : coller l\'adresse', `Tes dépenses sont copiées dans ta copie du modèle, puis l'appli vérifie qu'elles y sont <b>toutes</b>, une par une, avant de changer. Compte une minute.
+    ${bloc(3, tel ? 'Sur le téléphone : mettre en ligne' : 'Sur l\'ordinateur : mettre en ligne', `<div>• <b>Extensions › Apps Script › Déployer › Nouveau déploiement</b>, puis ⚙ › <b>Application Web</b>.</div><div>• Exécuter en tant que : <b>Moi</b> · Accès : <b>Tout le monde</b> (seule ta clé protège l'accès).</div><div>• Déployer, autorise Google une 2e fois (normal), puis copie l'<b>URL</b> (elle finit par /exec).</div>${tel ? '<div style="margin-top:6px">Reste en paysage, sans zoomer. Si la fenêtre se ferme : essaie l\'autre navigateur, ou fais cette étape sur ordinateur (les étapes 1 et 2 sont faites).</div>' : ''}`)}
+    ${bloc(4, 'Sur ton téléphone : coller l\'adresse', `Tes dépenses sont copiées puis vérifiées <b>une par une</b> avant de changer (environ 1 min).
       <input class="libin" data-f="syncUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(f.syncUrl || '')}" autocomplete="off" style="font-size:14px;margin-top:6px">
       <div class="err" id="ferr"></div><button class="go" data-act="sync-go" style="margin-top:6px">COPIER MES DÉPENSES ET ACTIVER</button>`)}`;
   lierChamps();
@@ -6627,6 +6631,10 @@ function rendreDonnees() {
       <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
       <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
       <button class="ghost" data-act="fichier-import" style="margin-top:8px">${f.armI ? 'TOUCHE ENCORE : REMPLACER PAR LE FICHIER DU ' + esc(f.armI) : 'REPRENDRE UN FICHIER'}</button>`;
+    if (DEPART_SANS_TABLEUR && !S.api) { const nb = (S.journal || []).filter(x => !x.deleted).length; // (9.168) relier un fichier Google déjà rempli, même après un départ à vide
+      h += `<div class="grp" style="margin-top:18px">J'AI DÉJÀ UN FICHIER GOOGLE</div>
+      <div class="note" style="display:block">Tu as déjà un budget dans un fichier Google (lien de script + clé) ? Relie-le ici.${nb ? ' <b>Les ' + nb + ' dépense' + (nb > 1 ? 's' : '') + ', tes catégories et tes réglages de ce téléphone ne seront plus affichés</b> : fais d\'abord une sauvegarde ci-dessus (tu pourras les reprendre avec elle).' : ''}</div>
+      <div class="err" id="ferrL"></div><button class="${nb ? 'danger' : 'ghost'} ${nb && f.armL ? 'armed' : ''}" data-act="donnees-lien" style="margin-top:8px">${nb && f.armL ? 'TOUCHE ENCORE : UTILISER MON FICHIER GOOGLE' : 'J\'AI DÉJÀ UN FICHIER GOOGLE (LIEN + CLÉ)'}</button>`; }
     if (S.api) h += `<div class="grp" style="margin-top:18px">TON ANCIEN FICHIER</div>
       <div class="note" style="display:block">Il est resté tel qu'au jour du passage. Si tu y reviens, les dépenses saisies sur ce téléphone depuis y sont renvoyées ; une dépense modifiée ou supprimée ici t'est signalée, à corriger dans le fichier (l'Échéancier, les catégories et les budgets changés ici ne suivent pas).</div>
       <button class="danger ${f.arm ? 'armed' : ''}" data-act="donnees-fichier" style="margin-top:10px">${f.arm ? 'TOUCHE ENCORE : RETOUR À MON ANCIEN FICHIER' : 'REVENIR À MON ANCIEN FICHIER'}</button>`;
@@ -7410,6 +7418,11 @@ document.addEventListener('click', ev => {
     case 'drive-restaurer': restaurerDrive(); break;
     case 'fichier-export': exporterFichier(); break;
     case 'fichier-import': importerFichierReglages(); break;
+    case 'donnees-lien': { const z = $('#ferrL'), nb = (S.journal || []).some(x => !x.deleted), sauv = !!(LS.get('svg', null) || LS.get('expLe', null));
+      if (S.queue.length || S.busy) { if (z) z.textContent = 'Un enregistrement est en cours, réessaie dans un instant.'; break; }
+      if (nb && !sauv) { if (z) z.textContent = 'Fais d\'abord une sauvegarde (Drive ou fichier, plus haut) : sans elle, tes dépenses ne seraient plus accessibles.'; break; }
+      if (nb && !S.form.armL) { S.form.armL = true; rendreForm(); break; }
+      fermer(); S.ouvrirFichier = true; verrouiller(); break; } // rien n'est oublié ici : seulement après une connexion réussie (valider)
     case 'donnees-fichier': if (!S.form.arm) { S.form.arm = true; rendreForm(); } else revenirFichier(); break;
     case 'lien-ok': okLien(); break;
   }

@@ -38,6 +38,18 @@ async function ouvrir(b, G, scriptAppels) {
   ok('B_demarrage', !bb.lock && bb.mode === 'tel' && bb.api === '' && bb.cle && bb.cats.length >= 23 && bb.cats.includes('Courses') && bb.cats.includes('Salaire') && bb.n === 0 && sc.n === 0, bb);
   const anomB = await p.evaluate(() => ({ n: anomaliesVisibles().length, brut: String(S.data.anomalies || '').slice(0, 120), alerte: !!document.querySelector('.alert') && /ANOMALIE/.test(document.querySelector('#view').innerText) }));
   ok('B2_pasdAlerteSolde', anomB.n === 0 && !anomB.alerte, anomB);
+  // (9.168) B3 : appli vide → « J'ai déjà un fichier Google » ouvre lien + clé SANS rien oublier ; connexion ratée = rien ne change ; retour possible
+  const kt0 = await p.evaluate(() => S.key);
+  const b3 = await p.evaluate(async () => { S.form = { mode: 'donnees' }; ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 300)); const t = $('#sheetIn').innerText, ok = !!document.querySelector('[data-act="donnees-lien"]'); document.querySelector('[data-act="donnees-lien"]').click(); await new Promise(x => setTimeout(x, 300)); return { t, ok, lock: !$('#lock').hidden, ouvert: [...document.querySelectorAll('#lock details')].some(d => d.open && d.querySelector('#uin')), uin: !!$('#uin'), back: !!$('#kback'), mode: S.mode, api: S.api }; });
+  ok('B3_fichierGoogle', /J'AI DÉJÀ UN FICHIER GOOGLE/i.test(b3.t) && b3.ok && b3.lock && b3.ouvert && b3.uin && b3.back && b3.mode === 'tel' && b3.api === '', b3);
+  if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-lien-fichier.png') });
+  await p.fill('#uin', 'https://script.google.com/macros/s/ABC123/exec'); await p.fill('#kin', 'abcdefgh'); await p.click('#kgo'); await p.waitForTimeout(1200);
+  const b3b = await p.evaluate(() => ({ lock: !$('#lock').hidden, err: $('#kerr').textContent, mode: S.mode, api: S.api, cle: S.key, ls: LS.get('mode'), lsapi: LS.get('api'), n: (S.data.categories || []).length }));
+  ok('B3b_connexionRatee', b3b.lock && /Connexion impossible/.test(b3b.err) && b3b.mode === 'tel' && b3b.api === '' && b3b.cle === kt0 && b3b.ls === 'tel' && !b3b.lsapi && b3b.n >= 23, b3b);
+  await p.click('#kback'); await p.waitForTimeout(300);
+  const b3c = await p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, cle: S.key }));
+  ok('B3c_retour', !b3c.lock && b3c.mode === 'tel' && b3c.cle === kt0, b3c); sc.n = 0; // les appels aux faux scripts de ce test ne comptent pas pour la suite
+  await p.evaluate(() => { fermer(); });
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-accueil-app.png') });
   // C : saisie sans réseau
   await p.evaluate(() => { fermer(); ouvrirSaisie(null); }); await p.waitForTimeout(400);
@@ -45,6 +57,12 @@ async function ouvrir(b, G, scriptAppels) {
   await p.waitForTimeout(1500);
   const c = await p.evaluate(() => ({ l: S.journal.find(e => /Boulangerie test/.test(e.lib || '')), q: S.queue.length, n: S.journal.length, rej: LS.get('rejets', []), form: S.form && Object.keys(S.form), t: (document.querySelector('.toast')||{}).innerText, err: ($('#ferr')||{}).textContent, sheet: ($('#sheetIn')||{}).innerText.slice(0,300) }));
   ok('C_saisie', c.l && c.q === 0 && sc.n === 0, c);
+  // (9.168) B4 : des dépenses sur le téléphone et AUCUNE sauvegarde → refus clair, rien ne change ; avec sauvegarde : 1er toucher = confirmation
+  const b4 = await p.evaluate(async () => { fermer(); S.form = { mode: 'donnees' }; ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 300)); const m = $('#sheetIn').innerText; document.querySelector('[data-act="donnees-lien"]').click(); await new Promise(x => setTimeout(x, 300)); return { m, err: ($('#ferrL') || {}).textContent, lock: !$('#lock').hidden, mode: S.mode, n: S.journal.length }; });
+  ok('B4_refusSansSauvegarde', /ne seront plus affichés/.test(b4.m) && /sauvegarde/.test(b4.err || '') && !b4.lock && b4.mode === 'tel' && b4.n >= 1, b4);
+  const b4b = await p.evaluate(async () => { LS.set('expLe', { t: Date.now() }); rendreForm(); await new Promise(x => setTimeout(x, 200)); document.querySelector('[data-act="donnees-lien"]').click(); await new Promise(x => setTimeout(x, 300)); const t = document.querySelector('[data-act="donnees-lien"]').textContent, lock = !$('#lock').hidden; LS.del('expLe'); return { t, lock, mode: S.mode }; });
+  ok('B4b_confirmation', /TOUCHE ENCORE/.test(b4b.t) && !b4b.lock && b4b.mode === 'tel', b4b);
+  await p.evaluate(() => { fermer(); });
   const dm = await p.evaluate(() => { fermer(); S.tab = 'home'; rendre(); return $('#view').innerText; });
   ok('C2_checkup', /BIEN DÉMARRER · 1\/4/.test(dm) && /Noter ma première dépense\s*\n?c'est fait/.test(dm), dm.slice(0, 300));
   if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'sans-checkup.png') });
@@ -137,6 +155,15 @@ async function ouvrir(b, G, scriptAppels) {
     await o.p.evaluate(() => { S.api = 'https://script.google.com/macros/s/x/exec'; S.key = 'k'; S.mode = 'fichier'; S.data = { categories: [], mois: [], soldes: {}, echeancier: [], journal: [], avenir: [], prefs: {}, controle: {} }; S.journal = []; });
     const m1 = await o.p.evaluate(() => { try { $('#lock').hidden = true; ouvrirReglages(); return $('#sheetIn').innerText; } catch (e) { return 'ERR ' + e.message; } });
     ok('M_commerSheetSansOptionTel', /Mode d'emploi/.test(m1) && !/Où sont mes données/.test(m1) && !/Pour aller plus loin/.test(m1) && /Lien de mon script/.test(m1), m1.slice(0, 300)); await o.ctx.close(); }
+  // (9.168) B5 : connexion RÉUSSIE depuis une appli vide : passage en mode fichier, réglages du téléphone oubliés seulement maintenant
+  { const o = await ouvrir(b, { fichiers: {}, sheets: {}, appels: [] }, { n: 0 });
+    await o.p.click('#kvide'); await o.p.waitForTimeout(2500);
+    const dat = await o.p.evaluate(async () => { const m = await moteurTel(); const r = await m.appel({ action: 'data', key: S.key }); return r.data; });
+    await o.p.route('https://script.google.com/**', r => r.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, data: dat }) }));
+    await o.p.evaluate(() => { S.form = { mode: 'donnees' }; ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); document.querySelector('[data-act="donnees-lien"]').click(); });
+    await o.p.fill('#uin', 'https://script.google.com/macros/s/ABC123/exec'); await o.p.fill('#kin', 'macleperso1'); await o.p.click('#kgo'); await o.p.waitForTimeout(1500);
+    const f5 = await o.p.evaluate(() => ({ lock: !$('#lock').hidden, mode: S.mode, api: S.api, cle: S.key, lsm: LS.get('mode'), lsapi: LS.get('api'), lsk: LS.get('key'), dem: LS.get('demSync', false), n: (S.data.categories || []).length }));
+    ok('B5_connexionReussie', !f5.lock && f5.mode === 'fichier' && f5.api === 'https://script.google.com/macros/s/ABC123/exec' && f5.cle === 'macleperso1' && f5.lsapi === f5.api && f5.lsk === 'macleperso1' && !f5.dem && f5.n >= 23, f5); await o.ctx.close(); }
   // I : appli de Théo (index.html du dépôt 02) : option coupée
   const ths = path.join(DEPOT, 'index.html'); const t = fs.readFileSync(ths, 'utf8');
   ok('I_theo', DIR === DEPOT || (/const DEPART_SANS_TABLEUR = false;/.test(t) && /const TEL_DISPO = false;/.test(t)), 'ok');
