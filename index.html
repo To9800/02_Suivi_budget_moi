@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.176';
+const VERSION = '9.177';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6423,11 +6423,20 @@ async function exporterFichier() {
     if (!C) throw new Error('rien à enregistrer');
     const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), local: exporterLocal(), classeur: C }), nom = 'budget-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
     const f = new File([corps], nom, { type: 'application/json' });
-    if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }); } catch (e) { if (e && e.name === 'AbortError') return dire('Pas enregistré.'); throw e; } }
+    const fin = () => { LS.set('expLe', { t: Date.now(), rev }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)');
+      if (S.form && S.form.mode === 'donnees') rendreForm();
+      else if (S.api && S.mode !== 'tel') rendre(); };
+    if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) {
+      try { await navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }); }
+      catch (e) {
+        if (e && e.name === 'AbortError') return dire('Pas enregistré.');
+        // (9.177) le téléphone refuse le partage quand le fichier a mis du temps à se préparer (lecture du fichier Google) : le fichier est prêt, un 2e toucher l'enregistre
+        if (e && (e.name === 'NotAllowedError' || /user gesture/i.test(String(e.message)))) { dire(''); return toast('Fichier prêt : touche pour l\'enregistrer', 'ENREGISTRER', () => { navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }).then(fin).catch(x => toast(x && x.name === 'AbortError' ? 'Pas enregistré.' : 'Pas enregistré : ' + (x && x.message || x))); }, true); }
+        throw e;
+      }
+    }
     else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-    LS.set('expLe', { t: Date.now(), rev }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)');
-    if (S.form && S.form.mode === 'donnees') rendreForm();
-    else if (S.api && S.mode !== 'tel') rendre();
+    fin();
   } catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
 }
 // Choisit un fichier de sauvegarde et le lit ; renvoie { sauve, classeur } ou null
