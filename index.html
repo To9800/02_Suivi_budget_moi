@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.177';
+const VERSION = '9.178';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6413,31 +6413,40 @@ async function reprendreDepuisVerrou() {
   } catch (e) { S.busy = false; z.textContent = 'Pas repris : ' + (e && e.message || e); }
 }
 // (9.147) Sauvegarde par fichier (sans Google) : le classeur du téléphone dans un fichier .json, même contenu que la copie du Drive.
-async function exporterFichier() {
-  const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
-  try {
+// (9.178) la copie est préparée d'avance (ouverture de Réglages), pour que le partage parte AU TOUCHER : après une attente réseau, le téléphone refuse le partage (« Permission denied »)
+let copiePrete = null, copieEnCours = null;
+async function preparerCopie() {
+  if (copieEnCours) return copieEnCours;
+  copieEnCours = (async () => {
     const m = await moteurTel(); let C, rev = 0;
-    if (S.api && S.mode !== 'tel') { // (9.160) synchro automatique : copie datée fabriquée depuis le fichier Google (aucune autorisation en plus)
+    if (S.api && S.mode !== 'tel') { // synchro automatique : copie datée fabriquée depuis le fichier Google (aucune autorisation en plus)
       const r = await api('data'); if (!r || !r.ok || !r.data) throw new Error((r && r.message) || 'fichier Google illisible'); C = m.depuis(r.data, 'copie'); // clé factice : la vraie clé du script ne doit jamais sortir dans le fichier
     } else { await m.appel({ action: 'data', key: S.key }); C = m.instantane(); rev = m.revision(); }
     if (!C) throw new Error('rien à enregistrer');
     const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), local: exporterLocal(), classeur: C }), nom = 'budget-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json';
-    const f = new File([corps], nom, { type: 'application/json' });
-    const fin = () => { LS.set('expLe', { t: Date.now(), rev }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)');
-      if (S.form && S.form.mode === 'donnees') rendreForm();
-      else if (S.api && S.mode !== 'tel') rendre(); };
-    if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) {
-      try { await navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }); }
-      catch (e) {
-        if (e && e.name === 'AbortError') return dire('Pas enregistré.');
-        // (9.177) le téléphone refuse le partage quand le fichier a mis du temps à se préparer (lecture du fichier Google) : le fichier est prêt, un 2e toucher l'enregistre
-        if (e && (e.name === 'NotAllowedError' || /user gesture/i.test(String(e.message)))) { dire(''); return toast('Fichier prêt : touche pour l\'enregistrer', 'ENREGISTRER', () => { navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }).then(fin).catch(x => toast(x && x.name === 'AbortError' ? 'Pas enregistré.' : 'Pas enregistré : ' + (x && x.message || x))); }, true); }
-        throw e;
-      }
-    }
-    else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = nom; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); }
-    fin();
-  } catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
+    copiePrete = { f: new File([corps], nom, { type: 'application/json' }), rev, t: Date.now() };
+    return copiePrete;
+  })().finally(() => { copieEnCours = null; });
+  return copieEnCours;
+}
+// Préparation silencieuse quand on ouvre Réglages (au plus une fois par minute)
+function prechargerCopie() { if (copieEnCours || (copiePrete && Date.now() - copiePrete.t < 60000)) return; preparerCopie().catch(() => {}); }
+// Le partage part dans le même geste (aucun await avant navigator.share)
+function partagerCopie(c, dire) {
+  const f = c.f, fin = () => { LS.set('expLe', { t: Date.now(), rev: c.rev }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)'); if (S.form && S.form.mode === 'donnees') rendreForm(); else if (S.api && S.mode !== 'tel') rendre(); };
+  if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) {
+    navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }).then(fin, e => {
+      if (e && e.name === 'AbortError') return dire('Pas enregistré.');
+      if (e && e.name === 'NotAllowedError') { dire(''); return toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(c, dire)); }
+      dire('Pas enregistré : ' + (e && e.message || e));
+    });
+  } else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); fin(); }
+}
+async function exporterFichier() {
+  const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
+  if (copiePrete && Date.now() - copiePrete.t < 60000) return partagerCopie(copiePrete, dire); // toucher direct : partage immédiat
+  try { dire('Préparation de ta copie…'); await preparerCopie(); dire(''); toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(copiePrete, dire)); }
+  catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
 }
 // Choisit un fichier de sauvegarde et le lit ; renvoie { sauve, classeur } ou null
 function choisirFichier() {
@@ -6611,6 +6620,7 @@ const moisCompatibles = (f, t) => (f.mois || []).every((m, i) => (t.mois || [])[
 const telDepuis = () => LS.get('telDepuis', null);
 function rendreDonnees() {
   const f = S.form, tel = S.mode === 'tel', dep = telDepuis(), e = LS.get('svg', null);
+  if (S.api && S.mode !== 'tel') prechargerCopie();
   sauvegardeTel().then(sv => sv.precharger()).catch(() => {}); // fenêtre Google prête au moment du toucher
   let h = enteteSheet('RÉGLAGES', 'reglages') + `<div class="grp" style="margin-top:14px">OÙ SONT MES DONNÉES</div>`;
   if (!tel) h += `<div class="note" style="display:block">Aujourd'hui, tes dépenses sont dans <b>ton fichier Google Sheets</b>, que l'appli lit et écrit.</div>
