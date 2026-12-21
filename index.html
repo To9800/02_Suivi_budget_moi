@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.178';
+const VERSION = '9.179';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6437,7 +6437,7 @@ function partagerCopie(c, dire) {
   if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) {
     navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }).then(fin, e => {
       if (e && e.name === 'AbortError') return dire('Pas enregistré.');
-      if (e && e.name === 'NotAllowedError') { dire(''); return toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(c, dire)); }
+      if (e && e.name === 'NotAllowedError') { dire(''); return toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(c, dire), true); }
       dire('Pas enregistré : ' + (e && e.message || e));
     });
   } else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000); fin(); }
@@ -6445,7 +6445,7 @@ function partagerCopie(c, dire) {
 async function exporterFichier() {
   const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
   if (copiePrete && Date.now() - copiePrete.t < 60000) return partagerCopie(copiePrete, dire); // toucher direct : partage immédiat
-  try { dire('Préparation de ta copie…'); await preparerCopie(); dire(''); toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(copiePrete, dire)); }
+  try { dire('Préparation de ta copie…'); await preparerCopie(); dire(''); toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(copiePrete, dire), true); }
   catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
 }
 // Choisit un fichier de sauvegarde et le lit ; renvoie { sauve, classeur } ou null

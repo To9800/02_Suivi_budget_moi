@@ -96,7 +96,7 @@ async function ouvrir(b, G, scriptAppels) {
   ok('F_sauvegarde', f.svg && f.svg.json && Object.keys(G.fichiers).length >= 1, { svg: !!f.svg, fichiers: Object.keys(G.fichiers).length });
   // K : sauvegarde par fichier (sans Google) : export puis reprise sur un téléphone neuf
   await p.evaluate(() => { LS.set('pins', ['Courses']); LS.set('skin', 'nuit-test'); LS.set('regAv', true); });
-  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(() => exporterFichier())]);
+  const [dl] = await Promise.all([p.waitForEvent('download'), p.evaluate(async () => { await exporterFichier(); $('#toastB').click(); })]); // (9.178) le fichier se prépare, puis un toucher l'enregistre
   const chemin = path.join(os.tmpdir(), 'sauv-test.json'); await dl.saveAs(chemin);
   const fj = JSON.parse(fs.readFileSync(chemin, 'utf8'));
   const k0 = await p.evaluate(() => LS.get('expLe', null));
