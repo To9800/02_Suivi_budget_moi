@@ -816,7 +816,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.179';
+const VERSION = '9.180';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -6431,10 +6431,11 @@ async function preparerCopie() {
 }
 // Préparation silencieuse quand on ouvre Réglages (au plus une fois par minute)
 function prechargerCopie() { if (copieEnCours || (copiePrete && Date.now() - copiePrete.t < 60000)) return; preparerCopie().catch(() => {}); }
+const partageIOS = () => /iPhone|iPad/i.test(navigator.userAgent);
 // Le partage part dans le même geste (aucun await avant navigator.share)
 function partagerCopie(c, dire) {
   const f = c.f, fin = () => { LS.set('expLe', { t: Date.now(), rev: c.rev }); dire(''); toast('Fichier enregistré ✓ Garde-le hors du téléphone (mail, iCloud, Drive…)'); if (S.form && S.form.mode === 'donnees') rendreForm(); else if (S.api && S.mode !== 'tel') rendre(); };
-  if (/iPhone|iPad|Android/i.test(navigator.userAgent) && navigator.canShare && navigator.canShare({ files: [f] })) {
+  if (partageIOS() && navigator.canShare && navigator.canShare({ files: [f] })) { // (9.180) iPhone seulement : sur Android, le partage propose des applis au lieu d'enregistrer → téléchargement direct (dossier Téléchargements)
     navigator.share({ files: [f], title: 'Sauvegarde de mon budget' }).then(fin, e => {
       if (e && e.name === 'AbortError') return dire('Pas enregistré.');
       if (e && e.name === 'NotAllowedError') { dire(''); return toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(c, dire), true); }
@@ -6445,7 +6446,8 @@ function partagerCopie(c, dire) {
 async function exporterFichier() {
   const z = $('#ferrF'), dire = x => { if (z) z.textContent = x; else toast(x); };
   if (copiePrete && Date.now() - copiePrete.t < 60000) return partagerCopie(copiePrete, dire); // toucher direct : partage immédiat
-  try { dire('Préparation de ta copie…'); await preparerCopie(); dire(''); toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(copiePrete, dire), true); }
+  try { dire('Préparation de ta copie…'); await preparerCopie(); dire(''); if (!partageIOS()) return partagerCopie(copiePrete, dire); // Android, ordinateur : le téléchargement n'a pas besoin d'un 2e toucher
+    toast('Copie prête : touche ENREGISTRER', 'ENREGISTRER', () => partagerCopie(copiePrete, dire), true); }
   catch (e) { dire('Pas enregistré : ' + (e && e.message || e)); }
 }
 // Choisit un fichier de sauvegarde et le lit ; renvoie { sauve, classeur } ou null

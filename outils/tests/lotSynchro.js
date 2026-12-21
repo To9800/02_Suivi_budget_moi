@@ -116,7 +116,7 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   const f4 = await p.evaluate(async () => { const m = await moteurTel(); const r = await m.appel({ action: 'data', key: S.key }); return { tel: r.data.journal.length, toast: $('#toastT').textContent }; });
   ok('F4_telephoneGarde', f4.tel === tel.journal.length && /Ta clé/.test(f4.toast), f4);
   { // F6 (9.160) : copie datée en synchro automatique, sans autorisation Google, relisible par « Reprendre un fichier »
-    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.evaluate(async () => { toastGarde = null; await exporterFichier(); $('#toastB').click(); })]);
+    const [dl] = await Promise.all([p.waitForEvent('download', { timeout: 15000 }).catch(() => null), p.evaluate(async () => { toastGarde = null; await exporterFichier(); })]);
     let corps = ''; if (dl) corps = require('fs').readFileSync(await dl.path(), 'utf8');
     let d = null; try { d = JSON.parse(corps); } catch (e) {}
     ok("F6_copieDatee", dl && /^budget-sauvegarde-\d{4}-\d\d-\d\d\.json$/.test(dl.suggestedFilename()) && d && d.app === 'jauge' && d.classeur && d.classeur.onglets && d.classeur.onglets['Journal'] && /Lait test/.test(corps) && !/AIza|access_token/.test(corps) && d.classeur.props.APP_KEY === 'copie' && !corps.includes(await p.evaluate(() => S.key)), { nom: dl && dl.suggestedFilename(), n: corps.length }); }
@@ -125,6 +125,12 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
       LS.del('expLe'); copiePrete = null; toastGarde = null; await exporterFichier(); const t1 = { txt: $('#toastT').textContent, btn: $('#toastB').textContent, nb: window.__sh.length, exp: !!LS.get('expLe', null) }; $('#toastB').click(); await new Promise(r => setTimeout(r, 300)); const t2 = { txt: $('#toastT').textContent, btn: $('#toastB').textContent }; $('#toastB').click(); await new Promise(r => setTimeout(r, 400));
       return { t1, t2, nb: window.__sh.length, nom: window.__sh[1], exp: !!LS.get('expLe', null), txt: $('#toastT').textContent }; });
     ok('F6b_partageRefuseDeuxiemeToucher', /Copie prête/.test(r.t1.txt) && r.t1.btn === 'ENREGISTRER' && !r.t1.exp && r.t1.nb === 0 && /Copie prête/.test(r.t2.txt) && r.nb === 2 && /^budget-sauvegarde-/.test(r.nom) && r.exp && /Fichier enregistré/.test(r.txt), r); }
+  { // F6c (9.180) : sur Android, téléchargement direct (pas de fenêtre de partage, pas de 2e toucher)
+    const r = await p.evaluate(async () => { Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (Linux; Android 14) Chrome/130', configurable: true }); navigator.canShare = () => true; let sh = 0; navigator.share = async () => { sh++; };
+      const dl = []; const orig = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) dl.push(this.download); else orig.call(this); };
+      LS.del('expLe'); copiePrete = null; toastGarde = null; await exporterFichier(); HTMLAnchorElement.prototype.click = orig;
+      return { sh, dl, exp: !!LS.get('expLe', null), txt: $('#toastT').textContent }; });
+    ok('F6c_androidTelechargementDirect', r.sh === 0 && r.dl.length === 1 && /^budget-sauvegarde-/.test(r.dl[0]) && r.exp && /Fichier enregistré/.test(r.txt), r); }
   // G : une saisie ensuite part vers le script (le fichier), et plus d'option dans Réglages
   const n0 = sc.corps.length; await saisir('Après bascule', '5,00'); await p.waitForTimeout(1500);
   const fg = await fic();
