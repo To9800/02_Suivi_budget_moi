@@ -18,7 +18,7 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
 ## Où est quoi
 | Fichier | Rôle |
 |---|---|
-| `index.html` | toute l'appli. `const VERSION = '9.180'` |
+| `index.html` | toute l'appli. `const VERSION = '9.181'` |
 | `moteur.js` | (phase 2) mode « données sur ce téléphone » : `Code.js` tel quel exécuté dans le téléphone sur une imitation du tableur (IndexedDB `<préfixe>telephone`), chargé seulement en mode téléphone. Colonne C des catégories déduite du groupe. Écriture confirmée seulement une fois enregistrée (sinon OCCUPE, rien d'appliqué) |
 | `sauvegarde.js` | (phase 2) sauvegarde dans le Drive de la personne (Google Identity Services, accès `drive.file`, ID client `GOOGLE_CLIENT_ID` du projet Google Cloud « Jauge budget » de Théo, en mode test) : fichier technique JSON (reprise complète) + copie de sécurité unique (refaite au plus 1 fois par semaine ; les anciennes copies datées sont supprimées) + Google Sheet « Jauge · sauvegarde » (mêmes onglets, valeurs seulement ; écrire puis effacer ce qui dépasse). Accès Google 1 h : automatique pendant 1 h après un geste, sinon bouton + rappel (12 h) |
 | `sw.js` | hors connexion. `const CACHE = PREFIXE + 'NN'` : +1 à chaque version |
@@ -54,6 +54,7 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
 - **Détail de chaque version (9.48 → 9.138)** : `budget/archives/HISTORIQUE_VERSIONS_2026-12.md` du dépôt privé app_scripts (à lire avant de toucher une fonction ci-dessous). Repères :
   - Livrets liés (9.48, Théo seulement, `LIVRETS_LIES`) : livret reconnu **n'importe où** dans le libellé depuis la 9.135 (mot entier, le premier écrit l'emporte ; exactement `lbLivret_` du Portefeuille, mis à jour le 13/12), recopié par le script du Portefeuille (dépôt app_scripts, `LienBudget.js`). **Règle `livretDe()` partagée : ne jamais la changer sans changer l'autre.**
   - Tirelires (9.49–9.76) : préférence `tirelires` ; rattachement par le dernier morceau du libellé après « · » ; virement programmé, 💸 Dépenser (dépense + retrait lié `retraitLie`), budget payé par la tirelire (`bp`, `catsPayeesTir`). Test `lotTirelires`.
+  - Livret (9.181, Théo) : tirelire `liv:true` + `ini` (« Déjà dessus »), ajouté au total dans `etatTirelire` seulement : jamais de ligne au Journal, rien dans les stats, le jeu ni le solde ; `ini` = tapé − lignes du mois déjà à ce nom ; « ✏️ Corriger le montant » (intérêts) ajuste `ini`. Sans « Livrets liés », un livret peut s'appeler « Livret A ». Envois : l'erreur disparaît quand la file est vide. Test `lotLivret`.
   - Montant réel (9.57, 9.63, 9.64) : `ecartReel`, `dejaEcart` (par ligne), rappel `blocRappelReel` ; interrupteur `reelOn` (coupé dans l'appli commune).
   - Compter pour le mois prochain (9.61, 9.102, **9.118 revenus et dépenses**) : ligne rangée au mois suivant (colonne A) avec sa vraie date (colonne M) ; `moisSuivantOK`, `ymSaisie`, `mvtsAnticipes`, `txtMvts` ; bouton visible les `msJours()` derniers jours (réglage local, 10 par défaut, depuis la 9.125 ; avant : tout le mois si `avanceOn()`) ; pas avec Payé pour d'autres ni tirelire. Test `lotMoisSuivant`.
   - Reçu en avance (9.100–9.106) : préférence `envies.sa`, `avanceSal`, `recalerAvances`, interrupteur `avanceOn` (coupé dans l'appli commune). Test `lotAvance`.

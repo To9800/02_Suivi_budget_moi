@@ -48,7 +48,7 @@ Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` 
 - `lotF6` espèces ; `lotLivrets` livrets liés (Théo) ; `lotTirSaisie` payé avec une tirelire
 
 **Épargne, objectifs, tirelires**
-- `lotO`, `lotX7` objectif d'épargne ; `lotTirelires` tirelires de projet
+- `lotO`, `lotX7` objectif d'épargne ; `lotTirelires` tirelires de projet ; `lotLivret` livret « Déjà dessus » (9.181)
 
 **Jeu**
 - `lotX2`, `lotX4`, `lotX5` règles du jeu (preuve d'usage, envies, défis, essentiels)
