@@ -57,6 +57,10 @@ B.CATS.push(...['Autres revenus', 'Revente jeux de société'].map((nom, i) => (
     // espèces activé puis catégorie Salaire : rien d'affiché, rien d'enregistré en espèces
     await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Revenu', cat: 'Autres revenus', lib: 'Paie test', montant: '40', especes: true }); rendreForm(); }); await clic('[data-act="cat"][data-cat="Salaire"]'); const lp = await lien(); await garder();
     const pp = await p.evaluate(() => S.journal.find(e => e.lib === 'Paie test').especes); ok('salaire_banque_' + W, lp === null && pp === false, { lp, pp });
+    // lignes déjà en espèces hors « Autres revenus » (catégorie renommée, ou marquée dans le fichier) : corriger le libellé garde la marque
+    await p.evaluate(() => { S.journal.push({ id: 'zz', row: 9990, date: '2026-12-26', mois: 'Décembre 2026', lib: 'Kdo', cat: 'Revente jeux de société', montant: 50, especes: true, y: 2026, m: 12, srv: { mois: 'Décembre 2026', lib: 'Kdo', cat: 'Revente jeux de société', montant: 50 } }); }); const k0 = await etat(), n0 = envois.length;
+    await ouvrir('zz'); const lk = await lien(); await p.evaluate(() => { S.form.lib = 'Kdo 2'; document.querySelector('#lib').value = 'Kdo 2'; }); await garder(); const k1 = await etat(); await p.waitForTimeout(500);
+    ok('marque_gardee_' + W, lk && k0.esp === k1.esp && k0.bq === k1.bq && envois.slice(n0).includes('update:true'), { lk, k0, k1, envois });
     ok('erreurs_' + W, !errs.length, errs);
   }));
   await b.close();

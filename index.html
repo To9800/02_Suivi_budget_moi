@@ -3231,10 +3231,12 @@ function sousTitreBanque(s) { // 9.37 : sous le montant en banque, les espèces 
 }
 // (9.183, Théo : « en discret ») revenu reçu en liquide (cadeau, revente) : une petite ligne sous les catégories, seulement avec « Autres revenus » ; les espèces en poche montent
 const estAutreRevenu = n => !!n && n === catAutreRevenu() && !/salaire|paie|prime/i.test(n);
-const especesOK = f => !!f.especes && (f.type === 'Dépense' || f.type === 'Revenu' && estAutreRevenu(f.cat)); // ce qui n'est pas affiché n'est pas enregistré
+// Une ligne déjà notée en espèces la garde (et la montre) tant que sa catégorie ne change pas, même si « Autres revenus » a été renommée
+const espRevenuOK = f => { if (estAutreRevenu(f.cat)) return true; const e = f.mode === 'edit' ? trouver(f.id) : null; return !!e && !!e.especes && e.cat === f.cat && typeDe(e.cat) === 'Revenu'; };
+const especesOK = f => !!f.especes && (f.type === 'Dépense' || f.type === 'Revenu' && espRevenuOK(f)); // ce qui n'est pas affiché n'est pas enregistré
 function majEspRevenu() {
   const f = S.form, z = $('#esprev'); if (!z) return;
-  z.parentNode.hidden = !estAutreRevenu(f.cat); if (z.parentNode.hidden) return; // seulement avec « Autres revenus »
+  z.parentNode.hidden = !espRevenuOK(f); if (z.parentNode.hidden) return; // seulement avec « Autres revenus »
   if (!f.especes) { z.textContent = '💶 Reçu en espèces ?'; return; }
   const es = etatEspeces(), compte = d => !es.depuis || !!d && d >= es.depuis, e = f.mode === 'edit' ? trouver(f.id) : null;
   const deja = e && e.especes && compte(e.date) ? signe(typeDe(e.cat)) * e.montant : 0;
