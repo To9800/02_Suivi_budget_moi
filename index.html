@@ -673,7 +673,12 @@ textarea.libin{height:auto;min-height:90px;font-family:var(--mono);font-size:12p
 .niv.p4{border:2px solid transparent;background:linear-gradient(var(--card),var(--card)) padding-box,conic-gradient(from var(--ang,0deg),#ff5f8f,#ffd36b,#6bffb8,#6bc8ff,#b18cff,#ff5f8f) border-box;animation:nivAng 5s linear infinite}
 @property --ang{syntax:'<angle>';initial-value:0deg;inherits:false}@keyframes nivAng{to{--ang:360deg}}
 /* 6.8 · graphique du solde prévu */
-.pbg{position:relative;margin-top:8px}.pbg svg{display:block}
+.pbtop{position:relative}.pbread{display:none;position:absolute;left:0;right:0;top:0}
+.pbas.lit .pbh:not(.r),.pbas.lit .pbtop>.pbs{visibility:hidden}.pbas.lit .pbread{display:block}
+.pbrl{display:flex;gap:10px;font-size:11px;color:var(--ink2);margin-top:3px;white-space:nowrap}.pbrl>span{display:flex;gap:4px;min-width:0}.pbrl b{font-size:12px}.pbrl i{font-style:normal;overflow:hidden;text-overflow:ellipsis}.pbrl>span.n{flex:none}
+.pbdl,.pbdp{display:none;position:absolute;pointer-events:none}.pbas.lit :is(.pbdl,.pbdp){display:block}
+.pbdl{top:0;bottom:8px;width:2px;margin-left:-1px;background:var(--ink)}.pbdp{width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--ink);border:2px solid var(--paper,#fff);box-sizing:border-box}
+.pbg{position:relative;margin-top:8px;touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}.pbg svg{display:block}
 .pbleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:6px;font-family:var(--mono);font-size:9.5px;color:var(--ink3)}.pbleg i{display:inline-block;width:12px;height:2px;background:var(--ink);vertical-align:middle;margin-right:4px}
 /* 6.9 · médailles vectorielles */
 .xpl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.xpcompact .ticket{font-size:11.5px;padding:8px 12px}.xpcompact .tl{padding:2px 0}.xpcompact .sec{margin:12px 0 6px}.xpcompact .note{font-size:12px}
@@ -816,7 +821,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.181';
+const VERSION = '9.182';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2033,8 +2038,9 @@ function courbeSolde(yT, mT) { // (9.18) yT/mT : prolonge la prévision jusqu'à
   const pts = []; let t = s;
   for (let j = d; j >= 1; j--) {
     const ev = oc0.filter(o => o.jour === j).map(o => ({ lib: o.lib, v: signe(o.type) * o.v }));
-    pts.unshift({ y, m, j, s: t, ev, passe: true });
-    t -= ev.reduce((a, e) => a + e.v, 0) + JM.filter(e => jourL(e) === j).reduce((a, e) => a + signe(cm[e.cat].type) * e.montant, 0);
+    const jl = JM.filter(e => jourL(e) === j).map(e => ({ lib: e.lib || e.cat, v: signe(cm[e.cat].type) * e.montant })); // (9.182) lu au doigt
+    pts.unshift({ y, m, j, s: t, ev, jl, passe: true });
+    t -= ev.reduce((a, e) => a + e.v, 0) + jl.reduce((a, e) => a + e.v, 0);
   }
   s = pts[pts.length - 1].s;
   const MS = [[y, m]]; { let yy = y, mm = m; const fin = yT ? Math.max(yT * 12 + mT, y * 12 + m + 1) : y * 12 + m + 1; while (yy * 12 + mm < fin) { mm++; if (mm > 12) { mm = 1; yy++; } MS.push([yy, mm]); } }
@@ -2055,14 +2061,14 @@ function courbeSolde(yT, mT) { // (9.18) yT/mT : prolonge la prévision jusqu'à
       // Achat prévu sans jour (le 15) ou dont le jour est passé : compté demain, comme dans « à prélever » (C5).
       av.forEach(a => { if (Math.max(Math.min(a.jour || 15, nbj), j0 + 1) === j) { const v = signe(cm[a.cat].type) * a.montant; s += v; ev.push({ lib: a.lib, v }); } });
       s -= parJour;
-      pts.push({ y: yy, m: mm, j, s, ev });
+      pts.push({ y: yy, m: mm, j, s, ev, bud: parJour });
     }
     // Dernier jour du mois en cours : plus de jour à venir dans le mois. Les achats prévus et la part de budget du jour
     // vont sur ce dernier point (aujourd'hui), pour que la courbe finisse bien à bilan().fin.
     if (k === 0 && reste === 0) {
       const P = pts[pts.length - 1]; P.ev = P.ev.slice();
       av.forEach(a => { const v = signe(cm[a.cat].type) * a.montant; s += v; P.ev.push({ lib: a.lib, v }); });
-      s -= Math.max(0, b.resteBud - pvC); P.s = s;
+      const bd = Math.max(0, b.resteBud - pvC); s -= bd; P.s = s; P.bud = bd;
     }
   });
   pts.auj = d - 1; return pts;
@@ -2097,10 +2103,11 @@ function courbeSoldeMois(y, m) {
   let s = E - calc(y, m).restant; const P = [];
   for (let j = 1; j <= nbj; j++) {
     const ev = oc.filter(o => Math.min(o.jour || 1, nbj) === j).map(o => ({ lib: o.lib, v: signe(o.type) * o.v }));
-    s += ev.reduce((a, e) => a + e.v, 0) + S.journal.filter(e => !e.deleted && e.y === y && e.m === m && (e.date === iso(j) || (j === 1 && e.date && e.date < iso(1))) && e.montant && cm[e.cat]).reduce((a, e) => a + signe(cm[e.cat].type) * e.montant, 0);
-    P.push({ y, m, j, s, ev, passe: true });
+    const jl = S.journal.filter(e => !e.deleted && e.y === y && e.m === m && (e.date === iso(j) || (j === 1 && e.date && e.date < iso(1))) && e.montant && cm[e.cat]).map(e => ({ lib: e.lib || e.cat, v: signe(cm[e.cat].type) * e.montant }));
+    s += ev.reduce((a, e) => a + e.v, 0) + jl.reduce((a, e) => a + e.v, 0);
+    P.push({ y, m, j, s, ev, jl, passe: true });
   }
-  const diff = E - s; if (Math.abs(diff) > 0.005) P[nbj - 1].s += diff; // lignes sans date (ou datées hors du mois) : en fin de mois
+  const diff = E - s; if (Math.abs(diff) > 0.005) { P[nbj - 1].s += diff; P[nbj - 1].jl.push({ lib: 'Lignes sans date', v: diff }); } // lignes sans date (ou datées hors du mois) : en fin de mois
   P.auj = nbj - 1; P.mode = 'passe'; return P;
 }
 function cartePointBas(yC, mC) {
@@ -2122,11 +2129,13 @@ function cartePointBas(yC, mC) {
   const ticks = idx.filter(({ p }) => p.j === 1 || p.j === 15);
   const pct = i => (X(i) / W * 100).toFixed(2) + '%';
   const points = idx.map(({ p, i }) => ({ i, p, v: (p.ev || []).reduce((t, e) => t + e.v, 0) })).filter(x => Math.abs(x.v) >= 1);
+  S._pb = pts.map((p, i) => ({ p, x: X(i) / W * 100, y: Y(p.s) / H * 100, fut: mode !== 'passe' && i > it, auj: mode === 'cours' && i === it })); // (9.182) lecture au doigt
   const passe = mode === 'passe', grand = passe ? fin : bas, clsG = passe ? (fin.s < 0 ? 'c-bad' : 'c-ok') : cls; // (9.63) mois terminé : la fin du mois en gros
   return `<button class="pbas ${grand.s < 0 ? 'decouvert' : ''}" data-act="tab:prevu">
     ${al ? `<div class="decban">⚠ DÉCOUVERT POSSIBLE LE ${al.j} ${MC[al.m - 1].toUpperCase()} · ${e0(al.s)}</div>` : ''}
-    <div class="pbh"><span>${passe ? 'TON COMPTE FIN ' + nomM.toUpperCase() : (bas === fin ? 'TON COMPTE D\'ICI FIN ' : 'AU PLUS BAS D\'ICI FIN ') + nomM.toUpperCase()} ${qi('courbe')}</span><b class="${clsG}">${e0(grand.s)}</b></div>
+    <div class="pbtop"><div class="pbh"><span>${passe ? 'TON COMPTE FIN ' + nomM.toUpperCase() : (bas === fin ? 'TON COMPTE D\'ICI FIN ' : 'AU PLUS BAS D\'ICI FIN ') + nomM.toUpperCase()} ${qi('courbe')}</span><b class="${clsG}">${e0(grand.s)}</b></div>
     <div class="pbs">${passe ? (bas === fin ? 'au plus bas en fin de mois' : `au plus bas : <b class="${cls}">${e0(bas.s)}</b> le ${bas.j} ${MC[bas.m - 1]}${bas.s < 0 ? ' · à découvert' : ''}`) : (bas === fin ? `au plus bas le ${bas.j} · si budgets tenus` : `au plus bas le ${bas.j} · fin <b>${e0(fin.s)}</b> si budgets tenus`)}</div>${!passe && avanceTotal() ? `<div class="pbs">sans ${txtAvance()}</div>` : ''}
+    <div class="pbread" aria-live="polite"></div></div>
     <div style="display:flex;gap:6px;margin-top:14px">
       <div style="position:relative;width:40px;height:${H}px;flex-shrink:0;font-size:9px;color:var(--ink3);text-align:right">${gr.map(t => `<span style="position:absolute;right:0;top:${(Y(t) / H * 100).toFixed(1)}%;transform:translateY(-50%);white-space:nowrap" class="${t < 0 ? 'c-bad' : ''}">${kEu(t)} €</span>`).join('')}</div>
       <div class="pbg" style="flex:1;min-width:0;height:${H}px">
@@ -2143,6 +2152,7 @@ function cartePointBas(yC, mC) {
           ${mode === 'cours' ? `<line x1="${X(it)}" x2="${X(it)}" y1="0" y2="${H - PB}" stroke="var(--acc,var(--ok))" stroke-width="1.5" vector-effect="non-scaling-stroke"/>` : ''}
         </svg>
         ${points.map(x => `<span class="pbpt" style="left:${pct(x.i)};top:${(Y(x.p.s) / H * 100).toFixed(1)}%;background:${x.v > 0 ? 'var(--ok)' : 'var(--bad)'}"></span>`).join('')}
+        <span class="pbdl"></span><span class="pbdp"></span>
         ${mode === 'cours' ? `<span class="pbcur" style="left:${pct(it)};top:${(Y(pts[it].s) / H * 100).toFixed(1)}%"></span>
         <span class="pbauj" style="left:${pct(it)};transform:translateX(${X(it) / W < 0.08 ? '-10%' : X(it) / W > 0.9 ? '-90%' : '-50%'})">AUJ. ${now.getDate()}</span>` : ''}
       </div>
@@ -2185,7 +2195,7 @@ const INFOS = {
   compAns: ["COMPARAISON DES ANNÉES", "Moyenne par mois de chaque année (mois terminés seulement).<br>• <b>Dépensé</b> : barre plus courte = année où tu as moins dépensé.<br>• <b>Non dépensé</b> : revenus − dépenses, ce que tu as mis de côté compris.<br>• Ex. 1 800 € dépensés et +200 € non dépensés par mois en 2026."],
   parCat: ["PAR CATÉGORIE", "• <b>Trait</b> : ta moyenne des mois d'avant (12 au plus).<br>• <b>%</b> : écart avec cette moyenne, en rouge dès +20 %, seulement pour un mois terminé et après 3 mois de dépenses notées.<br>• La liste suit Tout · Charges · Plaisir (les pastilles du haut). Charges fixes et abonnements sont repliés en haut.<br>• Au-delà du trait, la partie en trop est en rouge (dès +20 %).<br>• Touche une catégorie pour son historique."],
   nd: ["NON DÉPENSÉ", "Depuis janvier : revenus − dépenses = l'argent resté sur ton compte ou mis en épargne."],
-  courbe: ["TON COMPTE JOUR PAR JOUR", "<b>Ce qu'il y a vraiment sur ton compte</b> (banque + espèces) : fin du mois d'avant <b>+</b> ce que ce mois-ci rapporte ou coûte (le cumul de tous tes mois, pas le bilan du mois seul).<br>• Ex. 58 € fin novembre + décembre +23 € → environ <b>81 €</b>.<br>• En cours de mois, gros chiffre = ton <b>point le plus bas</b> ; pointillés = la suite si tu tiens tes budgets ; sous 0 € = découvert." + (avanceOn() ? "<br>• Salaire reçu en avance (Prévu › fiche du salaire) ou ligne « 📅 Compter pour le mois prochain » : sur la courbe, au mois où elle compte ; le grand chiffre de l'accueil l'inclut dès le jour reçu. La ligne « sans … » sous la courbe dit ce qui est déjà passé sur le compte (+ reçu, − payé)." : "")] };
+  courbe: ["TON COMPTE JOUR PAR JOUR", "<b>Ce qu'il y a vraiment sur ton compte</b> (banque + espèces) : fin du mois d'avant <b>+</b> ce que ce mois-ci rapporte ou coûte (le cumul de tous tes mois, pas le bilan du mois seul).<br>• Ex. 58 € fin novembre + décembre +23 € → environ <b>81 €</b>.<br>• En cours de mois, gros chiffre = ton <b>point le plus bas</b> ; pointillés = la suite si tu tiens tes budgets ; sous 0 € = découvert.<br>• <b>Glisse ton doigt</b> sur la courbe : le solde et les mouvements de chaque jour." + (avanceOn() ? "<br>• Salaire reçu en avance (Prévu › fiche du salaire) ou ligne « 📅 Compter pour le mois prochain » : sur la courbe, au mois où elle compte ; le grand chiffre de l'accueil l'inclut dès le jour reçu. La ligne « sans … » sous la courbe dit ce qui est déjà passé sur le compte (+ reçu, − payé)." : "")] };
 const qi = k => LS.get('aidesOff', false) ? '' : `<span class="qi" data-act="info" data-k="${k}" role="button" aria-label="Explication">?</span>`;
 // Détail des écritures pas encore envoyées au fichier, avec la dernière erreur
 function descOp(o) {
@@ -7499,6 +7509,27 @@ document.addEventListener('click', ev => {
   document.addEventListener('touchend', e => { if (x0 == null) return; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; x0 = null;
     if (Math.abs(dx) < 70 || Math.abs(dx) < 2 * Math.abs(dy)) return;
     glisserVers(dx < 0 ? 1 : -1); }, { passive: true });
+})();
+// (9.182, Théo) Courbe du compte : le doigt posé (ou glissé) sur le graphique lit le jour dessous ; levé, la carte revient au bout d'un instant.
+function lirePB(x) {
+  const g = document.querySelector('#view .pbg'), L = S._pb; if (!g || !L || !L.length) return;
+  const r = g.getBoundingClientRect(), i = Math.max(0, Math.min(L.length - 1, Math.round((x - r.left) / r.width * (L.length - 1)))), q = L[i], p = q.p, c = g.closest('.pbas');
+  const mv = (p.ev || []).concat(p.jl || []).filter(e => Math.abs(e.v) >= 0.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)); if (p.bud >= 0.5) mv.push({ lib: 'budgets du jour', v: -p.bud });
+  const sg = v => (v > 0 ? '+' : '−') + e0(Math.abs(v)), l = c.querySelector('.pbdl'), d = c.querySelector('.pbdp');
+  c.querySelector('.pbread').innerHTML = `<div class="pbh r"><span>${p.j === 1 ? '1ER' : p.j} ${MOIS[p.m - 1].toUpperCase()}${q.auj ? ' · AUJOURD\'HUI' : q.fut ? ' · PRÉVU' : ''}</span><b class="${p.s < 0 ? 'c-bad' : 'c-ok'}">${e0(p.s)}</b></div>
+    <div class="pbrl"></div>`;
+  c.classList.add('lit'); const z = c.querySelector('.pbrl');
+  const ligne = n => { z.innerHTML = mv.slice(0, n).map(e => `<span><i>${esc(e.lib)}</i><b class="${e.v > 0 ? 'c-ok' : 'c-bad'}">${sg(e.v)}</b></span>`).join('') + (mv.length > n ? `<span class="n">et ${mv.length - n} autre${mv.length > n + 1 ? 's' : ''}</span>` : ''); };
+  if (!mv.length) z.textContent = 'aucun mouvement'; else { ligne(2); if (mv.length > 1 && [...z.querySelectorAll('i')].some(x => x.scrollWidth > x.clientWidth)) ligne(1); } // deux libellés ne tiennent pas : le plus gros seulement
+  l.style.left = d.style.left = q.x.toFixed(2) + '%'; d.style.top = q.y.toFixed(1) + '%';
+}
+(function doigtCourbe() {
+  let id = null, fin = null; const cache = () => { document.querySelectorAll('.pbas.lit').forEach(c => c.classList.remove('lit')); };
+  document.addEventListener('pointerdown', e => { if (!e.isPrimary || !(e.target.closest && e.target.closest('.pbg'))) return; clearTimeout(fin); id = e.pointerId; lirePB(e.clientX); });
+  document.addEventListener('pointermove', e => { if (e.pointerId === id) lirePB(e.clientX); });
+  document.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; clearTimeout(fin); fin = setTimeout(cache, 1800); });
+  document.addEventListener('pointercancel', e => { if (e.pointerId !== id) return; id = null; cache(); }); // la page défile
+  document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.pbg')) { e.stopPropagation(); e.preventDefault(); } }, true); // le graphique n'ouvre plus Prévu (le reste de la carte, si)
 })();
 function glisserVers(sens) {
   const voisin = L => { const i = L.findIndex(b => b.classList.contains('on')) + sens; return i >= 0 && i < L.length ? L[i] : null; };
