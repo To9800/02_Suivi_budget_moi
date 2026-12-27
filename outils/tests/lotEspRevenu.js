@@ -4,6 +4,7 @@ const path = require('path'); const DIR = path.resolve(process.argv[2] || '.'); 
 process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
 const { chromium } = require('playwright');
 const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
+B.CATS.push(...['Autres revenus', 'Revente jeux de société'].map((nom, i) => ({ ligne: 90 + i, nom, groupe: 'Revenus', type: 'Revenu', budget: null, suivi: '' })));
 (async () => {
   const b = await chromium.launch();
   await Promise.all([[360, 'light'], [412, 'dark']].map(async ([W, theme]) => {
@@ -17,10 +18,12 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     await p.setViewportSize({ width: W, height: 800 }); await p.emulateMedia({ colorScheme: theme });
     await p.evaluate(() => { LS.set('tutoVu', true); S.data.soldes = Object.assign({ 2026: 500 }, S.data.soldes); setPref('especes', { depuis: '2026-12-15', base: 20, r: [] }); memo = new Map(); Object.assign(S, { tab: 'home', y: 2026, m: 12 }); rendre(); });
     const etat = () => p.evaluate(() => { memo = new Map(); const s = partageSolde(soldeCalcule(2026, 12)); return { esp: s.esp, bq: s.banque }; });
-    const lien = () => p.evaluate(() => { const z = document.querySelector('#esprev'); if (!z) return null; const r = z.getBoundingClientRect(); return { t: z.innerText.replace(/\s/g, ' '), h: r.height, dedans: r.left >= 0 && r.right <= innerWidth }; });
+    const lien = () => p.evaluate(() => { const z = document.querySelector('#esprev'); if (!z || !z.offsetParent) return null; const r = z.getBoundingClientRect(); return { t: z.innerText.replace(/\s/g, ' '), h: r.height, dedans: r.left >= 0 && r.right <= innerWidth }; });
     const clic = q => p.evaluate(q => document.querySelector(q).click(), q);
     const e0 = await etat(), garder = async () => { await p.evaluate(() => { S._saveT = 0; }); await clic('[data-act="save"]'); await p.waitForTimeout(200); };
-    await p.evaluate(() => { ouvrirSaisie(null); S.form.type = 'Revenu'; S.form.cat = S.data.categories.find(c => typeDe(c.nom) === 'Revenu').nom; S.form.lib = 'Cadeau Noël'; rendreForm(); });
+    await p.evaluate(() => { ouvrirSaisie(null); S.form.type = 'Revenu'; S.form.cat = 'Autres revenus'; S.form.lib = 'Cadeau Noël'; rendreForm(); });
+    const vu = {}; for (const c of ['Salaire', 'Revente jeux de société', 'Autres revenus']) { await clic(`[data-act="cat"][data-cat="${c}"]`); vu[c] = !!(await lien()); }
+    ok('seulement_autres_' + W, vu['Autres revenus'] && !vu.Salaire && !vu['Revente jeux de société'], vu);
     const l0 = await lien(); ok('discret_' + W, l0 && /Reçu en espèces \?/.test(l0.t) && l0.h < 36, l0);
     await clic('#esprev'); for (const k of ['5', '0']) await clic(`.pad [data-k="${k}"]`);
     const l1 = await lien(); if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, `esprev-${W}.png`) }); }
@@ -49,8 +52,11 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Dépense', especes: true, montant: '10', date: '2026-12-10' }); }); const h2 = await hint();
     ok('depense_ancienne_' + W, /70,00 € → 70,00 €/.test(h2), h2);
     // « Payé pour d'autres » resté activé puis REVENU : une seule ligne, entière
-    await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Revenu', cat: S.data.categories.find(c => typeDe(c.nom) === 'Revenu').nom, lib: 'Prime test', montant: '90', partage: true, noms: ['Bob'] }); rendreForm(); }); await garder();
+    await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Revenu', cat: 'Autres revenus', lib: 'Prime test', montant: '90', partage: true, noms: ['Bob'] }); rendreForm(); }); await garder();
     const pr = await p.evaluate(() => S.journal.filter(e => /Prime test/.test(e.lib)).map(e => e.montant)); ok('entier_' + W, pr.join() === '90', pr);
+    // espèces activé puis catégorie Salaire : rien d'affiché, rien d'enregistré en espèces
+    await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Revenu', cat: 'Autres revenus', lib: 'Paie test', montant: '40', especes: true }); rendreForm(); }); await clic('[data-act="cat"][data-cat="Salaire"]'); const lp = await lien(); await garder();
+    const pp = await p.evaluate(() => S.journal.find(e => e.lib === 'Paie test').especes); ok('salaire_banque_' + W, lp === null && pp === false, { lp, pp });
     ok('erreurs_' + W, !errs.length, errs);
   }));
   await b.close();
