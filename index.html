@@ -2895,7 +2895,7 @@ function enregistrer() {
     toast('Prévu pour ' + MOIS[a.m - 1] + ' ' + a.y);
     enfiler({ op: 'av-save', id: a.id }); return;
   }
-  if (f.mode === 'add' && f.partage) {
+  if (f.mode === 'add' && f.partage && f.type === 'Dépense') { // (9.183) un revenu n'est jamais partagé, même si « Payé pour d'autres » était resté activé
     const pa = partage(); if (!pa) { $('#ferr').textContent = 'Choisis au moins une personne'; return; }
     if (!assurerCatAv()) return;
     const objet = (f.lib || '').trim() || f.cat, nouv = [];
@@ -3235,7 +3235,7 @@ function majEspRevenu() {
   if (!f.especes) { z.textContent = '💶 Reçu en espèces ?'; return; }
   const es = etatEspeces(), compte = d => !es.depuis || !!d && d >= es.depuis, e = f.mode === 'edit' ? trouver(f.id) : null;
   const deja = e && e.especes && compte(e.date) ? signe(typeDe(e.cat)) * e.montant : 0;
-  z.innerHTML = '💶 ✓ Espèces · ' + (compte(f.date || auj()) ? `en poche ${e2(Math.max(0, es.brut - deja))} € → <b>${e2(Math.max(0, es.brut - deja + montantNum()))} €</b>` : `déjà dans ton contrôle du ${jjmm(es.depuis)}`);
+  z.innerHTML = '💶 ✓ Espèces · ' + (compte(f.date || (e ? e.date : auj())) ? `en poche ${e2(Math.max(0, es.brut - deja))} € → <b>${e2(Math.max(0, es.brut - deja + montantNum()))} €</b>` : `déjà en poche le ${jjmm(es.depuis)}`);
 }
 // Saisie : effet de « Payé en espèces » sur ce qui reste en poche
 function majEspHint() {
@@ -3243,7 +3243,9 @@ function majEspHint() {
   const f = S.form, z = $('#esphint'); if (!z) return;
   z.style.display = f.especes ? 'block' : 'none'; if (!f.especes) return;
   const es = etatEspeces(); let n = montantNum();
-  if (f.mode === 'edit') { const e = trouver(f.id); if (e && e.especes && (!es.depuis || (e.date && e.date >= es.depuis))) n -= e.montant; }
+  const e = f.mode === 'edit' ? trouver(f.id) : null, d = f.date || (e ? e.date : auj());
+  if (es.depuis && !(d && d >= es.depuis)) n = 0; // datée avant le dernier contrôle : déjà sortie de la poche
+  if (e && e.especes && (!es.depuis || (e.date && e.date >= es.depuis))) n += signe(typeDe(e.cat)) * e.montant; // l'ancienne ligne (dépense ou revenu) est remplacée
   const apres = Math.round((es.brut - n) * 100) / 100;
   const lien = f.mode === 'add' ? ` <button class="lnk" data-act="ret-go">🏧 ${es.esp > 0.005 ? 'Noté ton retrait ?' : 'Tu as fait un retrait ?'} ›</button>` : ''; // (9.90) le retrait n'apparaît qu'ici
   z.innerHTML = `Espèces en poche : ${e2(es.esp)} € → <b>${e2(Math.max(0, apres))} €</b>` + (apres < -0.005 ? `<br><span class="c-warn">${es.esp > 0.005 ? '⚠ Plus que tes espèces notées' : '⚠ Plus d\'espèces notées'}</span> ·${lien || ' refais un contrôle dans ⚙ › Mon solde'}` : lien ? '<br>' + lien.trim() : '');

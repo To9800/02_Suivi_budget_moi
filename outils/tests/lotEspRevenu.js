@@ -39,9 +39,18 @@ const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
     await p.evaluate(() => { S.form = null; });  const ctl = await p.evaluate(() => { S.form = Object.assign({ mode: 'solde', solde: '', especes: '' }); rendreSolde(); return document.querySelector('#sheetIn').innerText.replace(/\s/g, ' '); });
     ok('controle_' + W, /\+50,00 € reçus en espèces/.test(ctl) && !/−-|−−/.test(ctl), ctl.slice(0, 400));
     await p.evaluate(i => { S.form = null; ouvrirSaisie(trouver(i)); S.form.date = '2026-12-10'; rendreForm(); }, id2); const l3 = await lien();
-    ok('ancien_' + W, /déjà dans ton contrôle du 15\/12/.test(l3.t) && l3.dedans, l3);
+    ok('ancien_' + W, /déjà en poche le 15\/12/.test(l3.t) && l3.dedans, l3);
     await p.evaluate(() => { S.form.type = 'Épargne'; S.form.cat = null; rendreForm(); }); ok('epargne_' + W, (await lien()) === null);
     await p.evaluate(() => { S.form.type = 'Dépense'; S.form.cat = null; rendreForm(); }); ok('depense_' + W, await p.evaluate(() => !document.querySelector('#esprev') && !!document.querySelector('#esphint')));
+    // revenu en espèces changé en dépense en espèces : 70 → −30 (50 rendus, 50 dépensés) ; dépense datée avant le contrôle : la poche ne bouge pas
+    const hint = () => p.evaluate(() => { rendreForm(); return document.querySelector('#esphint').innerText.replace(/\s/g, ' '); });
+    await p.evaluate(i => { ouvrirSaisie(trouver(i)); S.form.type = 'Dépense'; S.form.cat = S.data.categories.find(c => typeDe(c.nom) === 'Dépense').nom; S.form.montant = '15'; }, id2); const h1 = await hint();
+    ok('vers_depense_' + W, /70,00 € → 5,00 €/.test(h1), h1);
+    await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Dépense', especes: true, montant: '10', date: '2026-12-10' }); }); const h2 = await hint();
+    ok('depense_ancienne_' + W, /70,00 € → 70,00 €/.test(h2), h2);
+    // « Payé pour d'autres » resté activé puis REVENU : une seule ligne, entière
+    await p.evaluate(() => { ouvrirSaisie(null); Object.assign(S.form, { type: 'Revenu', cat: S.data.categories.find(c => typeDe(c.nom) === 'Revenu').nom, lib: 'Prime test', montant: '90', partage: true, noms: ['Bob'] }); rendreForm(); }); await garder();
+    const pr = await p.evaluate(() => S.journal.filter(e => /Prime test/.test(e.lib)).map(e => e.montant)); ok('entier_' + W, pr.join() === '90', pr);
     ok('erreurs_' + W, !errs.length, errs);
   }));
   await b.close();
