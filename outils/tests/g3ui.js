@@ -46,7 +46,8 @@ let echecs = 0; const ok = (c, m, v) => { if (!c) echecs++; console.log((c ? 'OK
   ok(/SEMAINE/i.test(pt.defis) || /semaine/i.test(pt.defis), 'défi de la semaine visible', pt.defis.slice(0, 200));
   ok(/OBJECTIF|Objectif/.test(pt.defis), "objectif d'épargne visible");
   ok(/SEMAINE/.test(pt.bilans), 'résumé de la semaine visible (bilans)');
-  ok(/novembre sobre|NOVEMBRE SOBRE|avent|AVENT|saison|SAISON/i.test(pt.defis), 'saisons visibles', pt.defis.slice(0, 400));
+  const enSaison = await p.evaluate(() => { const L = saisonsEnCours(); return !!saisonActuelle() || !!(L && L.length); }); // ce test tourne à la vraie date : du 25 au 31 décembre, aucune saison (les saisons ont leurs propres tests, à date fixe)
+  ok(!enSaison || /novembre sobre|NOVEMBRE SOBRE|avent|AVENT|saison|SAISON/i.test(pt.defis), 'saisons visibles', pt.defis.slice(0, 400));
   ok(/THÈME|Thème|MASCOTTE|Mascotte|TAMPON|Tampon/.test(pt.style), 'collection étendue visible', pt.style.slice(0, 200));
   const al = await p.evaluate(() => typeof blocAlertes === 'function' && ouvert('alertes'));
   ok(al, 'alertes futées actives');

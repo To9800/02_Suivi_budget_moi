@@ -20,6 +20,7 @@ const ech = [{ ligne: 5, lib: 'Prêt immobilier classique (3,15 %, fin juil. 204
     const a = await lu(); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `courbe-6-${W}.png`) });
     ok('jour6_' + W, a.lit && /6 DÉCEMBRE/.test(a.t) && /−583/.test(a.t) && !/PRÉVU/.test(a.t) && /et 1 autre/.test(a.t) && !a.deborde && a.h === g.avant && a.bas <= a.g, a);
     for (const j of [12, 20, 22]) await touch('touchMove', X(j), g.y); await p.waitForTimeout(60); const t = await lu();
+    await p.evaluate(() => rendre(true)); const rf = await lu(); ok('rafraichi_' + W, rf.lit && rf.t === t.t, rf); // l'appli se rafraîchit, doigt immobile
     ok('auj_' + W, /22 DÉCEMBRE · AUJOURD'HUI/.test(t.t), t);
     for (const j of [25, 28]) await touch('touchMove', X(j), g.y); await p.waitForTimeout(60); const f = await lu(); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, `courbe-28-${W}.png`) });
     ok('prevu_' + W, /28 DÉCEMBRE · PRÉVU/.test(f.t) && /Frais bancaires/.test(f.t) && !f.deborde, f);

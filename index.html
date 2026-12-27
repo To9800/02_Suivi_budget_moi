@@ -1847,6 +1847,7 @@ function rendre(silencieux) {
   if (silencieux) v.querySelectorAll('.ctabs,.ptabs').forEach((e, i) => { if (hx[i]) e.scrollLeft = hx[i]; });
   { const pz = $('#plateau'), ph = S.tab === 'stats' ? S._plateau || '' : ''; if (pz.innerHTML !== ph) pz.innerHTML = ph; document.body.classList.toggle('avecplateau', !!ph); const o = pz.querySelector('.pdef .on'), d = o && o.parentNode; if (d) { d.scrollLeft = o.offsetLeft - d.offsetLeft - d.clientWidth / 2 + o.offsetWidth / 2; const f = () => { d.classList.toggle('fg', d.scrollLeft > 2); d.classList.toggle('fd', d.scrollLeft + d.clientWidth < d.scrollWidth - 2); }; f(); d.onscroll = f; } } // (9.126) plateau flottant de Stats
   if (S.tab === 'home') animerJauge();
+  if (S._pbx != null) lirePB(S._pbx); // (9.182) l'appli se rafraîchit pendant que le doigt est sur la courbe : la lecture reste
   pauserHorsEcran(v);
   if (S.tab === 'journal') { const q = $('#q'); if (q) q.addEventListener('input', ev => { S.filtre.q = ev.target.value; majListe(); const z = $('#prelev'); if (z) z.hidden = !!S.filtre.q; }); }
   if (S.pop) setTimeout(() => { S.pop = null; }, 900);
@@ -7512,7 +7513,7 @@ document.addEventListener('click', ev => {
 })();
 // (9.182, Théo) Courbe du compte : le doigt posé (ou glissé) sur le graphique lit le jour dessous ; levé, la carte revient au bout d'un instant.
 function lirePB(x) {
-  const g = document.querySelector('#view .pbg'), L = S._pb; if (!g || !L || !L.length) return;
+  S._pbx = x; const g = document.querySelector('#view .pbg'), L = S._pb; if (!g || !L || !L.length) return;
   const r = g.getBoundingClientRect(), i = Math.max(0, Math.min(L.length - 1, Math.round((x - r.left) / r.width * (L.length - 1)))), q = L[i], p = q.p, c = g.closest('.pbas');
   const mv = (p.ev || []).concat(p.jl || []).filter(e => Math.abs(e.v) >= 0.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v)); if (p.bud >= 0.5) mv.push({ lib: 'budgets du jour', v: -p.bud });
   const sg = v => (v > 0 ? '+' : '−') + e0(Math.abs(v)), l = c.querySelector('.pbdl'), d = c.querySelector('.pbdp');
@@ -7524,7 +7525,7 @@ function lirePB(x) {
   l.style.left = d.style.left = q.x.toFixed(2) + '%'; d.style.top = q.y.toFixed(1) + '%';
 }
 (function doigtCourbe() {
-  let id = null, fin = null; const cache = () => { document.querySelectorAll('.pbas.lit').forEach(c => c.classList.remove('lit')); };
+  let id = null, fin = null; const cache = () => { S._pbx = null; document.querySelectorAll('.pbas.lit').forEach(c => c.classList.remove('lit')); };
   document.addEventListener('pointerdown', e => { if (!e.isPrimary || !(e.target.closest && e.target.closest('.pbg'))) return; clearTimeout(fin); id = e.pointerId; lirePB(e.clientX); });
   document.addEventListener('pointermove', e => { if (e.pointerId === id) lirePB(e.clientX); });
   document.addEventListener('pointerup', e => { if (e.pointerId !== id) return; id = null; clearTimeout(fin); fin = setTimeout(cache, 1800); });
