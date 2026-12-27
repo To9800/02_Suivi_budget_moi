@@ -1,0 +1,52 @@
+// (9.183) Revenu reçu en espèces : la banque ne bouge pas, les espèces montent ; modification, annulation, ancien contrôle, épargne jamais en espèces.
+// Usage : node outils/tests/lotEspRevenu.js <dossier de l'appli> [captures]
+const path = require('path'); const DIR = path.resolve(process.argv[2] || '.'); const SHOTS = process.argv[3];
+process.argv[2] = path.join(DIR, 'index.html'); const B = require('./base.js');
+const { chromium } = require('playwright');
+const OK = {}, R = {}; const ok = (k, v, info) => { OK[k] = !!v; R[k] = info; };
+(async () => {
+  const b = await chromium.launch();
+  await Promise.all([[360, 'light'], [412, 'dark']].map(async ([W, theme]) => {
+    const J = B.journal('2026-11-01', '2026-12-20', () => false, []), envois = [];
+    const { p, errs } = await B.page(b, '2026-12-27T17:39:00', J, {}, {}, []);
+    await p.route('https://script.google.com/**', async r => { const q = JSON.parse(r.request().postData()); // le faux fichier garde vraiment les lignes
+      if (q.action !== 'add' && q.action !== 'update') return r.fallback();
+      const row = q.action === 'add' ? Math.max(...J.map(l => l.row)) + 1 : q.row, l = Object.assign({ row }, q.ligne); envois.push(q.action + ':' + l.especes);
+      const i = J.findIndex(z => z.row === row); if (i >= 0) J[i] = l; else J.push(l);
+      return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, row }) }); });
+    await p.setViewportSize({ width: W, height: 800 }); await p.emulateMedia({ colorScheme: theme });
+    await p.evaluate(() => { LS.set('tutoVu', true); S.data.soldes = Object.assign({ 2026: 500 }, S.data.soldes); setPref('especes', { depuis: '2026-12-15', base: 20, r: [] }); memo = new Map(); Object.assign(S, { tab: 'home', y: 2026, m: 12 }); rendre(); });
+    const etat = () => p.evaluate(() => { memo = new Map(); const s = partageSolde(soldeCalcule(2026, 12)); return { esp: s.esp, bq: s.banque }; });
+    const lien = () => p.evaluate(() => { const z = document.querySelector('#esprev'); if (!z) return null; const r = z.getBoundingClientRect(); return { t: z.innerText.replace(/\s/g, ' '), h: r.height, dedans: r.left >= 0 && r.right <= innerWidth }; });
+    const clic = q => p.evaluate(q => document.querySelector(q).click(), q);
+    const e0 = await etat(), garder = async () => { await p.evaluate(() => { S._saveT = 0; }); await clic('[data-act="save"]'); await p.waitForTimeout(200); };
+    await p.evaluate(() => { ouvrirSaisie(null); S.form.type = 'Revenu'; S.form.cat = S.data.categories.find(c => typeDe(c.nom) === 'Revenu').nom; S.form.lib = 'Cadeau Noël'; rendreForm(); });
+    const l0 = await lien(); ok('discret_' + W, l0 && /Reçu en espèces \?/.test(l0.t) && l0.h < 36, l0);
+    await clic('#esprev'); for (const k of ['5', '0']) await clic(`.pad [data-k="${k}"]`);
+    const l1 = await lien(); if (SHOTS) { await p.waitForTimeout(400); await p.screenshot({ path: path.join(SHOTS, `esprev-${W}.png`) }); }
+    ok('annonce_' + W, /en poche 20,00 € → 70,00 €/.test(l1.t) && l1.dedans && l1.h < 36, l1);
+    await garder(); const e1 = await etat();
+    ok('ajout_' + W, e1.esp === 70 && Math.abs(e1.bq - e0.bq) < 0.006, { e0, e1 });
+    const ouvrir = i => p.evaluate(i => ouvrirSaisie(trouver(i)), i);
+    await p.waitForTimeout(800); await p.evaluate(() => rafraichir(true)); await p.waitForTimeout(500); const er = await etat();
+    ok('relu_' + W, envois[0] === 'add:true' && er.esp === 70 && Math.abs(er.bq - e0.bq) < 0.006, { envois, er });
+    const id2 = await p.evaluate(() => S.journal.find(e => e.lib === 'Cadeau Noël').id);
+    await ouvrir(id2); const l2 = await lien(); ok('modif_annonce_' + W, /en poche 20,00 € → 70,00 €/.test(l2.t), l2);
+    await clic('#esprev'); await garder(); const e2 = await etat();
+    ok('retire_' + W, e2.esp === 20 && Math.abs(e2.bq - e0.bq - 50) < 0.006, e2);
+    await ouvrir(id2); await clic('#esprev'); await garder(); const e3 = await etat();
+    ok('remis_' + W, e3.esp === 70 && Math.abs(e3.bq - e0.bq) < 0.006, e3);
+    await p.evaluate(() => { S.form = null; });  const ctl = await p.evaluate(() => { S.form = Object.assign({ mode: 'solde', solde: '', especes: '' }); rendreSolde(); return document.querySelector('#sheetIn').innerText.replace(/\s/g, ' '); });
+    ok('controle_' + W, /\+50,00 € reçus en espèces/.test(ctl) && !/−-|−−/.test(ctl), ctl.slice(0, 400));
+    await p.evaluate(i => { S.form = null; ouvrirSaisie(trouver(i)); S.form.date = '2026-12-10'; rendreForm(); }, id2); const l3 = await lien();
+    ok('ancien_' + W, /déjà dans ton contrôle du 15\/12/.test(l3.t) && l3.dedans, l3);
+    await p.evaluate(() => { S.form.type = 'Épargne'; S.form.cat = null; rendreForm(); }); ok('epargne_' + W, (await lien()) === null);
+    await p.evaluate(() => { S.form.type = 'Dépense'; S.form.cat = null; rendreForm(); }); ok('depense_' + W, await p.evaluate(() => !document.querySelector('#esprev') && !!document.querySelector('#esphint')));
+    ok('erreurs_' + W, !errs.length, errs);
+  }));
+  await b.close();
+  console.log(JSON.stringify(OK)); for (const k in OK) if (!OK[k]) console.log(k, JSON.stringify(R[k]));
+  console.log('ERREURS JS: ' + (Object.keys(OK).filter(k => k.startsWith('erreurs')).every(k => OK[k]) ? 'aucune' : 'voir plus haut'));
+  console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ECHEC'));
+  process.exit(Object.values(OK).every(Boolean) ? 0 : 1);
+})();
