@@ -822,7 +822,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.183';
+const VERSION = '9.184';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -842,6 +842,7 @@ const REEL_DEFAUT = true; // (9.63) « Montant réel » (écarts sur l'Échéanc
 function livretsLies() { return LIVRETS_LIES || (!!S.api && !!LS.get('livretsLies', false)); }
 const reelOn = () => !!LS.get('reelOn', REEL_DEFAUT);
 // (9.136, Théo) option : au contrôle du solde, proposer de noter l'argent manquant (écart ≤ −20 €) comme dépense « Écart de solde » (jamais automatique)
+const enviesOn = () => !LS.get('enviesOff', false); // (9.184, Théo) liste d'envies masquable : affichage seulement, les envies notées et leur XP restent
 const ECART_DEP_MIN = 20, ecartDepOn = () => !!LS.get('ecartDep', false);
 const catEcartDep = () => { const C = cats().filter(c => c.type === 'Dépense'); return (C.find(c => /^divers$/i.test(c.nom.trim())) || C.find(c => c.groupe === 'Divers') || {}).nom || null; };
 // (9.64) Rappel « montant réel » : le lendemain du jour prévu, l'accueil demande le vrai montant (lignes choisies dans leur fiche, Prévu › 🔔).
@@ -2361,11 +2362,12 @@ const LOIN = [
   ['envies', 'Achats plaisir', 'Sur l\'accueil, « J\'ai envie de… » : une envie notée attend 7 jours. Si tu y renonces, tu gagnes des points.', 'Accueil'],
   ['fin', 'Contrôle du solde', 'Tape ce qu\'il y a sur ton compte. Un écart proche de 0 € = rien d\'oublié ; sinon, cherche la dépense qui manque.', 'Contrôler'],
   ['jeu', 'Le jeu et les bilans', 'Stats › Progrès : niveaux, défis du mois, séries de jours sans dépense. Stats › Année : le bilan de chaque année.', 'Voir']];
+const loinVus = () => LOIN.filter(x => x[0] !== 'envies' || enviesOn());
 function rendreLoin() {
   const L = LS.get('loinOk', []), auto = { tir: tirelires().length > 0 };
-  const ok = id => auto[id] || L.includes(id), n = LOIN.filter(x => ok(x[0])).length;
-  $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES', 'reglages') + `<div class="grp" style="margin-top:14px">🧭 POUR ALLER PLUS LOIN · ${n}/${LOIN.length}</div>
-    <div class="note" style="display:block;margin-bottom:8px">À ton rythme, dans l'ordre que tu veux. Coche une étape quand c'est fait.</div>` + LOIN.map(x => `<div class="tl objl" style="align-items:flex-start;gap:10px;text-align:left">
+  const ok = id => auto[id] || L.includes(id), n = loinVus().filter(x => ok(x[0])).length;
+  $('#sheetIn').innerHTML = enteteSheet('RÉGLAGES', 'reglages') + `<div class="grp" style="margin-top:14px">🧭 POUR ALLER PLUS LOIN · ${n}/${loinVus().length}</div>
+    <div class="note" style="display:block;margin-bottom:8px">À ton rythme, dans l'ordre que tu veux. Coche une étape quand c'est fait.</div>` + loinVus().map(x => `<div class="tl objl" style="align-items:flex-start;gap:10px;text-align:left">
       <button data-act="loin-chk" data-id="${x[0]}" aria-label="Cocher" style="background:none;border:0;font-size:20px;padding:10px 8px;margin:-10px -4px;flex-shrink:0">${ok(x[0]) ? '✅' : '⬜'}</button>
       <span style="white-space:normal;flex:1"><b style="font-weight:600">${esc(x[1])}</b><small class="muted" style="display:block;font-size:12px;margin-top:2px">${esc(x[2])}</small></span>
       ${x[3] ? `<button class="ghost" data-act="loin-go" data-id="${x[0]}" style="flex-shrink:0;width:auto;padding:6px 10px;font-size:12px">${x[3].toUpperCase()} ›</button>` : ''}</div>`).join('');
@@ -2375,8 +2377,8 @@ function rendreLoin() {
 function carteOptions() {
   const L = LS.get('loinOk', []), auto = { tir: tirelires().length > 0 }, ok = id => auto[id] || L.includes(id);
   const l = (act, tt, sub) => `<button class="tl objl" data-act="${act}" style="width:100%;text-align:left"><span style="white-space:normal">${tt}<small class="muted" style="display:block;font-size:12px">${sub}</small></span><span>›</span></button>`;
-  return `<div class="grp" style="margin:14px 0 4px">🧭 POUR ALLER PLUS LOIN · ${LOIN.filter(x => ok(x[0])).length}/${LOIN.length}</div>
-    ${LOIN.map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}`;
+  return `<div class="grp" style="margin:14px 0 4px">🧭 POUR ALLER PLUS LOIN · ${loinVus().filter(x => ok(x[0])).length}/${loinVus().length}</div>
+    ${loinVus().map(x => `<button class="tl objl" data-act="go:loin-dem" style="width:100%;text-align:left"><span style="white-space:normal">${ok(x[0]) ? '✅' : '⬜'} ${esc(x[1])}</span><span>›</span></button>`).join('')}`;
 }
 function carteDemarrage() {
   if (!DEPART_SANS_TABLEUR || !((S.api && LS.get('demSync', false)) || S.mode === 'tel') || LS.get('demOk', false) || !S.data) return ''; // (9.159) la carte reste aussi une fois la synchro active
@@ -2626,7 +2628,7 @@ const ligneTuto = t => `<div style="display:flex;gap:10px;padding:10px 0;border-
 // (9.125, Théo) le « ? » de la saisie explique l'écran ouvert : Dépense, Revenu ou Épargne (tout reste dans le mode d'emploi)
 const TUTO_TYPE = { Dépense: ['DÉPENSE', "PAYÉ POUR D'AUTRES", 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', "PAS SÛR ? LISTE D'ENVIES", 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Revenu: ['REVENU', 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Épargne: ['ÉPARGNE', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'] };
 function rendreTuto() {
-  const ty = S.retourSaisie && S.retourSaisie.type, K = TUTO_TYPE[ty], L = K ? K.map(k => TUTO.find(t => t[1].replace(/\u00a0/g, ' ') === k)).filter(Boolean) : TUTO;
+  const ty = S.retourSaisie && S.retourSaisie.type, K = TUTO_TYPE[ty], L = (K ? K.map(k => TUTO.find(t => t[1].replace(/\u00a0/g, ' ') === k)).filter(Boolean) : TUTO).filter(t => enviesOn() || !/LISTE D'ENVIES/.test(t[1]));
   $('#sheetIn').innerHTML = enteteSheet(K ? 'SAISIR ' + (ty === 'Dépense' ? 'UNE DÉPENSE' : ty === 'Revenu' ? 'UN REVENU' : 'DE L\'ÉPARGNE') : 'COMMENT SAISIR', null) + `<div style="margin-top:8px">${L.map(ligneTuto).join('')}</div>
     ${K ? '<div class="note" style="display:block;margin-top:10px">Tout le reste : ⚙ Réglages › Mode d\'emploi.</div>' : ''}<button class="go" data-act="tuto-ok" style="margin-top:14px">COMPRIS, ON SAISIT</button>`;
 }
@@ -2641,7 +2643,7 @@ function sectionsModeEmploi() {
       ['🎯', ...I('budgets')],
       ['🗓', 'NOUVEAU MOIS', "Du 1er au 7, une carte en haut de l'accueil (chaque point se coche une fois fait ; ✕ la ferme) :<br>• Voir le bilan du mois passé.<br>• Budgets à ajuster tous les 2 mois (janv., mars, mai, juil., sept., nov.) : dès 2027, l'appli propose de monter un budget souvent dépassé ou baisser un budget sous-utilisé (Réglages › Conseils budgets, mis à jour chaque mois).<br>• Budgets annuels : bilan de l'année en janvier ; alerte toute l'année si l'un est déjà dépassé.<br>• En janvier : objectif d'épargne de l'année et contrôle du solde."],
       ['🖼', 'LA VITRINE', "Autour de la jauge : 3 affiches à gauche, 3 écussons à droite. Touche-en un pour le voir en grand ; dessous, « Changer mes épingles »."],
-      ['🛍', 'ACHATS PLAISIR', "En bas de l'accueil : tes achats plaisir du mois en heures de travail, et ta liste d'envies (une envie attend quelques jours avant l'achat).<br>• Touche une ligne : une seule fenêtre à 3 onglets, <b>Envies</b> · <b>Semaine</b> (tes plaisirs depuis lundi et ce qu'il reste) · <b>Petits achats</b>. Les réglages (seuil, taux horaire, enveloppe) sont tout en bas."]]],
+      ['🛍', 'ACHATS PLAISIR', "En bas de l'accueil : tes achats plaisir du mois en heures de travail, et ta liste d'envies (une envie attend quelques jours avant l'achat).<br>• Touche une ligne : une seule fenêtre à 3 onglets, <b>Envies</b> · <b>Semaine</b> (tes plaisirs depuis lundi et ce qu'il reste) · <b>Petits achats</b>. Les réglages (seuil, taux horaire, enveloppe) sont tout en bas.<br>• Pas besoin de la liste d'envies ? ⚙ › Affichage et confort › <b>Liste d'envies</b> la masque (tes envies notées sont gardées)."]]],
     ['journal', '🧾', 'JOURNAL', 'Toutes tes lignes, mois par mois.', [
       ['🧾', 'LE JOURNAL', "Toutes tes saisies, de la plus récente à la plus ancienne.<br>• Mois avec ‹ ›, recherche d'un libellé ou d'un montant (« 42,90 » ; « 42 » trouve de 42 à 42,99 €).<br>• Filtre une catégorie (ou touche un budget) : <b>toute l'année</b> mois par mois, avec le total.<br>• <b>Touche une ligne</b> pour la corriger ou la supprimer.<br>• Objet revendu (ex. jeu de société) : sa ligne d'achat › « ♻ Revendu ? noter la revente » (catégorie de revenus « Revente » + nom de l'achat, ex. « Revente jeux de société ») ; la ligne affiche « revendu X € · coût Y € ».<br>• En bas du mois : « 📅 2 lignes datées de décembre comptent pour janvier › » : touche-la pour les voir dans janvier."]]],
     ['prevu', '📅', 'PRÉVU', 'Ce qui va tomber : prélèvements réguliers et achats à venir.', [
@@ -2790,7 +2792,7 @@ function rendreForm() {
     <input class="libin" id="lib" placeholder="Libellé (facultatif)" value="${esc(f.lib)}" autocomplete="off" maxlength="80" enterkeyhint="done">
     <div class="chips" id="libsug" style="margin:-4px 0 8px;${sugH ? '' : 'display:none'}">${sugH}</div>
     <div class="pad">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k => `<button data-k="${k}">${k === '⌫' ? ico.back : k}</button>`).join('')}</div>
-    ${f.type === 'Dépense' && f.mode === 'add' && !futur ? `<button class="envlnk envbtn" data-act="env-depuis"><span class="ei">💭</span><span><b>Pas sûr ?</b><small>Mets-le en liste d'envies, on en reparle</small></span><span class="ea">›</span></button>` : ''}
+    ${f.type === 'Dépense' && f.mode === 'add' && !futur && enviesOn() ? `<button class="envlnk envbtn" data-act="env-depuis"><span class="ei">💭</span><span><b>Pas sûr ?</b><small>Mets-le en liste d'envies, on en reparle</small></span><span class="ea">›</span></button>` : ''}
     <div class="err" id="ferr"></div>
     <button class="go" data-act="save">${f.mode === 'edit' ? 'ENREGISTRER LES MODIFS' : futur ? 'PRÉVOIR POUR ' + esc(MOIS[f.m - 1].toUpperCase()) : 'ENREGISTRER'}</button>
     ${f.mode === 'edit' && f.type === 'Dépense' && reventeDe(f.cat) && f.lib ? `<button class="ghost" data-act="revendu">♻ REVENDU ? NOTER LA REVENTE</button>` : ''}
@@ -3706,7 +3708,7 @@ function rendreReglages() {
     </div>
     <div class="grp" style="margin-top:18px">AU QUOTIDIEN</div>
     ${op('ret-go', "🏧 Retrait d'espèces", 'de la banque à ta poche', '›')}
-    ${op('achats-reglages', '🛍 Achats plaisir', 'envies, petits achats, prix en heures', '›')}
+    ${op('achats-reglages', '🛍 Achats plaisir', (enviesOn() ? 'envies, ' : 'enveloppe, ') + 'petits achats, prix en heures', '›')}
     <button class="opt" data-act="regav" aria-expanded="${av}"><span>Options avancées<br><small class="muted" style="font-size:12px">réel, écart de solde, avance, mois prochain, livrets</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${av ? '▴' : '▾'}</span></button>
     ${av ? `${tg('reelon', reelOn(), 'Montant réel', "salaire ou prélèvement différent du prévu")}
     ${!LIVRETS_LIES && S.api ? tg('livretslies', livretsLies(), 'Livrets liés', "uniquement si ton suivi Patrimoine est relié") : ''}
@@ -3714,7 +3716,7 @@ function rendreReglages() {
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire reçu avant le 1er, compté le mois suivant")}
     <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">bouton 📅 de la saisie, en fin de mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>
-    <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, budgets, alerte, aides, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
+    <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, budgets, aides, envies, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
     ${aff ? `<div class="regaff">
     <div class="grp" style="margin:10px 0 0;letter-spacing:1px">APPARENCE</div>
     <div class="seg">${[['auto', 'AUTO'], ['light', 'CLAIR'], ['dark', 'SOMBRE']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div>
@@ -3725,6 +3727,7 @@ function rendreReglages() {
     <div class="note" style="margin:2px 0 4px;display:block">Un budget affiche le tampon orange LIMITE quand tu en as dépensé ce pourcentage.</div>
     <div class="seg">${[0.75, 0.85, 0.95].map(k => `<button class="${Math.abs(se - k) < 0.001 ? 'on' : ''}" data-act="seuil" data-t="${k}">${Math.round(k * 100)} %</button>`).join('')}</div>
     <div style="margin-top:8px"></div>${tg('aides', !LS.get('aidesOff', false), "Aides et explications", 'les « ? » et l\'aide de la saisie (le mode d\'emploi reste dans ⚙ Réglages)')}
+    ${tg('envieson', enviesOn(), "Liste d'envies", 'accueil, « Pas sûr ? » de la saisie, onglet Envies')}
     ${tg('discret', LS.get('discret', false), 'Mode discret', 'floute les montants quand tu montres ton téléphone')}
     </div>` : ''}
     <div class="grp" style="margin-top:18px">MON FICHIER ET AIDE</div>
@@ -6977,7 +6980,7 @@ function enveloppePlaisir() {
 function blocAchats() {
   if (!on('achats') || !S.data) return '';
   const c = comparePetits(), pa = c.a, ev = enveloppePlaisir(), st = enviesStats();
-  let h = `<div class="sec"><span>ACHATS PLAISIR</span>${st.economise > 0 ? `<span class="c-ok">💚 <span class="achv">${e0(st.economise)}</span> ÉCONOMISÉS</span>` : ''}</div><div class="ticket achb">`;
+  let h = `<div class="sec"><span>ACHATS PLAISIR</span>${st.economise > 0 && enviesOn() ? `<span class="c-ok">💚 <span class="achv">${e0(st.economise)}</span> ÉCONOMISÉS</span>` : ''}</div><div class="ticket achb">`;
   h += `<button class="tl" data-act="petits"><span>🛒 PETITS ACHATS CE MOIS</span><span>${pa.n} · ${e0(pa.total)}</span></button>
     <div class="achs">${pa.n || c.b.n ? esc(c.txt) + ' à la même date' : 'aucun achat sous ' + e0(pa.seuil) + ' pour l\'instant'}</div>`;
   if (ev.env > 0) {
@@ -6986,19 +6989,20 @@ function blocAchats() {
       <div class="bar achbar"><i style="width:${fr * 100}%;background:${col}"></i></div>
       <div class="achs">${ev.reste >= 0 ? `il te reste <b class="achv">${e0(ev.reste)}</b> cette semaine` : `<span class="c-bad">dépassé de <b class="achv">${e0(-ev.reste)}</b> cette semaine</span>`}</div>`;
   }
-  h += `<button class="tl achenv" data-act="envies"><span>💭 J'AI ENVIE DE…</span><span class="achn">${st.mures ? `<b class="c-warn">${st.mures} MÛRE${st.mures > 1 ? 'S' : ''}</b> ›` : st.attente ? st.attente + ' en attente ›' : 'liste d\'envies ›'}</span></button></div>`;
-  return h;
+  if (enviesOn()) h += `<button class="tl achenv" data-act="envies"><span>💭 J'AI ENVIE DE…</span><span class="achn">${st.mures ? `<b class="c-warn">${st.mures} MÛRE${st.mures > 1 ? 'S' : ''}</b> ›` : st.attente ? st.attente + ' en attente ›' : 'liste d\'envies ›'}</span></button>`;
+  return h + '</div>';
 }
 // --- Feuilles ---
 function vuesAchats() { return { envies: rendreEnvies, semaine: rendreSemaine, petits: rendrePetits, achats: rendreAchatsRegl }; }
 // (9.127, Théo) une seule fenêtre « Achats plaisir » à 3 onglets ; chaque ligne de l'accueil ouvre le sien ; les réglages en bas, jamais par surprise
 const ONGLETS_ACH = ['envies', 'semaine', 'petits'];
 function ongletsAchats(cur) {
-  const L = [['envies', 'ENVIES'], ...(enveloppePlaisir().env > 0 ? [['semaine', 'SEMAINE']] : []), ['petits', 'PETITS ACHATS']];
+  const L = [...(enviesOn() ? [['envies', 'ENVIES']] : []), ...(enveloppePlaisir().env > 0 ? [['semaine', 'SEMAINE']] : []), ['petits', 'PETITS ACHATS']];
+  if (L.length < 2) return '';
   return `<div class="seg achtabs" style="margin-top:4px">${L.map(([k, l]) => `<button class="${k === cur ? 'on' : ''}" data-act="ach-tab" data-v="${k}">${l}</button>`).join('')}</div>`;
 }
 const lienReglAchats = () => `<button class="lnk achregl" data-act="achats-reglages">⚙ Réglages : seuil, taux, enveloppe</button>`;
-function ouvrirOngletAchats(v, garder) { if (v === 'envies') S.form = { mode: 'envies', lib: '', prix: '', cat: '', delai: reglAchats().delai }; else S.form = { mode: v }; rendreForm(); if (garder) $('#sheet').scrollTop = 0; else ouvrirSheet(); }
+function ouvrirOngletAchats(v, garder) { if (v === 'envies' && !enviesOn()) v = 'petits'; if (v === 'envies') S.form = { mode: 'envies', lib: '', prix: '', cat: '', delai: reglAchats().delai }; else S.form = { mode: v }; rendreForm(); if (garder) $('#sheet').scrollTop = 0; else ouvrirSheet(); }
 const JSEM = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
 function rendreSemaine() {
   const ev = enveloppePlaisir(), fr = ev.env > 0 ? Math.min(1, ev.dep / ev.env) : 0, col = ev.reste < 0 ? 'var(--bad)' : fr >= 0.8 ? 'var(--warn)' : 'var(--ok)';
@@ -7062,7 +7066,7 @@ function rendrePetits() {
     <div class="achs">achats sous ${e0(pa.seuil)} (seulement des objets : ni courses, ni restos, ni cadeaux, ni sorties) · ${esc(c.txt)} à la même date (${c.b.n} · ${e0(c.b.total)})</div></div>`;
   h += pa.lignes.length ? `<div style="margin-top:14px">` + pa.lignes.map(e => `<button class="up" data-act="edit" data-id="${esc(e.id)}"><span>${jjmmA(e.date) || '—'}</span><span>${esc(e.lib || e.cat)}${e.lib && e.lib !== e.cat ? ' <small class="muted">' + esc(e.cat) + '</small>' : ''}${e.especes ? ' 💶' : ''}</span><span class="achv">−${e2(e.montant)}</span></button>`).join('') + '</div>'
     : `<div class="empty">Aucun petit achat ce mois-ci 👏</div>`;
-  h += `<div class="note" style="display:block;margin-top:12px">Ces petits montants passent inaperçus un par un, mais s'additionnent vite. Une envie ? Note-la plutôt dans la liste d'envies et attends quelques jours.</div>
+  h += `<div class="note" style="display:block;margin-top:12px">Ces petits montants passent inaperçus un par un, mais s'additionnent vite.${enviesOn() ? " Une envie ? Note-la plutôt dans la liste d'envies et attends quelques jours." : ''}</div>
 ` + lienReglAchats();
   $('#sheetIn').innerHTML = h;
 }
@@ -7076,14 +7080,14 @@ function rendreAchatsRegl() {
     <div class="grp" style="margin-top:8px">TAUX MANUEL (€/H) · FACULTATIF</div>
     <input class="libin" data-f="taux" inputmode="decimal" placeholder="vide = calcul automatique" value="${esc(f.taux)}" style="margin-top:0">
     ${String(f.taux || '').trim() ? `<button class="ghost" data-act="taux-auto" style="margin:-4px 0 6px">↺ REVENIR AU CALCUL AUTOMATIQUE</button>` : ''}
-    <div class="note" style="display:block;margin-top:-4px">Affiche le prix d'une dépense ou d'une envie en temps de travail (« ≈ 2 h 15 de travail »). Le taux calculé suit ton salaire tout seul ; un taux saisi à la main prime.</div>
+    <div class="note" style="display:block;margin-top:-4px">Affiche le prix d'une dépense${enviesOn() ? " ou d'une envie" : ''} en temps de travail (« ≈ 2 h 15 de travail »). Le taux calculé suit ton salaire tout seul ; un taux saisi à la main prime.</div>
     <div class="grp" style="margin-top:14px">PETIT ACHAT : MOINS DE (€)</div>
     <input class="libin" data-f="seuil" inputmode="decimal" placeholder="${ACH_SEUIL}" value="${esc(f.seuil)}" style="margin-top:0">
     <div class="grp" style="margin-top:14px">ENVELOPPE PLAISIR DE LA SEMAINE (€)</div>
     <input class="libin" data-f="env" inputmode="decimal" placeholder="auto : ${esc(txtNum(ev.auto))} €" value="${esc(f.env)}" style="margin-top:0">
     <div class="note" style="display:block;margin-top:-4px">Vide = calculée : budgets mensuels des groupes Loisirs et Divers × 12 ÷ 52 = <b class="achv">${e2(ev.auto)} €</b>. Ces dépenses comptent depuis lundi.</div>
-    <div class="grp" style="margin-top:14px">DÉLAI DES ENVIES</div>
-    <div class="chips" style="margin-top:0">${ENV_DELAIS.map(n => `<button class="chip ${+f.delai === n ? 'on' : ''}" data-act="ach-delai" data-n="${n}">${n} jours</button>`).join('')}</div>
+    ${enviesOn() ? `<div class="grp" style="margin-top:14px">DÉLAI DES ENVIES</div>
+    <div class="chips" style="margin-top:0">${ENV_DELAIS.map(n => `<button class="chip ${+f.delai === n ? 'on' : ''}" data-act="ach-delai" data-n="${n}">${n} jours</button>`).join('')}</div>` : ''}
     <div class="err" id="ferr"></div>
     <button class="go" data-act="ach-ok" style="margin-top:10px">ENREGISTRER</button>`;
   lierChamps();
@@ -7427,6 +7431,7 @@ document.addEventListener('click', ev => {
     case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(el.dataset.k + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
     case 'livretslies': LS.set('livretsLies', !LS.get('livretsLies', false)); rendreReglages(); rendre(true); break; // (9.164)
+    case 'envieson': LS.set('enviesOff', enviesOn()); rendreReglages(); rendre(true); break;
     case 'ecartdep': LS.set('ecartDep', !ecartDepOn()); rendreReglages(); break;
     case 's-ecdep': S.form.ecDep = !S.form.ecDep; majSolde(); break;
     case 'avanceon': LS.set('avanceOn', !avanceOn()); rendreReglages(); rendre(true); break;
