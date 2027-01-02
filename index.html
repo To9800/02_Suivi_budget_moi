@@ -201,6 +201,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 .add{display:block;width:100%;border:1.5px dashed var(--rule);border-radius:10px;padding:13px;font-family:var(--mono);font-size:12px;letter-spacing:1.5px;margin-top:16px;color:var(--ink2)}
 .add:active,.mv:active,.crow .nm:active{background:var(--soft)}
 .ghost{width:100%;height:46px;border-radius:12px;border:1.5px solid var(--rule);font-family:var(--mono);letter-spacing:1px;font-size:13px;margin-top:8px}
+.mbt{border:1.5px solid var(--ink);border-radius:12px;background:var(--card);padding:14px 16px;margin:12px 0}.mbg{font-family:var(--mono);font-size:30px;font-weight:600;line-height:1.25}.mbfz{position:sticky;top:-10px;height:0;z-index:3}.mbf{display:none;margin:0 -16px;padding:12px 16px 10px;background:var(--paper);border-bottom:1.5px solid var(--ink);font-size:13px;font-weight:600}.mbf.on{display:block}.mbl{display:flex;align-items:center;gap:10px;border-bottom:1px dashed var(--rule);padding:8px 0}.mbn{flex:1;min-width:0;text-align:left;padding:6px 0;min-height:44px}.mbn small{display:block;color:var(--ink3);font-size:12.5px}.mbv{display:flex;align-items:center;border:1.5px solid var(--rule);border-radius:10px;background:var(--card);flex:none}.mbv:focus-within{border-color:var(--ink)}.mbi{width:64px;height:44px;border:0;background:none;color:var(--ink);font:600 16px var(--sans,inherit);text-align:right;padding:0 4px 0 8px;outline:0}.mbv button,.mbp{min-width:52px;height:44px;line-height:44px;padding:0 8px 0 4px;font-size:13px;color:var(--ink2,var(--ink3));text-align:left}.mbv button{text-decoration:underline dotted;text-underline-offset:3px}.mbc .chip{border-style:dashed;min-height:40px;padding:8px 13px}
 .crow{display:flex;align-items:center;gap:4px;border-bottom:1px dashed var(--rule)}.crow .nm{flex:1;text-align:left;padding:9px 0;min-width:0}
 .mv{width:34px;height:34px;border-radius:6px;color:var(--ink3);font-size:12px}
 .pills{display:grid;gap:6px;margin-top:14px}
@@ -836,13 +837,15 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.195';
+const VERSION = '9.196';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
 // (essai, 02/01/2027) Premiers jours d'une personne qui part de zéro : l'essentiel seulement. Le jeu, les achats plaisir et « Payé pour d'autres »
 // attendent qu'elle touche « Tout afficher ». Affichage seulement : rien n'est perdu ni calculé autrement. Éteint (false) partout sauf dans la version d'essai.
 const DEBUTANT = false;
+const ECRAN_BUDGETS = false; // (essai) nouvel écran « Mes budgets » (montants dans la liste, catégories rangées à part)
+const OU_CAT = ECRAN_BUDGETS ? 'Mes budgets › Ranger mes catégories' : 'Catégories et budgets'; // nom de l'écran dans les explications
 const debutant = () => DEBUTANT && !!LS.get('debutant', null);
 const on = k => !(['jeu', 'defi', 'series', 'bilan', 'pj', 'achats'].includes(k) && debutant());
 const progresVisible = () => !debutant();
@@ -1723,7 +1726,7 @@ function memoNom(n, retirer) {
 }
 function assurerCatAv() {
   if (catMap()[CAT_AV]) return true;
-  if (!(S.data.libres > 0)) { toast("Plus de catégorie libre : libère-en une (Réglages › Catégories)"); return false; }
+  if (!(S.data.libres > 0)) { toast("Plus de catégorie libre : libère-en une (Réglages › " + (ECRAN_BUDGETS ? OU_CAT : 'Catégories') + ")"); return false; }
   S.data.categories.push({ nom: CAT_AV, groupe: 'Avances', type: 'Dépense', budget: null, suivi: '' }); S.data.libres--; memo = new Map();
   appel('cat-add', { nom: CAT_AV, groupe: 'Avances', budget: 0, suivi: 'Sans alerte' }); return true;
 }
@@ -2132,9 +2135,9 @@ function margeBudgets() { // même calcul que le ticket de Catégories et budget
   return { nm, b, bpt: budPayesTir(ny, nm), marge: b.dispo - (b.budVar - budPayesTir(ny, nm)) };
 }
 function rendreConseils() { // (9.85) écran à part, ouvert depuis Catégories et budgets, les Réglages ou la carte Nouveau mois
-  const mg = margeBudgets(), h = `<div class="tl" style="margin-top:10px;display:flex;justify-content:space-between"><span class="mono" style="font-size:12px">TA MARGE (${MC[mg.nm - 1].toUpperCase()})</span><b class="mono ${mg.marge < 0 ? 'c-bad' : 'c-ok'}">${mg.marge >= 0 ? '+' : ''}${e2(mg.marge)}</b></div>` + blocConseils();
-  $('#sheetIn').innerHTML = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">💡 CONSEILS BUDGETS</div>`
-    + (nbConseils() ? h : h + `<div class="note" style="display:block;margin-top:12px">Aucun conseil pour l'instant : tes budgets sont bien réglés.</div>`);
+  const mg = margeBudgets(), h = `<div class="tl" style="margin-top:10px;display:flex;justify-content:space-between"><span class="mono" style="font-size:12px">${ECRAN_BUDGETS ? 'À RÉPARTIR LE MOIS PROCHAIN' : `TA MARGE (${MC[mg.nm - 1].toUpperCase()})`}</span><b class="mono ${mg.marge < 0 ? 'c-bad' : 'c-ok'}">${mg.marge >= 0 ? '+' : ''}${e2(mg.marge)}</b></div>` + blocConseils();
+  $('#sheetIn').innerHTML = enteteSheet(ECRAN_BUDGETS ? 'MES BUDGETS' : 'CATÉGORIES ET BUDGETS', 'budgets') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">💡 CONSEILS BUDGETS</div>`
+    + (nbConseils() ? h : h + `<div class="note" style="display:block;margin-top:12px">Aucun conseil pour l'instant${ECRAN_BUDGETS ? '' : ' : tes budgets sont bien réglés'}.</div>`);
 }
 function blocConseils() {
   const LM = conseilsBudgets(), LA = conseilsAnnuels(); if (!LM.length && !LA.length) return '';
@@ -2142,7 +2145,7 @@ function blocConseils() {
   return (LM.length ? `<div class="grp" style="margin-top:16px">💡 CONSEILS D'APRÈS TES 6 DERNIERS MOIS</div>` + LM.map(o => `<div class="consl"><div><b>${esc(o.cat)}</b> · ${o.sens === 'haut' ? `dépassé ${o.n} mois sur ${o.sur} (en moyenne ${e0(o.moy)} pour ${e0(o.actuel)}). Ce budget est sans doute trop serré.` : `toujours bien en dessous (en moyenne ${e0(o.moy)} pour ${e0(o.actuel)}). Tu peux le baisser pour donner de la marge à un autre.`}</div>
     <button class="chip" data-act="bud-conseil" data-cat="${esc(o.cat)}" data-v="${o.v}">${o.sens === 'haut' ? '▲' : '▼'} Passer à ${e0(o.v)}</button></div>`).join('') : '')
     + (LA.length ? `<div class="grp" style="margin-top:16px">💡 BUDGETS ANNUELS</div>` + LA.map(ligneA).join('') : '')
-    + `<div class="note" style="display:block;margin-top:6px">Ce ne sont que des suggestions : augmenter un budget fait baisser ta fin de mois prévue, en baisser un autre la remonte. Un budget annuel se règle par mois (total de l'année = 12 × le montant mensuel). Pour régler à la main : reviens à Catégories et budgets (flèche en haut) et touche la catégorie.</div>`;
+    + `<div class="note" style="display:block;margin-top:6px">Ce ne sont que des suggestions : augmenter un budget fait baisser ta fin de mois prévue, en baisser un autre la remonte.${ECRAN_BUDGETS ? '' : " Un budget annuel se règle par mois (total de l'année = 12 × le montant mensuel)."} Pour régler à la main : reviens à ${ECRAN_BUDGETS ? 'Mes budgets (flèche en haut) et change le montant' : 'Catégories et budgets (flèche en haut) et touche la catégorie'}.</div>`;
 }
 // Solde prévu jour par jour, d'aujourd'hui à la fin du mois prochain :
 // prélèvements à leur date, achats prévus, et budgets restants étalés sur les jours.
@@ -2293,7 +2296,7 @@ const INFOS = {
   // (9.120, Théo) aides courtes et en puces, mêmes informations
   restant: ["ARGENT RESTANT", "Revenus du mois − charges de l'Échéancier (même pas encore prélevées) − dépenses − épargne.<br>• C'est ce qu'il te reste pour finir le mois.<br>• Touche le chiffre : ce qu'il y a <b>sur tes comptes</b>."],
   fin: ["BILAN DU MOIS PRÉVU", "Ce que le mois te laissera si tu suis tes budgets :<br>argent restant − achats prévus + revenus prévus − budgets des <b>jours qui restent</b> (prélèvements déjà retirés).<br>• <b>Pas ton compte</b> (lui, c'est « Ton compte ») : négatif = tu dépenses plus que tu ne gagnes ce mois-ci.<br>• « Jusqu'à » : si tu ne dépenses plus rien d'ici la fin du mois."],
-  budgets: ["MES BUDGETS", "• <b>En haut</b> : dépensé / total de tes budgets du mois (ex. 282 € / 769 € · 488 € restants).<br>• <b>Chaque budget</b> : « ce mois 18 / 65 € » + petite jauge (grise si « Sans alerte ») ; tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>.<br>• <b>Rythme</b> : 100 €/mois, le 15 → 50 € prévus ; dépensé 70 → « ▲ 20 € au-dessus ».<br>• <b>Annuels</b> (coiffeur, voyage…) : dépassés seulement au-delà du <b>total de l'année</b>. « ce mois 30 / 80 € » = part du mois (960 € ÷ 12), simple repère ; « ✓ au rythme de l'année » ou « ⚠ plus vite que l'année » = comparé à la part de l'année déjà écoulée.<br>• <b>Gains et reventes</b> (« Revente jeux de société »…) : déduits du budget du même nom, ex. « mises 146 € · gains 120 € · net 26 € » : seul le net compte.<br>• Touche un budget pour voir ses lignes et le bilan de l'année."],
+  budgets: ["MES BUDGETS", (ECRAN_BUDGETS ? "• <b>Changer un montant</b> : ⚙ Réglages › Mes budgets.<br>" : "") + "• <b>En haut</b> : dépensé / total de tes budgets du mois (ex. 282 € / 769 € · 488 € restants).<br>• <b>Chaque budget</b> : « ce mois 18 / 65 € » + petite jauge (grise si « Sans alerte ») ; tampon <b>TENU</b>, <b>LIMITE</b> ou <b>DÉPASSÉ</b>.<br>• <b>Rythme</b> : 100 €/mois, le 15 → 50 € prévus ; dépensé 70 → « ▲ 20 € au-dessus ».<br>• <b>Annuels</b> (coiffeur, voyage…) : dépassés seulement au-delà du <b>total de l'année</b>. « ce mois 30 / 80 € » = part du mois (960 € ÷ 12), simple repère ; « ✓ au rythme de l'année » ou « ⚠ plus vite que l'année » = comparé à la part de l'année déjà écoulée.<br>• <b>Gains et reventes</b> (« Revente jeux de société »…) : déduits du budget du même nom, ex. « mises 146 € · gains 120 € · net 26 € » : seul le net compte.<br>• Touche un budget pour voir ses lignes et le bilan de l'année."],
   moisSuiv: ["COMPTER POUR LE MOIS PROCHAIN", "• La ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> : une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Déjà dans Prévu ? Ne la note pas en plus.<br>• Le bouton apparaît les <b>derniers jours du mois</b> : ⚙ Réglages › Au quotidien › Options avancées › Compter pour le mois prochain (5, 10, 15 jours ou tout le mois). Changer ce réglage ne déplace jamais une ligne déjà notée."],
   reel: ["MONTANT RÉEL", "Ligne prévue dans l'Échéancier, mais montant différent ce mois-ci ?<br>• Tape le montant <b>vraiment reçu ou payé</b> : l'écart va au Journal, ce mois-là seulement.<br>• Ex. salaire prévu 1 800,00 €, reçu 1 837,88 € → écart <b>+37,88 €</b>.<br>• Un écart ne casse jamais un jour sans dépense."],
   livretsEch: ["SUR QUEL COMPTE", "Le livret où part ce virement (écrit dans le libellé, ex. « LDDS · Japon »).<br>• <b>Livret A, LDDS, LEP</b> : recopié tout seul chaque mois dans ton <b>Portefeuille &amp; Épargne</b>, le jour du virement (dans l'heure).<br>• <b>Autre placement</b> : rien n'est recopié."],
@@ -2470,7 +2473,7 @@ function carteDepart() { if (!avantDebut()) return ''; const pm = departMois(), 
 // (9.147) Check-up de démarrage (appli commune sans tableur) : 5 gestes, cochés tout seuls quand ils sont faits ; « masquer » le range pour de bon.
 // (9.147) Tuile Réglages › « Pour aller plus loin » : les étapes suivantes, une par une, à cocher à la main (ou toutes seules quand l'appli le voit).
 const LOIN = [
-  ['cats', 'Mes catégories', 'Dans Réglages, touche Catégories et budgets : renomme, ajoute les tiennes (8 places libres) et mets une ★ sur tes favorites.', 'Régler'],
+  ['cats', 'Mes catégories', 'Dans Réglages, touche ' + OU_CAT + ' : renomme, ajoute les tiennes (8 places libres) et mets une ★ sur tes favorites.', 'Régler'],
   ['ess', 'Mes essentiels', 'Touche une catégorie, puis « Ne casse pas mes séries » : coche les dépenses obligatoires (courses, coiffeur…). Elles ne cassent pas tes jours sans dépense.', 'Régler'],
   ['tir', 'Une tirelire', 'Pour un projet : voyage, permis, ordinateur. Le cochon se remplit chaque fois que tu mets de côté.', 'Créer'],
   ['cote', 'Mettre de côté', 'Touche +, puis Épargne, puis choisis ta tirelire sous « Pour un projet ». Pour un virement chaque mois : ouvre la tirelire et touche ↻ Programmer.', ''],
@@ -2822,8 +2825,8 @@ function sectionsModeEmploi() {
       ['↓', 'ACTUALISER', "Tire l'écran vers le bas pour récupérer ce qui a changé dans le fichier (ou sur un autre téléphone). Tes saisies pas encore envoyées sont gardées."]]],
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
-      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS MES SÉRIES', "Ex. Courses cochée : faire les courses ne casse plus un jour sans dépense (les montants comptent toujours dans tes budgets).<br>• <b>Où</b> : Réglages › Catégories et budgets › fiche, case « Ne casse pas mes séries » (cochée d'office pour une nouvelle catégorie comme Coiffeur ; 🔗 = cochée), ou toutes en bas de Stats › Progrès › Défis.<br>• En haut les plus adaptées (courses, cantine, santé, transports, soins, « Sans alerte ») ; cocher une dépense plaisir facilite tes séries.<br>• Compte <b>à partir d'aujourd'hui</b> : les jours passés ne bougent pas.<br>• <b>Pour qu'un jour compte</b> : une dépense saisie (courses comprises) dans la semaine avant ou après ; un budget vide ne gagne rien.<br>• <b>Casse une journée</b> : dépense courante (courses, sorties, divers…) ou charge fixe <b>saisie à la main</b> (abonnement pris en plus…).<br>• <b>Ne la casse jamais</b> : prélèvements de l'Échéancier, lignes « Écart … », revenus, épargne, catégories cochées ici.<br>• Une journée ne compte qu'une fois terminée (le lendemain)."],
-      ['📅', 'CHAQUE MOIS', "En haut des Réglages :<br>• Contrôle du solde (✓ une fois fait pour le mois).<br>• <b>Catégories et budgets</b> : touche-en une (budget, nom, groupe, « Ne casse pas mes séries », retirer).<br>• <b>+ NOUVELLE CATÉGORIE</b> : tout en bas.<br>• <b>Conseils budgets</b> s'il y en a (ex. « Restaurants dépassé 4 mois sur 6 » → Passer à 105 €).<br>• Dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, et repliées sous « Options avancées » : montant réel, écart de solde en dépense, reçu en avance (allumé : salaire reçu avant le 1er, « 📅 Compter pour le mois prochain » tout le mois pour épargne, revenus et dépenses ; coupé : les 10 derniers jours seulement)." + (claudeDispo() ? "<br>• <b>Accès Claude</b> (Options avancées) : Claude lit ton budget, ajoute et corrige des lignes quand tu le lui demandes. Pour l'arrêter : même endroit." : '')],
+      ['🧺', 'CATÉGORIES QUI NE CASSENT PAS MES SÉRIES', "Ex. Courses cochée : faire les courses ne casse plus un jour sans dépense (les montants comptent toujours dans tes budgets).<br>• <b>Où</b> : Réglages › " + OU_CAT + " › fiche, case « Ne casse pas mes séries » (cochée d'office pour une nouvelle catégorie comme Coiffeur ; 🔗 = cochée), ou toutes en bas de Stats › Progrès › Défis.<br>• En haut les plus adaptées (courses, cantine, santé, transports, soins, « Sans alerte ») ; cocher une dépense plaisir facilite tes séries.<br>• Compte <b>à partir d'aujourd'hui</b> : les jours passés ne bougent pas.<br>• <b>Pour qu'un jour compte</b> : une dépense saisie (courses comprises) dans la semaine avant ou après ; un budget vide ne gagne rien.<br>• <b>Casse une journée</b> : dépense courante (courses, sorties, divers…) ou charge fixe <b>saisie à la main</b> (abonnement pris en plus…).<br>• <b>Ne la casse jamais</b> : prélèvements de l'Échéancier, lignes « Écart … », revenus, épargne, catégories cochées ici.<br>• Une journée ne compte qu'une fois terminée (le lendemain)."],
+      ['📅', 'CHAQUE MOIS', "En haut des Réglages :<br>• Contrôle du solde (✓ une fois fait pour le mois).<br>" + (ECRAN_BUDGETS ? "• <b>Mes budgets</b> : tape le montant à côté de la catégorie ; touche « /mois » pour un budget à l'année. « Ranger mes catégories » : noms, ordre, favoris, nouvelle catégorie.<br>" : "• <b>Catégories et budgets</b> : touche-en une (budget, nom, groupe, « Ne casse pas mes séries », retirer).<br>") + "" + (ECRAN_BUDGETS ? "" : "• <b>+ NOUVELLE CATÉGORIE</b> : tout en bas.<br>") + "• <b>Conseils budgets</b> s'il y en a (ex. « Restaurants dépassé 4 mois sur 6 » → Passer à 105 €).<br>• Dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, et repliées sous « Options avancées » : montant réel, écart de solde en dépense, reçu en avance (allumé : salaire reçu avant le 1er, « 📅 Compter pour le mois prochain » tout le mois pour épargne, revenus et dépenses ; coupé : les 10 derniers jours seulement)." + (claudeDispo() ? "<br>• <b>Accès Claude</b> (Options avancées) : Claude lit ton budget, ajoute et corrige des lignes quand tu le lui demandes. Pour l'arrêter : même endroit." : '')],
       S.mode === 'tel' ? ['⤓', 'TABLEAU DE TES DÉPENSES', "Réglages › « Télécharger mes dépenses » : toutes tes lignes dans un tableau, pour Excel ou Google Sheets."] : ['⤓', 'COPIE EXCEL', "Réglages › Mon fichier et aide › « Télécharger une copie (Excel) » : une copie de ton fichier Google, à garder de côté au cas où (il faut être connecté à ton compte Google dans le navigateur)."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : salaire moyen des 3 derniers mois ÷ tes heures de contrat. Change les heures par semaine ou saisis un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Ferme la fenêtre ouverte, puis revient à l'accueil ; ne fait jamais sortir de l'appli (pour quitter : bouton ou geste « accueil » du téléphone)."],
@@ -2839,10 +2842,10 @@ function rendreModeEmploi() {
     ${o ? `<div style="margin-top:2px">${L.map(ligneTuto).join('')}</div>` : ''}`; }).join('')}
     <button class="go" data-act="${f.retour ? 'go:' + f.retour : 'close'}" style="margin-top:20px">COMPRIS</button>`;
 }
-function fermer() { const rs = S.retourSaisie; S.retourSaisie = null; if (rs && S.form && S.form.mode === 'solde') { S.form = rs; rendreForm(); majEspHint(); return; } // (9.90) retrait noté depuis la saisie : on y revient sans rien perdre
+function fermer() { envoyerBudgets(true); const rs = S.retourSaisie; S.retourSaisie = null; if (rs && S.form && S.form.mode === 'solde') { S.form = rs; rendreForm(); majEspHint(); return; } // (9.90) retrait noté depuis la saisie : on y revient sans rien perdre
   const rt = S.retourTir; S.retourTir = null; if (rt && tirelires().some(t => t.n === rt)) { S.form = { mode: 'tirdetail', n: rt }; rendreForm(); return; } // (9.54) saisie ouverte depuis une tirelire → on y revient (la pièce tombe)
   const ro = S.retourObj; S.retourObj = null; if (ro) { S.form = { mode: 'objdetail', y: ro }; rendreForm(); setTimeout(() => { if (S.form && S.form.mode === 'objdetail') rendreForm(); }, 0); return; } // 9.36 : fiche ouverte depuis le détail de l'objectif → on y revient
-  $('#veil').classList.remove('on'); $('#sheet').classList.remove('on'); S.form = null; if (S.majEnAttente) { S.majEnAttente = false; setTimeout(() => rafraichir(true), 0); } }
+  $('#veil').classList.remove('on'); $('#sheet').classList.remove('on'); S.form = null; S._budAdd = []; S._budTous = false; if (S.majEnAttente) { S.majEnAttente = false; setTimeout(() => rafraichir(true), 0); } }
 // (L4) Montant affiché avec espace des milliers (« 1 250,5 € ») : la valeur saisie (f.montant) ne change pas
 const montantAff = s => { const [a, d] = String(s || '0').split(','); return a.replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0') + (d != null ? ',' + d : '') + '\u00a0€'; };
 function montantNum() { const n = parseFloat(String(S.form.montant).replace(',', '.')); return isFinite(n) ? n : 0; }
@@ -2883,9 +2886,9 @@ function majReelSaisie(inp) {
   if (go) { go.dataset.act = 'reel-saisie'; go.dataset.id = inp.dataset.id; go.dataset.ecart = '1'; go.textContent = Math.abs(d) < 0.005 ? 'RIEN À NOTER' : `NOTER L'ÉCART DE ${d > 0 ? '+' : '−'}${e2(Math.abs(d))} €`; }
 }
 function rendreForm() {
-  const f = S.form; if (!f) return;
+  envoyerBudgets(); const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { compte: rendreCompte, claude: rendreClaude, abo: rendreAbo, file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, plus: rendrePlus, synchro: rendreSynchro, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { compte: rendreCompte, claude: rendreClaude, abo: rendreAbo, file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, plus: rendrePlus, synchro: rendreSynchro, reglages: rendreReglages, budgets: ECRAN_BUDGETS ? rendreMesBudgets : rendreBudgets, ranger: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -2932,7 +2935,7 @@ function rendreForm() {
       ${livretsLies() ? (() => { const cur = livretDe(f.lib); return `<div class="grp" style="margin:4px 0">SUR QUEL COMPTE ${qi('livrets')}</div><div class="chips" style="margin:0 0 4px">${LIVRETS.map(n => `<button class="chip ${cur === n ? 'on' : ''}" data-act="livret" data-n="${n}">${n}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="livret" data-n="">Autre placement</button></div><div class="note" style="display:block;margin:0 0 8px">${cur ? `↪ Recopié tout seul dans ton fichier <b>Portefeuille &amp; Épargne</b> (${cur}, ${f.sens === 'retrait' ? 'retrait' : 'apport'}) dans l'heure${compteLie() ? ', une fois ce suivi relié à ton compte' : ''}. Corrige ou supprime la ligne ici : la copie suit.` : 'PEA, assurance vie, crypto… : rien n’est recopié, tu le notes toi-même dans ton portefeuille.'}</div>`; })() : ''}
       ${(() => { const A = tirelires().filter(t => !t.f), cur = tirelireDe(f.lib, A); if (!A.length) return f.sens === 'retrait' ? '' : `<button class="lnk" data-act="tir-new-saisie" style="display:block;margin:0 0 8px">🐷 CRÉER UNE TIRELIRE OU UN LIVRET ›</button>`; return `<div class="grp" style="margin:4px 0">${A.some(t => t.liv) ? 'PROJET OU LIVRET' : 'POUR UN PROJET'} ${qi('projet')}</div><div class="chips" style="margin:0 0 8px">${A.map(t => `<button class="chip ${cur && cur.n === t.n ? 'on' : ''}" data-act="tir-pick" data-n="${esc(t.n)}">${icoTirSp(t)}${esc(t.n)}</button>`).join('')}<button class="chip ${cur ? '' : 'on'}" data-act="tir-pick" data-n="">Aucun</button>${f.sens === 'retrait' ? '' : `<button class="chip" data-act="tir-new-saisie" style="border-style:dashed">+ Nouvelle</button>`}</div>`; })()}
       ${blocMoisSuivant(f)}
-      ${f.sens === 'retrait' && !catsDuType('Épargne', 'retrait').length ? `<div class="note" style="display:block;margin:-2px 0 8px;color:var(--bad)">Aucune catégorie de retrait dans ton fichier : ajoute une catégorie « Retrait d'épargne » (groupe Épargne) dans ⚙ Réglages › Catégories et budgets.</div>` : ''}` : ''}
+      ${f.sens === 'retrait' && !catsDuType('Épargne', 'retrait').length ? `<div class="note" style="display:block;margin:-2px 0 8px;color:var(--bad)">Aucune catégorie de retrait dans ton fichier : ajoute une catégorie « Retrait d'épargne » (groupe Épargne) dans ⚙ Réglages › ${OU_CAT}.</div>` : ''}` : ''}
     <div class="fsp" id="fsp"></div>
     <input class="libin" id="lib" placeholder="Libellé (facultatif)" value="${esc(f.lib)}" autocomplete="off" maxlength="80" enterkeyhint="done">
     <div class="chips" id="libsug" style="margin:-4px 0 8px;${sugH ? '' : 'display:none'}">${sugH}</div>
@@ -3196,27 +3199,88 @@ function enregistrerEch(stop) {
 /* ================= V2 · RÉGLAGES ================= */
 function ouvrirReglages() { S.form = { mode: 'reglages' }; rendreForm(); ouvrirSheet(); }
 /* ---- budgets ---- */
+// (essai, maquette validée par Théo le 02/01/2027) « Mes budgets » : seulement les catégories qui ont un budget, montant tapé dans la liste.
+// Un budget est toujours rangé par mois (c.budget) ; « /an » n'est qu'un affichage (× 12), comme avant. Rien n'est envoyé si rien n'a changé.
+S._budPer = {};
+const estBudget = c => VAR.includes(c.groupe) && c.type === 'Dépense';
+const suiviDe = c => c.budget > 0 ? c.suivi : S._budPer[c.nom] || (debutant() ? 'Mensuel' : c.suivi || 'Mensuel'); // sans budget : le suivi d'avant est gardé
+const annuelDe = c => suiviDe(c) === 'Annuel', montantBud = c => !(c.budget > 0) ? '' : annuelDe(c) ? String(Math.round(c.budget * 12)) : c.budget % 1 ? c.budget.toFixed(2).replace('.', ',') : String(c.budget);
+const lireMontant = t => { const x = String(t).replace(/[\s€]/g, ''); return x === '' ? 0 : /^(\d{1,3}(\.\d{3})+|\d+)([.,]\d{0,2})?$|^[.,]\d{1,2}$/.test(x) ? numMilliers(x) : NaN; };
+function noterBudget(c, mois, suivi) { // change le budget à l'écran ; l'envoi attend la fin de la frappe (envoyerBudgets)
+  const av = S._budAv = S._budAv || {}; if (!av[c.nom]) av[c.nom] = { b: c.budget || 0, s: c.suivi };
+  if (mois > 0) { c.budget = Math.round(mois * 100) / 100; c.suivi = suivi; } else { c.budget = null; S._budPer[c.nom] = suivi; }
+  av[c.nom].nb = c.budget; av[c.nom].ns = suivi; memo = new Map();
+}
+function envoyerBudgets(ferme) {
+  const av = S._budAv; if (!av) return; S._budAv = null; let n = 0; const faits = [];
+  Object.keys(av).forEach(nom => { const c = cats().find(x => x.nom === nom); if (!c) return;
+    c.budget = av[nom].nb; if (c.budget) c.suivi = av[nom].ns; // données relues pendant la frappe : ce qui est tapé reste
+    if ((c.budget || 0) === av[nom].b && (c.suivi === av[nom].s || !c.budget)) return;
+    n++; faits.push(nom); appel('budget', { nom, budget: c.budget || 0, suivi: c.suivi || 'Mensuel' }); });
+  if (!n) return; sauver(); rendre(true);
+  if (ferme) { toast(n > 1 ? 'Budgets enregistrés' : 'Budget enregistré'); return; }
+  document.querySelectorAll('#sheetIn .mbi').forEach(i => { if (!faits.includes(i.dataset.cat)) return; const z = i.closest('.mbl').querySelector('small'), c = cats().find(x => x.nom === i.dataset.cat); z.textContent = '✓ enregistré'; z.className = 'c-ok'; setTimeout(() => { if (z.className === 'c-ok') { z.className = ''; z.textContent = sousBudget(c); } }, 2000); });
+}
+addEventListener('pagehide', () => envoyerBudgets()); document.addEventListener('visibilitychange', () => { if (document.hidden) envoyerBudgets(); });
+// Ce que la catégorie coûte d'habitude : moyenne des 6 derniers mois terminés (au moins 2 mois avec des lignes), sans les prélèvements
+function habitude(c) {
+  let [y, m] = reculer(now.getFullYear(), now.getMonth() + 1), t = 0, n = 0;
+  for (let i = 0; i < 6; i++) { if (S.journal.some(e => !e.deleted && e.y === y && e.m === m)) { const p = calc(y, m).par[c.nom]; t += p ? p.j : 0; n++; } [y, m] = reculer(y, m); }
+  return n >= 2 && t / n >= 0.5 ? t / n : null;
+}
+const sousBudget = c => { const h = habitude(c), L = []; if (annuelDe(c) && c.budget > 0) L.push(habitude(c) ? e0(c.budget) + '/mois' : 'soit ' + e0(c.budget) + ' par mois'); if (c.budget > 0 && c.suivi === 'Sans alerte') L.push('sans alerte'); if (h) L.push("d'habitude " + e0(h) + (L.length ? '' : ' par mois')); return L.join(' · '); };
+function teteBudgets() { // chiffres du mois prochain, comme le ticket de l'ancien écran
+  const { b, bpt, marge } = margeBudgets(), prevus = b.budVar - bpt, trop = marge < -0.5;
+  if (!(b.rev > 0)) return `<div class="mbt"><div class="grp" style="margin:0">BUDGETS PRÉVUS PAR MOIS</div><div class="mbg">${e0(b.budVar)}</div><div class="note" style="display:block;margin:4px 0 0">Avec ton revenu, l'appli dira ce qu'il te reste à répartir.</div><button class="lnk" data-act="pas-go" data-id="rev" style="padding:10px 0 4px">Ajouter mon revenu ›</button></div>`;
+  return `<div class="mbt"><div class="grp" style="margin:0">${trop ? 'TROP PRÉVU' : 'À RÉPARTIR'} LE MOIS PROCHAIN</div><div class="mbg ${trop ? 'c-bad' : 'c-ok'}">${trop ? '−' + e0(-marge) : e0(marge)}</div>
+    <div class="bar" style="margin:6px 0 8px"><i style="width:${b.dispo > 0 ? Math.max(0, Math.min(100, prevus / b.dispo * 100)) : 100}%;background:var(--${trop ? 'bad' : 'ok'})"></i></div>
+    <div class="note" style="display:block;margin:0">${e0(b.dispo)} après charges, ${e0(prevus)} déjà prévus${bpt > 0.5 ? `<br>+ ${e0(bpt)} payés par tes tirelires` : ''}</div></div>`;
+}
+const ligneReste = () => { const { b, marge } = margeBudgets(); return b.rev > 0 ? (marge < -0.5 ? 'Trop prévu : ' + e0(-marge) : 'Reste à répartir : ' + e0(marge)) : 'Prévus : ' + e0(b.budVar) + ' par mois'; };
+function rendreMesBudgets() {
+  const add = S._budAdd || [], T = cats().filter(estBudget), L = T.filter(c => c.budget > 0 && !add.includes(c.nom)).concat(add.map(n => T.find(c => c.nom === n)).filter(Boolean)),
+    libres = T.filter(c => !L.includes(c)).map((c, i) => [c, usage(c.nom), i]).sort((a, b) => b[1] - a[1] || a[2] - b[2]).map(x => x[0]), vis = S._budTous ? libres : libres.slice(0, 5), nc = nbConseils();
+  $('#sheetIn').innerHTML = (S._budDe ? enteteSheet('RÉGLAGES', S._budDe) + '<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">MES BUDGETS</div>' : enteteSheet('MES BUDGETS')) + `<div class="mbfz"><div class="mbf mono" id="mbfix">${ligneReste()}</div></div><div id="mbtete">${teteBudgets()}</div>
+    ${nc ? `<button class="opt" data-act="go:conseils"><span>💡 ${nc} conseil${nc > 1 ? 's' : ''} pour ajuster tes budgets</span><span>›</span></button>` : ''}
+    ${L.map(c => { const an = annuelDe(c), per = suiviDe(c) === 'Sans alerte' ? '' : 1; return `<div class="mbl"><button class="mbn" data-act="cat-open" data-cat="${esc(c.nom)}"><span>${esc(c.nom)}</span><small>${sousBudget(c)}</small></button>
+      <span class="mbv"><input class="mbi" data-cat="${esc(c.nom)}" inputmode="decimal" enterkeyhint="done" autocomplete="off" placeholder="0" aria-label="Budget ${esc(c.nom)} en euros ${an ? 'par an' : 'par mois'}" value="${montantBud(c)}"><span>€</span>${per ? `<button data-act="mb-per" data-cat="${esc(c.nom)}" aria-label="${an ? 'Par an. Passer à un budget par mois' : 'Par mois. Passer à un budget par an'}">${an ? '/an' : '/mois'}</button>` : '<span class="mbp">/mois</span>'}</span></div>`; }).join('')}
+    ${libres.length ? `<div class="grp" style="margin:20px 0 8px">${L.length ? 'AJOUTER UN BUDGET' : 'CHOISIS UNE CATÉGORIE'}</div><div class="chips mbc">${vis.map(c => `<button class="chip" data-act="mb-add" data-cat="${esc(c.nom)}">+ ${esc(c.nom)}</button>`).join('')}${libres.length > 5 ? `<button class="chip" data-act="mb-tous" style="border-style:solid">${S._budTous ? 'Moins ▴' : 'Toutes ▾'}</button>` : ''}</div>` : ''}
+    <div class="note" style="display:block;margin-top:10px">${L.length < 3 ? 'Deux ou trois suffisent pour commencer. ' : ''}Une catégorie sans budget se note quand même.</div>
+    ${L.length ? '<button class="go" data-act="close" style="margin-top:16px">TERMINÉ</button>' : ''}
+    <button class="opt" data-act="go:ranger" style="margin-top:14px"><span>Ranger mes catégories<br><small class="muted" style="font-size:12px">noms, ordre, favoris, nouvelle catégorie</small></span><span>›</span></button>`;
+  document.querySelectorAll('#sheetIn .mbi').forEach(i => {
+    i.addEventListener('input', () => { const c = cats().find(x => x.nom === i.dataset.cat), sm = i.closest('.mbl').querySelector('small'); if (!c) return; const v = lireMontant(i.value), sv = suiviDe(c);
+      if (isNaN(v)) { const av = (S._budAv || {})[c.nom]; if (av) { c.budget = av.b || null; c.suivi = av.s; delete S._budAv[c.nom]; memo = new Map(); } sm.className = 'c-bad'; sm.textContent = 'montant à corriger (ex. 250)'; } // rien d'à moitié tapé n'est enregistré
+      else { noterBudget(c, sv === 'Annuel' ? v / 12 : v, sv); sm.className = ''; sm.textContent = sousBudget(c); }
+      $('#mbtete').innerHTML = teteBudgets(); $('#mbfix').textContent = ligneReste(); });
+    i.addEventListener('change', () => envoyerBudgets());
+    i.addEventListener('focus', () => i.select());
+    i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); i.blur(); } }); });
+  const sh = $('#sheet'), colle = () => { const f = $('#mbfix'), t = $('#mbtete'); if (f && t) f.classList.toggle('on', t.getBoundingClientRect().bottom < sh.getBoundingClientRect().top + 20); }; sh.onscroll = colle;
+  if (S.catScroll != null) { const y = S.catScroll; S.catScroll = null; setTimeout(() => { sh.scrollTop = y; }, 0); } // retour d'une fiche : même place
+}
 function rendreBudgets() {
   const l = cats().filter(c => VAR.includes(c.groupe) && c.type === 'Dépense');
   const tot = l.reduce((s, c) => s + (c.budget > 0 ? c.budget : 0), 0);
   const { nm, b, bpt, marge } = margeBudgets(); // (9.72) un budget payé par une tirelire n'est pas retiré deux fois
-  let h = enteteSheet('RÉGLAGES', 'reglages') + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">CATÉGORIES ET BUDGETS</div>
-    <div class="ticket" style="margin-top:10px${debutant() ? ';display:none' : ''}">
+  const rg = ECRAN_BUDGETS; // (essai) ici : ranger seulement, les montants sont dans « Mes budgets »
+  let h = (rg ? enteteSheet('MES BUDGETS', 'budgets') : enteteSheet('RÉGLAGES', 'reglages')) + `<div class="mono" style="font-size:12px;letter-spacing:2px;margin-top:6px">${rg ? 'RANGER MES CATÉGORIES' : 'CATÉGORIES ET BUDGETS'}</div>
+    <div class="ticket" style="margin-top:10px${rg ? ';display:none' : ''}">
       <div class="tl"><span>DISPO APRÈS CHARGES (${MC[nm - 1].toUpperCase()})</span><span>${e2(b.dispo)}</span></div>
       <div class="tl"><span>BUDGETS DU MOIS</span><span>${neg2(b.budVar)}</span></div>
       ${bpt > 0.5 ? `<div class="tl"><span>DONT PAYÉS PAR TES TIRELIRES</span><span>+${e2(bpt)}</span></div>` : ''}
       <hr class="dash"><div class="tl tot"><span>MARGE</span><span class="${marge < 0 ? 'c-bad' : 'c-ok'}">${marge >= 0 ? '+' : ''}${e2(marge)}</span></div></div>
-` + (() => { const n = nbConseils(); return n ? `<button class="opt" data-act="go:conseils" style="margin-top:10px"><span>💡 ${n} conseil${n > 1 ? 's' : ''} pour ajuster tes budgets<br><small class="muted" style="font-size:12px">d'après tes derniers mois</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">voir ›</span></button>` : ''; })(); // (9.85, Théo) les conseils dans un écran à part : la liste des catégories arrive tout de suite
+` + (() => { const n = rg ? 0 : nbConseils(); return n ? `<button class="opt" data-act="go:conseils" style="margin-top:10px"><span>💡 ${n} conseil${n > 1 ? 's' : ''} pour ajuster tes budgets<br><small class="muted" style="font-size:12px">d'après tes derniers mois</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">voir ›</span></button>` : ''; })(); // (9.85, Théo) les conseils dans un écran à part : la liste des catégories arrive tout de suite
   // (9.83, Théo) Un seul écran « Catégories et budgets » : toutes les catégories, leur budget, ★ et ordre ; toucher un nom ouvre sa fiche complète.
   const parG = {}, pins = LS.get('pins', []), exS = exclusSerie(); cats().forEach(c => (parG[c.groupe || 'Sans groupe'] = parG[c.groupe || 'Sans groupe'] || []).push(c));
-  h += debutant() ? `<div class="note" style="display:block">Touche une catégorie, par exemple <b>Courses</b>, puis tape ton budget par mois. Deux ou trois suffisent pour commencer.</div>` : `<div class="note">Touche une catégorie pour changer son budget, son nom, son groupe, ou cocher « Ne casse pas mes séries » (🔗). ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
+  h += rg ? `<div class="note" style="display:block">Touche un nom pour le changer. ☆ met la catégorie en tête quand tu notes une dépense, les flèches changent l'ordre.</div>` : `<div class="note">Touche une catégorie pour changer son budget, son nom, son groupe, ou cocher « Ne casse pas mes séries » (🔗). ★ la met en tête de la saisie, les flèches règlent l'ordre.</div>`;
   const connus = VAR.concat(GROUPES.filter(g => !VAR.includes(g)), ['Avances', 'Sans groupe']); // les groupes avec un budget d'abord
   connus.concat(Object.keys(parG).filter(g => !connus.includes(g))).forEach(g => {
     const z = parG[g]; if (!z) return;
     h += `<div class="grp" style="margin-top:16px">${esc(g.toUpperCase())}</div>`;
     z.forEach((c, i) => {
       const pin = pins.includes(c.nom), bud = VAR.includes(c.groupe) && c.type === 'Dépense';
-      const sous = (bud ? (c.budget > 0 ? e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : (usage(c.nom) ? 'utilisée ' + usage(c.nom) + ' fois' : 'pas encore utilisée'))
+      const sous = (bud ? (c.budget > 0 ? rg && c.suivi === 'Annuel' ? e0(c.budget * 12) + ' par an' : e0(c.budget) + ' · ' + esc((c.suivi || '').toLowerCase()) : 'pas de budget') : (usage(c.nom) ? 'utilisée ' + usage(c.nom) + ' fois' : 'pas encore utilisée'))
         + (VAR.includes(c.groupe) && exS.includes(c.nom) && !debutant() ? ' · 🔗 ne casse pas mes séries' : ''); // (9.85) vu d'un coup d'œil
       h += `<div class="crow"><button class="mv" data-act="pin" data-cat="${esc(c.nom)}" aria-label="Épingler" style="color:${pin ? 'var(--warn)' : 'var(--ink3)'};font-size:16px">${pin ? '★' : '☆'}</button><button class="nm" data-act="cat-open" data-cat="${esc(c.nom)}"><div>${esc(c.nom)}</div><div class="c mono" style="font-size:11px;color:var(--ink3)">${sous}</div></button>
         <button class="mv" data-act="cat-mv" data-cat="${esc(c.nom)}" data-d="-1" aria-label="Monter" ${i === 0 ? 'style="visibility:hidden"' : ''}>▲</button>
@@ -3240,22 +3304,18 @@ function ouvrirCat(nom) {
   const c = nom ? cats().find(x => x.nom === nom) : null;
   S.form = c ? { mode: 'catedit', ancien: c.nom, nom: c.nom, groupe: c.groupe, arm: false, cible: null, budget: c.budget > 0 ? txtNum(c.budget) : '', suivi: c.suivi || 'Mensuel', ex: exclusSerie().includes(c.nom), exTouche: true }
     : { mode: 'catedit', ancien: null, nom: '', groupe: 'Loisirs', budget: '', suivi: 'Annuel', arm: false, ex: false, exTouche: false }; // (9.83) budget et séries dans la même fiche
+  if (ECRAN_BUDGETS && c && c.budget > 0) S.form.budget = c.suivi === 'Annuel' ? String(Math.round(c.budget * 12)) : S.form.budget;
   S.form.b0 = S.form.budget; S.form.s0 = S.form.suivi; S.form.ex0 = S.form.ex; // (9.83) on n'envoie que ce que la personne a changé
-  if (c && debutant()) { S.form.simple = true; if (!(c.budget > 0)) S.form.suivi = 'Mensuel'; }
   rendreForm(); $('#sheet').scrollTop = 0; // (9.84) la fiche s'ouvre en haut, budget visible (sinon elle gardait la position de la liste)
 }
 function rendreCatEdit() {
   const f = S.form, n = f.ancien ? usage(f.ancien) : 0;
-  if (f.simple && VAR.includes(f.groupe)) { // (essai) premiers jours : le montant et rien d'autre
-    $('#sheetIn').innerHTML = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + `<div class="past" style="margin-top:14px">${esc(f.nom)}</div><div class="note" style="display:block;margin:4px 0 8px">Combien veux-tu dépenser au maximum chaque mois ?</div>
-    <input class="libin" data-f="budget" inputmode="decimal" placeholder="Budget par mois en €" value="${esc(f.budget)}" style="margin-top:0"><div class="err" id="ferr"></div><button class="go" data-act="cat-save">ENREGISTRER</button><button class="lnk" data-act="cat-plus" style="display:block;margin:16px 0 4px">Plus de choix (nom, budget à l'année…) ›</button>`;
-    lierChamps(); $('#sheetIn [data-f=budget]').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); enregistrerCat(); } }); return; }
-  const blocBud = VAR.includes(f.groupe) ? `<div class="grp" style="margin-top:14px">BUDGET PAR MOIS${f.ancien ? '' : ' (FACULTATIF)'}</div>
-    <input class="libin" data-f="budget" inputmode="decimal" placeholder="Budget par mois en €" value="${esc(f.budget)}" style="margin-top:0">
+  const blocBud = VAR.includes(f.groupe) ? `<div class="grp" style="margin-top:14px">BUDGET PAR ${ECRAN_BUDGETS && f.suivi === 'Annuel' ? 'AN' : 'MOIS'}${f.ancien ? '' : ' (FACULTATIF)'}</div>
+    <input class="libin" data-f="budget" inputmode="decimal" placeholder="Budget par ${ECRAN_BUDGETS && f.suivi === 'Annuel' ? 'an' : 'mois'} en €" value="${esc(f.budget)}" style="margin-top:0">
     <div class="seg" style="margin-top:0">${['Mensuel', 'Annuel', 'Sans alerte'].map(q => `<button class="${f.suivi === q ? 'on' : ''}" data-act="cat-suivi" data-t="${q}">${q.toUpperCase()}</button>`).join('')}</div>
     <div class="note" style="margin-top:6px">Mensuel : repart à zéro chaque mois. Annuel : ce que tu n'as pas dépensé se reporte, dépassé seulement au-delà du total de l'année. Sans alerte : suivi sans tampon.</div>
     <div class="opt" style="margin-top:10px${debutant() ? ';display:none' : ''}"><span>Ne casse pas mes séries<br><small class="muted" style="font-size:12px">pour une dépense obligatoire (coiffeur, pharmacie…) : elle ne te fait pas perdre ton jour sans dépense, à partir d'aujourd'hui</small></span><button class="tgl ${f.ex ? 'on' : ''}" id="catEx" data-act="cat-ex" aria-label="Ne casse pas mes séries"><i></i></button></div>` : '', budDabord = !!(f.ancien && blocBud); // (9.83) catégorie existante : le budget d'abord (réglage de chaque début de mois)
-  let h = enteteSheet('CATÉGORIES ET BUDGETS', 'budgets') + (budDabord ? blocBud.replace('margin-top:14px', 'margin-top:10px') + '<div class="grp" style="margin-top:16px">NOM</div>' : '') + `
+  const rr = ECRAN_BUDGETS && S._catRet === 'ranger'; let h = enteteSheet(rr ? 'RANGER MES CATÉGORIES' : ECRAN_BUDGETS ? 'MES BUDGETS' : 'CATÉGORIES ET BUDGETS', rr ? 'ranger' : 'budgets') + (budDabord ? blocBud.replace('margin-top:14px', 'margin-top:10px') + '<div class="grp" style="margin-top:16px">NOM</div>' : '') + `
     <input class="libin" data-f="nom" placeholder="Nom de la catégorie" value="${esc(f.nom)}" maxlength="40" style="margin-top:14px">
     <div class="grp">GROUPE</div><div class="chips">${GROUPES.map(g => `<button class="chip ${f.groupe === g ? 'on' : ''}" data-act="cat-g" data-t="${esc(g)}">${esc(g)}</button>`).join('')}</div>`;
   if (!budDabord) h += blocBud;
@@ -3306,7 +3366,7 @@ function enregistrerCat() {
   if (/libre/i.test(nom)) return ($('#ferr').textContent = 'Choisis un autre nom');
   if (nom !== f.ancien && /^[=+\-@]/.test(nom)) return ($('#ferr').textContent = 'Le nom doit commencer par une lettre ou un chiffre'); // (audit 12/12) sinon le tableur le prendrait pour une formule
   if (nom !== f.ancien && cats().some(c => c.nom.toLowerCase() === nom.toLowerCase())) return ($('#ferr').textContent = 'Ce nom existe déjà');
-  const bud = VAR.includes(f.groupe) && String(f.budget || '').trim() !== '' ? numTxt(f.budget) : 0;
+  const bud = VAR.includes(f.groupe) && String(f.budget || '').trim() !== '' ? (ECRAN_BUDGETS ? lireMontant(f.budget) / (f.suivi === 'Annuel' ? 12 : 1) : numTxt(f.budget)) : 0;
   if (isNaN(bud) || bud < 0) return ($('#ferr').textContent = 'Budget incorrect');
   if (f.ancien) {
     const c = cats().find(x => x.nom === f.ancien), gl = nom !== f.ancien && Object.entries(gainsLies()).find(o => o[1] === f.ancien); // (9.110) « Gains <ancien nom> » suit le renommage
@@ -3329,7 +3389,7 @@ function enregistrerCat() {
   if (VAR.includes(f.groupe) && f.ex !== undefined && f.ex !== f.ex0) { // (9.83) « Ne cassent pas les séries » réglé dans la fiche, à partir d'aujourd'hui (seulement si la case a changé)
     const L = exclusSerie().slice(), dedans = L.includes(nom);
     if (f.ex && !dedans) enregistrerExclus(L.concat([nom])); else if (!f.ex && dedans) enregistrerExclus(L.filter(n => n !== nom)); }
-  sauver(); memo = new Map(); S.form = { mode: 'budgets' }; rendreForm(); rendre(true);
+  sauver(); memo = new Map(); S.form = { mode: ECRAN_BUDGETS && S._catRet === 'ranger' ? 'ranger' : 'budgets' }; rendreForm(); rendre(true);
 }
 function retirerCat() {
   const f = S.form;
@@ -3339,7 +3399,7 @@ function retirerCat() {
   S.data.libres = (S.data.libres || 0) + 1;
   appel('cat-del', { nom: f.ancien, cible: f.cible || null });
   toast(f.cible ? 'Lignes déplacées, catégorie retirée' : 'Catégorie retirée');
-  sauver(); memo = new Map(); S.form = { mode: 'budgets' }; rendreForm(); rendre(true);
+  sauver(); memo = new Map(); S.form = { mode: ECRAN_BUDGETS && S._catRet === 'ranger' ? 'ranger' : 'budgets' }; rendreForm(); rendre(true);
 }
 
 /* ---- contrôle du solde ---- */
@@ -3857,7 +3917,7 @@ function rendreReglages() {
     <div class="regmois">
       <div class="grp" style="margin:0 0 8px">CHAQUE MOIS</div>
       ${gm('go:solde', '💰', 'Contrôle du solde', avantDebut() ? 'Le 1er ' + esc(MOIS[departMois().m - 1].toLowerCase()) : fait ? '✓ fait' + dj : 'À faire ce mois-ci', avantDebut() ? '' : fait ? 'c-ok' : 'afaire')}
-      ${gm('go:budgets', '📊', 'Catégories et budgets', e0(bud) + ' par mois · ' + cats().length + ' catégories')}
+      ${gm('go:budgets', '📊', ECRAN_BUDGETS ? 'Mes budgets' : 'Catégories et budgets', e0(bud) + (ECRAN_BUDGETS ? '/mois · ' : ' par mois · ') + cats().length + ' catégories')}
       ${nco ? gm('go:conseils', '💡', 'Conseils budgets', nco + ' conseil' + (nco > 1 ? 's' : '') + ' pour ajuster tes budgets') : ''}
     </div>
     <div class="grp" style="margin-top:18px">AU QUOTIDIEN</div>
@@ -3882,7 +3942,7 @@ function rendreReglages() {
     <div style="margin-top:8px"></div>${tg('acccontraste', contrasteOn(), 'Contraste renforcé', 'textes gris plus foncés')}
     ${tg('acccalme', calmeOn(), 'Moins d\'animations', 'aiguille et confettis à l\'arrêt')}
     <div class="grp" style="margin:12px 0 0;letter-spacing:1px">ORDRE DES BUDGETS SUR L'ACCUEIL</div>
-    <div class="note" style="margin:2px 0 4px;display:block">${ob === 'perso' ? 'Mon ordre : celui que tu as choisi dans Réglages › Catégories et budgets (flèches ▲▼).' : 'Les plus urgents d\'abord : ceux proches de leur limite, puis ceux déjà dépassés, puis ceux bien tenus.'}</div>
+    <div class="note" style="margin:2px 0 4px;display:block">${ob === 'perso' ? 'Mon ordre : celui que tu as choisi dans Réglages › ' + OU_CAT + ' (flèches ▲▼).' : 'Les plus urgents d\'abord : ceux proches de leur limite, puis ceux déjà dépassés, puis ceux bien tenus.'}</div>
     <div class="seg">${[['urgence', 'PLUS URGENTS'], ['perso', 'MON ORDRE']].map(([k, l]) => `<button class="${ob === k ? 'on' : ''}" data-act="ordreBud" data-t="${k}">${l}</button>`).join('')}</div>
     <div class="grp" style="margin:12px 0 0;letter-spacing:1px">ALERTE « LIMITE »</div>
     <div class="note" style="margin:2px 0 4px;display:block">Un budget affiche le tampon orange LIMITE quand tu en as dépensé ce pourcentage.</div>
@@ -7607,6 +7667,7 @@ addEventListener('popstate', () => {
   if (st) { if (st._fermer) st._fermer(); else st.remove(); }
   else if (pl && pl.classList.contains('on')) fermerPlein();
   else if ($('#sheet').classList.contains('on') && S.form && S.form.mode === 'achats' && ONGLETS_ACH.includes(S.form.retour)) { ouvrirOngletAchats(S.form.retour, true); armerRetour(); } // (9.127, utilisateur) retour des réglages → l'onglet de départ
+  else if (ECRAN_BUDGETS && $('#sheet').classList.contains('on') && S.form && ['catedit', 'ranger', 'conseils'].includes(S.form.mode) && $('#sheetIn .back')) { $('#sheetIn .back').click(); armerRetour(); }
   else if ($('#sheet').classList.contains('on')) fermer();
   else if (retourPile()) { /* (9.143) écran d'avant */ }
   else if (S.tab !== 'home') { if (S.navStats) { S.y = now.getFullYear(); S.m = now.getMonth() + 1; S.navStats = 0; } S.tab = 'home'; S.filtre.cat = null; S.filtre.grp = null; rendre(); scrollTo(0, 0); }
@@ -7684,7 +7745,7 @@ document.addEventListener('click', ev => {
     case 'allseries': S.allSeries = !S.allSeries; rendre(true); break;
     case 'story': { const sl = el.dataset.k === 'm' ? slidesMois(+el.dataset.y, +el.dataset.m) : slidesAnnee(+el.dataset.y); lancerStory(sl); break; }
     case 'debm-x': LS.set('debMoisVu', nowYM()); rendre(true); break;
-    case 'debm-bud': LS.set('conseilsVu', nowYM()); S.form = { mode: nbConseils() ? 'conseils' : 'budgets' }; rendreForm(); ouvrirSheet(); rendre(true); break; // (9.85) droit aux conseils
+    case 'debm-bud': S._budDe = null; LS.set('conseilsVu', nowYM()); S.form = { mode: nbConseils() ? 'conseils' : 'budgets' }; rendreForm(); ouvrirSheet(); rendre(true); break; // (9.85) droit aux conseils
     case 'bud-conseil': { const c = cats().find(x => x.nom === el.dataset.cat), v = +el.dataset.v; if (!c || !(v > 0)) break; c.budget = v; appel('budget', { nom: c.nom, budget: v, suivi: c.suivi || 'Mensuel' }); memo = new Map(); toast(c.nom + ' : budget passé à ' + e0(v)); S.form && S.form.mode === 'conseils' ? rendreConseils() : rendreBudgets(); rendre(true); break; }
     case 'bil-ban': LS.set('bilanVu', el.dataset.key); rendre(true); S.form = { mode: 'bilmois', y: +el.dataset.y, m: +el.dataset.m }; rendreForm(); ouvrirSheet(); break;
     case 'bilmois': S.form = { mode: 'bilmois', y: +el.dataset.y, m: +el.dataset.m }; rendreForm(); ouvrirSheet(); break;
@@ -7731,7 +7792,7 @@ document.addEventListener('click', ev => {
     case 'exclus-ok': { enregistrerExclus(S.form.ex); S._jeu = null; memo = new Map(); const r = S.form.retour; if (r) { S.form = { mode: r }; rendreForm(); } else fermer(); rendre(true); toast("Enregistré : compte à partir d'aujourd'hui"); break; }
     case 'tir-pick': { const f = S.form; f.lib = libAvecTirelire(f.lib, el.dataset.n); rendreForm(); break; }
     case 'depart-prevu': { const pm = departMois(); if (pm) { S.y = pm.y; S.m = pm.m; } S.tab = 'prevu'; rendre(); scrollTo(0, 0); break; } // (9.77)
-    case 'go-budgets': S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); break;
+    case 'go-budgets': S._budDe = null; S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); break;
     case 'dem-ok': LS.set('demOk', true); rendre(); break;
     case 'dem-prevu': S.tab = 'prevu'; rendre(); scrollTo(0, 0); break;
     case 'go:loin-dem': ouvrirReglages(); S.form = { mode: 'loin', retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
@@ -7780,7 +7841,7 @@ document.addEventListener('click', ev => {
     case 'tir-son': LS.set('sonTir', !LS.get('sonTir', true)); rendreForm(); break;
     case 'tir-dep-non': if (S.form) { S.form.tirDep = null; rendreForm(); } break;
     case 'tir-dep-pick': if (S.form) { S.form.tirDep = el.dataset.n; S.form.partage = false; S.form.especes = false; rendreForm(); } break; // (9.112)
-    case 'tir-depenser': { const n = el.dataset.n, T = tirelires(true).find(t => t.n === n); if (!T) break; if (!catsDuType('Épargne', 'retrait').length) { toast("Il te faut une catégorie de retrait d'épargne (Réglages › Catégories et budgets)"); break; }
+    case 'tir-depenser': { const n = el.dataset.n, T = tirelires(true).find(t => t.n === n); if (!T) break; if (!catsDuType('Épargne', 'retrait').length) { toast("Il te faut une catégorie de retrait d'épargne (Réglages › " + OU_CAT + ")"); break; }
       ouvrirSaisie(null); if (!S.form || S.form.mode !== 'add') break; const f = S.form; f.type = 'Dépense'; f.cat = catDepTir(T); f.tirDep = n; f.partage = false; f.lib = ''; S.retourTir = n; rendreForm(); break; } // (9.71)
     case 'tir-verser': case 'tir-retirer': { const n = el.dataset.n, ret = a === 'tir-retirer'; ouvrirSaisie(null); if (!S.form || S.form.mode !== 'add') break;
       const f = S.form, C = catsDuType('Épargne', ret ? 'retrait' : 'verser');
@@ -7826,10 +7887,11 @@ document.addEventListener('click', ev => {
     case 'mode-emploi': S.form = { mode: 'aide', ouv: [] }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; break;
     case 'go:loin': S.form = { mode: 'loin', retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'loin-chk': { const L = LS.get('loinOk', []), id = el.dataset.id; LS.set('loinOk', L.includes(id) ? L.filter(x => x !== id) : L.concat(id)); rendreLoin(); break; }
-    case 'loin-go': { const id = el.dataset.id; if (id === 'cats' || id === 'ess') { S.form = { mode: 'budgets' }; rendreForm(); } else if (id === 'tir') { S.form = { mode: 'tiredit' }; rendreForm(); } else if (id === 'fin') { ouvrirSolde(); } else { fermer(); if (id === 'jeu') { S.tab = 'stats'; S.statsVue = 'progres'; } else S.tab = 'home'; rendre(); scrollTo(0, 0); } break; }
+    case 'loin-go': { const id = el.dataset.id; if (id === 'cats' || id === 'ess') { S.form = { mode: ECRAN_BUDGETS ? 'ranger' : 'budgets' }; rendreForm(); } else if (id === 'tir') { S.form = { mode: 'tiredit' }; rendreForm(); } else if (id === 'fin') { ouvrirSolde(); } else { fermer(); if (id === 'jeu') { S.tab = 'stats'; S.statsVue = 'progres'; } else S.tab = 'home'; rendre(); scrollTo(0, 0); } break; }
     case 'go:aide': S.form = { mode: 'aide', ouv: [], retour: 'reglages' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'me-sec': { const o = S.form.ouv = S.form.ouv || [], k = el.dataset.k; S.form.ouv = o.includes(k) ? o.filter(x => x !== k) : o.concat(k); rendreModeEmploi(); break; }
-    case 'go:budgets': S.form = { mode: 'budgets' }; rendreForm(); break;
+    case 'go:ranger': { const y = S.catScroll; S.form = { mode: 'ranger' }; rendreForm(); if (!y) $('#sheet').scrollTop = 0; break; }
+    case 'go:budgets': if (S.form && S.form.mode === 'reglages') S._budDe = 'reglages'; { const y = S.catScroll; S.form = { mode: 'budgets' }; rendreForm(); if (ECRAN_BUDGETS && !y) $('#sheet').scrollTop = 0; } break;
     case 'go:conseils': LS.set('conseilsVu', nowYM()); S.form = { mode: 'conseils' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'go:solde': ouvrirSolde(); break;
     case 'ctrl': ouvrirSolde(); ouvrirSheet(); break;
@@ -7902,11 +7964,14 @@ document.addEventListener('click', ev => {
     case 'libsug': { const f = S.form; f.lib = el.dataset.l; if (el.dataset.c && catMap()[el.dataset.c]) { f.cat = el.dataset.c; f.type = typeDe(f.cat); f.sens = null; rendreForm(); break; } $('#lib').value = el.dataset.l; majSugLib(); break; }
     case 'hist-clear': if (!S.form.armH) { S.form.armH = true; rendreSolde(); } else { LS.set('controles', []); S.form.armH = false; toast('Historique vidé'); rendreSolde(); } break;
     case 'ech-new': ouvrirEch(null); break;
+    case 'mb-add': { envoyerBudgets(); S._budAdd = (S._budAdd || []).concat([el.dataset.cat]); rendreMesBudgets(); const i = [...document.querySelectorAll('#sheetIn .mbi')].find(x => x.dataset.cat === el.dataset.cat); if (i) { i.focus(); i.scrollIntoView({ block: 'center' }); } break; }
+    case 'mb-tous': envoyerBudgets(); S._budTous = !S._budTous; rendreMesBudgets(); break;
+    case 'mb-per': { envoyerBudgets(); const c = cats().find(x => x.nom === el.dataset.cat); if (!c) break; const an = annuelDe(c), v = lireMontant(montantBud(c)); /* le nombre tapé reste, seule l'unité change */ noterBudget(c, an ? v : v / 12, an ? 'Mensuel' : 'Annuel'); rendreMesBudgets(); envoyerBudgets(); break; }
     case 'ech-plus': if (!S.form.lib && S.form.cat) S.form.lib = S.form.cat; S.form.simple = false; S.form.jour = S.form.jour || 1; rendreForm(); break;
     case 'pas-saut': LS.set('demSaut', [...new Set(LS.get('demSaut', []).concat(el.dataset.id))]); rendre(); break;
     case 'pas-reprendre': LS.del('demSaut'); rendre(); scrollTo(0, 0); break;
     case 'pas-go': { const k = el.dataset.id;
-      if (k === 'dep') ouvrirSaisie(null); else if (k === 'sol') { ouvrirSolde(); ouvrirSheet(); } else if (k === 'bud') { S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); }
+      if (k === 'dep') ouvrirSaisie(null); else if (k === 'sol') { ouvrirSolde(); ouvrirSheet(); } else if (k === 'bud') { S._budDe = null; S.form = { mode: 'budgets' }; rendreForm(); ouvrirSheet(); }
       else { ouvrirEch(null); S.form.simple = k; S.form.jour = 0; if (k === 'rev') { const C = cats().filter(c => c.type === 'Revenu'), c = C.find(c => /^salaire/i.test(c.nom)) || C[0]; if (c) { S.form.cat = c.nom; S.form.lib = c.nom; } } else S.form.all = true; rendreForm(); } break; }
     case 'dem-decouvrir': S.form = { mode: 'plus' }; rendreForm(); ouvrirSheet(); break;
     case 'dem-tard': LS.set('plusVu', LS.get('debutant', '') <= addJ(auj(), -7) ? 2 : 1); fermer(); rendre(); break;
@@ -7922,9 +7987,8 @@ document.addEventListener('click', ev => {
     case 'ech-save': enregistrerEch(false); break;
     case 'ech-stop': enregistrerEch(true); break;
     case 'ech-del': if (!S.form.arm) { S.form.arm = true; rendreEch(); } else { const x = trouverEch(S.form.id); fermer(); if (x) { x.deleted = true; x.pending = true; { const lb = String(x.lib || '').trim(); if (prefEnvies().ab[lb] && !S.data.echeancier.some(e => !e.deleted && String(e.lib || '').trim() === lb)) enregistrerPartAbo(lb, '', 0); } rendre(true); toast('Ligne supprimée'); enfiler({ op: 'ech-del', id: x.id }); } } break;
-    case 'cat-new': ouvrirCat(null); break;
-    case 'cat-plus': S.form.simple = false; rendreForm(); break;
-    case 'cat-open': S.catScroll = $('#sheet').scrollTop; ouvrirCat(el.dataset.cat); break;
+    case 'cat-new': S._catRet = S.form.mode; ouvrirCat(null); break;
+    case 'cat-open': S._catRet = S.form.mode; S.catScroll = $('#sheet').scrollTop; ouvrirCat(el.dataset.cat); break;
     case 'cat-mv': deplacerCat(el.dataset.cat, +el.dataset.d); break;
     case 'cat-g': S.form.groupe = el.dataset.t; rendreCatEdit(); break;
     case 'cat-suivi': S.form.suivi = el.dataset.t; rendreCatEdit(); break;

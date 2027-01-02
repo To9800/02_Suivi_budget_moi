@@ -54,6 +54,7 @@ def fabriquer(p):
     html = remplacer(html, 'const TEL_DISPO = false;', f'const TEL_DISPO = {"true" if p.get("tel_dispo", False) else "false"};')   # (9.147) option « Où sont mes données » rallumée : appli commune seulement
     html = remplacer(html, 'const COMPTE_DISPO = false;', f'const COMPTE_DISPO = {"true" if p.get("compte_dispo", False) else "false"};')   # (9.187) comptes sur le serveur Cloudflare : appli commune seulement
     html = remplacer(html, 'const DEBUTANT = false;', f'const DEBUTANT = {"true" if p.get("debutant", False) else "false"};')   # premiers jours simplifiés : version d'essai seulement
+    html = remplacer(html, 'const ECRAN_BUDGETS = false;', f'const ECRAN_BUDGETS = {"true" if p.get("ecran_budgets", False) else "false"};')   # nouvel écran « Mes budgets » : version d'essai seulement
     public = bool(p.get('responsable') and p.get('contact'))   # pages publiques : jamais sans responsable ni contact (RGPD)
     html = remplacer(html, 'const PAGES_PUBLIQUES = false;', f'const PAGES_PUBLIQUES = {"true" if public else "false"};')
     html = remplacer(html, r'const HEURES_SEMAINE_DEFAUT = [0-9.]+;', f'const HEURES_SEMAINE_DEFAUT = {p.get("heures_semaine", 35)};', regex=True)
