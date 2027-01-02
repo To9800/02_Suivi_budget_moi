@@ -6480,25 +6480,30 @@ function oublierCompte() {
 function verrouiller(msg) {
   const l = $('#lock'); l.hidden = false;
   const ouvrirF = S.api || S.ouvrirFichier, relie = S.mode === 'tel' && !S.api; S.ouvrirFichier = false; // relie : on vient d'une appli sur le téléphone, rien n'est oublié avant une connexion réussie
+  // (9.193, Théo) Google en grand ; le reste derrière « Autres façons de commencer ». Compte impossible (pas de réseau, pas de serveur) : tout est montré comme avant.
+  const attend = COMPTE_DISPO && DEPART_SANS_TABLEUR && !relie && !S.api && !S.queue.length, montrer = () => { const a = $('#kautres'); if (a) { a.hidden = false; a.style.visibility = ''; } }, deplie = ouvrirF || !!msg;
+  if (attend) setTimeout(montrerSiPasCompte, 2500);
+  function montrerSiPasCompte() { const k = $('#kcompte'); if (!k || k.hidden) montrer(); }
   l.innerHTML = `<div class="in"><div class="mono" style="letter-spacing:6px;font-weight:600;font-size:22px">BUDGET</div>
     <p class="muted" style="margin:6px 0 22px">ton budget, à l'aiguille près</p>
     ${DEPART_SANS_TABLEUR ? `<button data-brut data-act="langue" data-t="${langue() ? '' : 'en'}" class="muted" style="font-size:13px;text-decoration:underline;padding:6px 10px;margin:-14px 0 12px">${langue() ? 'Français' : 'English'}</button>` : ''}
     ${DEPART_SANS_TABLEUR ? `<div id="kcompte" hidden><div id="kgoogle"></div>
     <p class="muted" style="font-size:12px;margin:8px 0 16px;text-align:left">Ton budget est sauvegardé tout seul et tu le retrouves sur tous tes appareils. On garde ton adresse e-mail, ni ton nom ni ta photo. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Tes données</a></p></div>
-    <button class="go" id="kvide">COMMENCER MON BUDGET</button>
-    <p class="muted" id="kvideP" style="font-size:12px;margin:8px 0 14px;text-align:left">Sans compte : tes dépenses restent sur ce téléphone. Tu pourras en garder une copie de secours.</p>
+    <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
     ${PAGES_PUBLIQUES ? '<p class="muted" style="font-size:12px;margin:0 0 14px;text-align:left">En continuant, tu acceptes les <a href="conditions.html" target="_blank" rel="noopener" style="color:inherit">conditions d\'utilisation</a> (15 ans, ou accord d\'un parent). <a href="decouvrir.html" style="color:inherit">Découvrir l\'appli</a></p>' : ''}
+    <button id="kplus" class="muted" aria-expanded="false" aria-controls="kautres" hidden style="font-size:13px;text-decoration:underline;padding:12px 10px;margin:4px 0 8px">Autres façons de commencer</button>
+    <div id="kautres"${attend ? ' style="visibility:hidden"' : ''}><button class="go" id="kvide">COMMENCER MON BUDGET</button>
+    <p class="muted" id="kvideP" style="font-size:12px;margin:8px 0 14px;text-align:left">Sans compte : tes dépenses restent sur ce téléphone. Tu pourras en garder une copie de secours.</p>
     <details style="margin-top:6px"${!S.api && msg ? ' open' : ''}><summary class="muted" style="font-size:13px;cursor:pointer">J'ai déjà des données</summary><div style="margin-top:10px">
     <button class="ghost" id="krest" style="margin-bottom:6px">REPRENDRE MA SAUVEGARDE GOOGLE DRIVE</button>
     <button class="ghost" id="kfic" style="margin-bottom:6px">REPRENDRE UN FICHIER DE SAUVEGARDE</button>
     </div></details>
-    <div class="err" id="kerr0" style="margin-bottom:10px">${!S.api && msg ? esc(msg) : ''}</div>
     <details style="margin-top:14px"${ouvrirF ? ' open' : ''}><summary class="muted" style="font-size:12px;cursor:pointer;letter-spacing:1px">J'utilise déjà un fichier Google</summary><div style="margin-top:10px">` : ''}
     <input class="libin" id="uin" type="url" placeholder="Lien de ton script (finit par /exec)" value="${esc(S.api || '')}" autocomplete="off" style="font-size:14px">
     <input class="libin" id="kin" type="password" placeholder="Ta clé" autocomplete="current-password" style="margin-top:0">
     <div class="err" id="kerr">${msg && !(DEPART_SANS_TABLEUR && !S.api) ? esc(msg) : ''}</div>
     <button class="go" id="kgo">OUVRIR</button>${relie ? '<button class="ghost" id="kback" style="margin-top:8px">‹ RETOUR À MON APPLI (RIEN NE CHANGE)</button>' : ''}
-    <p class="muted" style="font-size:12px;margin-top:18px;text-align:left">Le lien se trouve dans ton fichier : Extensions › Apps Script › Déployer › Gérer les déploiements. Il reste sur ce téléphone et n'est envoyé qu'à ton propre script.</p>${DEPART_SANS_TABLEUR ? '</div></details>' : ''}</div>`;
+    <p class="muted" style="font-size:12px;margin-top:18px;text-align:left">Le lien se trouve dans ton fichier : Extensions › Apps Script › Déployer › Gérer les déploiements. Il reste sur ce téléphone et n'est envoyé qu'à ton propre script.</p>${DEPART_SANS_TABLEUR ? '</div></details></div>' : ''}</div>`;
   const go = $('#kgo');
   const valider = async () => {
     const u = $('#uin').value.trim(), v = $('#kin').value.trim();
@@ -6521,9 +6526,9 @@ function verrouiller(msg) {
   };
   go.addEventListener('click', valider);
   if (relie) $('#kback').addEventListener('click', () => { l.hidden = true; });
-  if (COMPTE_DISPO && !relie && !S.api && !S.queue.length) compteTel().then(async c => { COMPTE_.ouvert = await c.ouvert(); const k = $('#kcompte'); if (!COMPTE_.ouvert || !k || l.hidden) return;
-    k.hidden = false; const v = $('#kvide'); v.className = 'ghost'; v.textContent = 'COMMENCER SANS COMPTE';
-    const rate = e => { const z = $('#kerr0'); if (z) z.textContent = e ? 'Pas connecté : ' + e.message : ''; }; await c.connexion($('#kgoogle'), r => entrerAvecCompte(r), rate).catch(rate); }).catch(() => {});
+  if (attend) compteTel().then(async c => { COMPTE_.ouvert = await c.ouvert(); const k = $('#kcompte'); if (!COMPTE_.ouvert || !k || l.hidden) { montrer(); return; }
+    k.hidden = false; const p = $('#kplus'), a = $('#kautres'); p.hidden = false; a.style.visibility = ''; a.hidden = !deplie; p.setAttribute('aria-expanded', String(deplie)); p.addEventListener('click', () => { a.hidden = !a.hidden; p.setAttribute('aria-expanded', String(!a.hidden)); }); const v = $('#kvide'); v.className = 'ghost'; v.textContent = 'COMMENCER SANS COMPTE';
+    const rate = e => { const z = $('#kerr0'); if (z) z.textContent = e ? 'Pas connecté : ' + e.message : ''; }; await c.connexion($('#kgoogle'), r => entrerAvecCompte(r), rate).catch(e => { rate(e); montrer(); p.setAttribute('aria-expanded', 'true'); }); }).catch(montrer);
   if (DEPART_SANS_TABLEUR) { $('#kvide').addEventListener('click', commencerSansTableur); $('#krest').addEventListener('click', reprendreDepuisVerrou); $('#kfic').addEventListener('click', reprendreFichierVerrou); }
   $('#kin').addEventListener('keydown', e => { if (e.key === 'Enter') valider(); });
   if (!DEPART_SANS_TABLEUR) setTimeout(() => (S.api ? $('#kin') : $('#uin')).focus(), 100);

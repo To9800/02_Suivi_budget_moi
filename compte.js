@@ -62,7 +62,7 @@
       await script('https://accounts.google.com/gsi/client', () => window.google && google.accounts && google.accounts.id);
       const g = $e('.cxg'); if (!g || !g.isConnected) return;
       google.accounts.id.initialize({ client_id: opt.clientId, ux_mode: 'popup', auto_select: false, callback: x => essai(null, async () => fait(await B.demander('connexion', { jeton: x.credential }))) });
-      google.accounts.id.renderButton(g, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', locale: 'fr', width: Math.min(360, Math.max(220, g.clientWidth || 300)) });
+      google.accounts.id.renderButton(g, { type: 'standard', theme: 'outline', size: 'large', text: 'continue_with', shape: 'rectangular', locale: typeof langue === 'function' && langue() || 'fr', width: Math.min(360, Math.max(220, g.clientWidth || 300)) });
     };
 
     B.lire = async (version, uid) => { const d = await B.demander('lire', Object.assign(version ? { version } : {}, uid ? { uid } : {})); const o = await deplier(d.contenu); if (!o || !o.classeur || !o.classeur.onglets) throw new Error('budget du compte illisible'); return Object.assign(o, { version: d.version, le: d.le }); };

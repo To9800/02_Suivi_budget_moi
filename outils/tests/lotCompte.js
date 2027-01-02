@@ -33,6 +33,7 @@ const GIS = `window.google={accounts:{id:{initialize:o=>{window.__g=o},renderBut
   const eg = (a, c) => JSON.stringify(a) === JSON.stringify([...c].sort());
 
   const A = await tel('1', 'alix@exemple.fr'); await shot(A, 'cpt-accueil');
+  ok('depart_google_seul', await A.p.evaluate(() => { const v = e => !!e && e.offsetParent !== null; return v($('#kgoogle')) && v($('#kplus')) && !v($('#kvide')) && !v($('#uin')) && ($('#kplus').click(), v($('#kvide'))) && ($('#kplus').click(), !v($('#kvide'))); }));
   ok('A_depart', await A.p.evaluate(() => !$('#kcompte').hidden && /SANS COMPTE/.test($('#kvide').textContent)));
   await entrer(A); ok('A_compte_neuf', await A.p.evaluate(() => $('#lock').hidden && S.mode === 'tel' && compteLie() && cats().length > 15));
   await ajouter(A, 'Pain', 2.5); await ajouter(A, 'Lait', 1.2); ok('A_sync', await sync(A) === '');
@@ -73,13 +74,13 @@ const GIS = `window.google={accounts:{id:{initialize:o=>{window.__g=o},renderBut
   A.cookie = null; await ajouter(A, 'Sans session', 2); ok('session_finie', await sync(A) === 'connexion'); await A.p.evaluate(() => { ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); });
   await A.p.click('#cgoogle .fauxG'); await A.p.waitForTimeout(1500); await sync(A); await sync(B); W = W.concat(['Sans session=2']); ok('reconnexion', eg(await libs(B), W), await libs(B));
   // Téléphone déjà rempli sans compte → choix
-  const D = await tel('1', 'alix@exemple.fr'); await D.p.click('#kvide'); await D.p.waitForTimeout(1200); for (let i = 1; i <= 5; i++) await ajouter(D, 'D' + i, i);
+  const D = await tel('1', 'alix@exemple.fr'); await D.p.evaluate(() => $('#kvide').click()); await D.p.waitForTimeout(1200); for (let i = 1; i <= 5; i++) await ajouter(D, 'D' + i, i);
   await D.p.evaluate(() => rendre()); ok('carte_abri', await D.p.evaluate(() => !!$('#csauver'))); await shot(D, 'cpt-abri');
   const csv = await D.p.evaluate(() => { S.journal[0].lib = '=1+1;"x'; return texteCSV(); }); ok('csv', csv.startsWith('\ufeff"Date"') && csv.includes('"\'=1+1;""x"') && /;5,00;/.test(csv) && csv.split('\r\n').length === 6, csv); await D.p.evaluate(() => rafraichir(true));
   await D.p.click('#csauver .go'); await D.p.waitForTimeout(400); await D.p.click('#cgoogle .fauxG'); await D.p.waitForTimeout(800); ok('choix', await D.p.evaluate(() => /Lequel veux-tu garder/.test($('#sheetIn').innerText))); await shot(D, 'cpt-choix');
   await D.p.click('[data-v=tel]'); await D.p.click('[data-v=tel]'); ok('choix_2_touchers', (await D.p.evaluate(async () => !(await (await moteurTel()).compte())))); await D.p.waitForTimeout(800); await D.p.click('[data-v=tel]'); await D.p.waitForTimeout(1500); await sync(D); await sync(B);
   ok('choix_tel', eg(await libs(B), ['D1=1', 'D2=2', 'D3=3', 'D4=4', 'D5=5']), await libs(B)); ok('ancien_garde', (await B.p.evaluate(async () => { const c = await compteTel(), L = (await c.demander('anciennes')).liste, o = await c.lire(L[0].version); return Object.values(o.classeur.onglets.Journal.v).some(l => l[1] === 'Sans session'); })));
-  const E = await tel('1', 'alix@exemple.fr'); await E.p.click('#kvide'); await E.p.waitForTimeout(1200); await ajouter(E, 'Perso', 1); await E.p.evaluate(() => { ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); }); await E.p.waitForTimeout(400); await E.p.click('#cgoogle .fauxG'); await E.p.waitForTimeout(800); await E.p.click('[data-v=compte]'); await E.p.waitForTimeout(800); await E.p.click('[data-v=compte]'); await E.p.waitForTimeout(1500);
+  const E = await tel('1', 'alix@exemple.fr'); await E.p.evaluate(() => $('#kvide').click()); await E.p.waitForTimeout(1200); await ajouter(E, 'Perso', 1); await E.p.evaluate(() => { ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); }); await E.p.waitForTimeout(400); await E.p.click('#cgoogle .fauxG'); await E.p.waitForTimeout(800); await E.p.click('[data-v=compte]'); await E.p.waitForTimeout(800); await E.p.click('[data-v=compte]'); await E.p.waitForTimeout(1500);
   ok('choix_compte', eg(await libs(E), ['D1=1', 'D2=2', 'D3=3', 'D4=4', 'D5=5']), await libs(E));
   // Autre compte : étanche
   const F = await tel('2', 'bo@exemple.fr'); await entrer(F); ok('autre_compte_vide', (await libs(F)).length === 0);
@@ -92,7 +93,7 @@ const GIS = `window.google={accounts:{id:{initialize:o=>{window.__g=o},renderBut
   // Connexion finie : l'accueil le dit et propose de se reconnecter
   B.cookie = null; await ajouter(B, 'X', 1); await sync(B); ok('accueil_arret', await B.p.evaluate(() => /Sauvegarde arrêtée/.test($('#view').innerText)), await B.p.evaluate(() => $('#view').innerText.slice(0, 300))); await shot(B, 'cpt-arret');
   // Deux appareils déjà remplis, le compte encore vide : le 1er relié n'arrive pas à envoyer, le 2e envoie → le 1er ne perd rien, il choisit
-  const rempli = async (T, L) => { await T.p.click('#kvide'); await T.p.waitForTimeout(1200); for (const l of L) await ajouter(T, l, 1); await T.p.evaluate(() => { ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); }); await T.p.waitForTimeout(500); };
+  const rempli = async (T, L) => { await T.p.evaluate(() => $('#kvide').click()); await T.p.waitForTimeout(1200); for (const l of L) await ajouter(T, l, 1); await T.p.evaluate(() => { ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); }); await T.p.waitForTimeout(500); };
   const H = await tel('5', 'h@exemple.fr'), I = await tel('5', 'h@exemple.fr'); await rempli(H, ['H1', 'H2']); await rempli(I, ['I1']);
   await H.p.evaluate(() => { const f = window.fetch; window.fetch = (u, o) => /api\/ecrire/.test(String(u)) && !window.__va ? Promise.reject(new TypeError('x')) : f(u, o); });
   await H.p.click('#cgoogle .fauxG'); await H.p.waitForTimeout(1500); await I.p.click('#cgoogle .fauxG'); await I.p.waitForTimeout(1500); await sync(I); await H.p.evaluate(() => { window.__va = true; }); await sync(H);
@@ -107,8 +108,8 @@ const GIS = `window.google={accounts:{id:{initialize:o=>{window.__g=o},renderBut
   S.env.MAIL_CLE = 'k'; S.env.MAIL_DE = 'a@b.fr'; const J = await tel('6', 'j@exemple.fr'); await shot(J, 'cpt-email'); await J.p.fill('.cxm', 'J@exemple.fr'); await J.p.click('.cxc'); await J.p.waitForSelector('.cx2:not([hidden])'); await shot(J, 'cpt-code'); await J.p.fill('.cxn', '12'); await J.p.click('.cxv'); await J.p.waitForTimeout(300);
   ok('code_court', /6 chiffres/.test(await J.p.textContent('#kerr0'))); await J.p.fill('.cxn', S.mails.at(-1).text.match(/\d{6}/)[0]); await J.p.click('.cxv'); await J.p.waitForFunction(() => $('#lock').hidden); await J.p.waitForTimeout(500); ok('email_entre', await J.p.evaluate(() => compteLie() && LS.get('compte').email === 'j@exemple.fr'));
   // Passage d'un Google Sheets (vrai Code.js dans un 2e moteur) au compte, puis retour
-  const K = await tel('7', 'k@exemple.fr'); await K.p.click('#kvide'); await K.p.waitForTimeout(1200); for (const l of ['K1', 'K2', 'K3']) await ajouter(K, l, 2.35); await act(K, { action: 'pref-set', cle: 'tirelires', valeur: [{ n: 'T', o: 3 }] });
-  const fich = await K.p.evaluate(async () => (await (await moteurTel()).appel({ action: 'data', key: S.key })).data), Z = await tel('8', 'z@exemple.fr'); await Z.p.click('#kvide'); await Z.p.waitForTimeout(1200); await Z.p.evaluate(async d => { const m = await moteurTel(); await m.importer(d, 'cle-fichier-123'); }, fich);
+  const K = await tel('7', 'k@exemple.fr'); await K.p.evaluate(() => $('#kvide').click()); await K.p.waitForTimeout(1200); for (const l of ['K1', 'K2', 'K3']) await ajouter(K, l, 2.35); await act(K, { action: 'pref-set', cle: 'tirelires', valeur: [{ n: 'T', o: 3 }] });
+  const fich = await K.p.evaluate(async () => (await (await moteurTel()).appel({ action: 'data', key: S.key })).data), Z = await tel('8', 'z@exemple.fr'); await Z.p.evaluate(() => $('#kvide').click()); await Z.p.waitForTimeout(1200); await Z.p.evaluate(async d => { const m = await moteurTel(); await m.importer(d, 'cle-fichier-123'); }, fich);
   const P = await tel('9', 'p@exemple.fr'); P.fichier = rq => Z.p.evaluate(async r => (await moteurTel()).appel(r), rq);
   await P.p.evaluate(() => { LS.set('api', 'https://script.google.com/macros/s/AKx/exec'); LS.set('key', 'cle-fichier-123'); LS.set('mode', 'fichier'); LS.set('livretsLies', true); }); await P.p.reload(); await P.p.waitForTimeout(2000); const FK = ['K1=2.35', 'K2=2.35', 'K3=2.35']; ok('fichier_ouvert', eg(await ecran(P), FK) && await P.p.evaluate(() => S.mode === 'fichier'), await ecran(P));
   const ouvrirC = async () => { await P.p.evaluate(() => { ouvrirReglages(); }); await P.p.waitForTimeout(300); await P.p.click('#sheetIn [data-act="go:compte"]'); await P.p.waitForSelector('#cgoogle .fauxG'); };
