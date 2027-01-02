@@ -772,6 +772,9 @@ body.discret .ticket .tl span.achn{filter:none}
 .envbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 10px;padding:8px 12px;border:1.5px dashed var(--rule);border-radius:12px;text-align:left;background:none;color:var(--ink)}.envbtn .ei{font-size:20px}.envbtn span:nth-child(2){flex:1;min-width:0}.envbtn b{display:block;font-size:14px}.envbtn small{display:block;font-size:12px;color:var(--ink3)}.envbtn .ea{color:var(--ink3);font-size:18px}
 header{padding:6px 0 4px}header .mlabel{font-size:11.5px;letter-spacing:1.6px;color:var(--acc,var(--ok))}header .mlabel small{font-size:9.5px;letter-spacing:1.2px;margin-top:1px}header .mbtn svg,header .ibtn svg{transform:scale(.85)}
 :root header .mlabel.cours{color:var(--ink2)!important;text-shadow:none!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important} /* (9.126, Théo) mois plus discret ; un autre mois garde sa couleur (repère) */
+:root header .mlabel.m-ok,:root header .mlabel.m-bad,:root .sec>span.m-ok:first-child,:root .sec>span.m-bad:first-child{text-shadow:none!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important}
+:root header .mlabel.m-ok,:root .sec>span.m-ok:first-child,.mgrid button.m-ok,#plateau button.m-ok{color:var(--okInk)!important}:root header .mlabel.m-bad,:root .sec>span.m-bad:first-child,.mgrid button.m-bad,#plateau button.m-bad{color:var(--badInk)!important}
+.mgrid button.on.m-ok,#plateau button.on.m-ok{background:var(--okInk)!important;color:var(--paper)!important}.mgrid button.on.m-bad,#plateau button.on.m-bad{background:var(--badInk)!important;color:var(--paper)!important} /* (9.188) mois terminé : vert ou rouge */
 .bgagn{position:relative;display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--track);margin:2px 0 0}.bgagn i{display:block;height:100%}.lg-d{color:var(--ink)}.lg-r{color:var(--ink2)}.bgagn em{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--paper);box-shadow:0 0 0 1px var(--ink)}
 .plateau{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(92px + var(--safeB));z-index:7;display:flex;align-items:center;gap:3px;max-width:calc(100vw - 24px);box-sizing:border-box;background:var(--card,var(--soft));border:1.5px solid var(--rule);border-radius:22px;padding:4px;box-shadow:0 6px 18px rgba(0,0,0,.3);font-family:var(--mono)}.plateau:empty{display:none}.plateau .pdef{display:flex;gap:3px;overflow-x:auto;scrollbar-width:none;min-width:0}.plateau .pdef::-webkit-scrollbar{display:none}.plateau .pdef.fg{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}.plateau .pdef.fd{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}.plateau .pdef.fg.fd{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}.plateau button{flex:0 0 auto;border:0;background:none;color:var(--ink2);font:inherit;font-size:12px;padding:7px 7px;border-radius:18px;white-space:nowrap;cursor:pointer}.plateau button.on{background:var(--ink);color:var(--paper);font-weight:700}.plateau button.pfl{color:var(--ink);font-size:15px;padding:5px 6px}.plateau button:disabled{opacity:.25}.plateau button small{font-size:9px;opacity:.75;margin-left:2px}[data-ui=verre] .plateau{bottom:calc(100px + var(--safeB))}body.avecplateau .app{padding-bottom:calc(160px + var(--safeB))}body:has(#sheet.on) .plateau{display:none}
 body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
@@ -822,7 +825,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.187';
+const VERSION = '9.188';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -1856,7 +1859,8 @@ function rendre(silencieux) {
   memo = new Map(); S._jeu = null;
   clearTimeout(S._ann); S._ann = setTimeout(() => { try { suiviTirelires(); } catch (e) {} try { annoncerJeu(); } catch (e) {} try { figerJeu(); } catch (e) {} }, 900);
   const st = statut(S.y, S.m);
-  $('#mlabel').classList.toggle('cours', st === 'cours'); $('#mlabel').innerHTML = esc(moisLabel(S.y, S.m).toUpperCase()) + '<small>' + (S.tab === 'journal' && recapAn() ? "TOUTE L'ANNÉE " + S.y : st === 'cours' ? 'EN COURS' : st === 'passe' ? 'TERMINÉ' : 'PRÉVISION') + '</small>';
+  { const ton = S.tab === 'journal' && recapAn() ? '' : tonMois(S.y, S.m), L = $('#mlabel').classList; L.toggle('cours', !ton); L.toggle('m-ok', ton === 'm-ok'); L.toggle('m-bad', ton === 'm-bad'); }
+  $('#mlabel').innerHTML = esc(moisLabel(S.y, S.m).toUpperCase()) + '<small>' + (S.tab === 'journal' && recapAn() ? "TOUTE L'ANNÉE " + S.y : st === 'cours' ? 'EN COURS' : st === 'passe' ? 'TERMINÉ' : 'PRÉVISION') + '</small>';
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.act === 'tab:' + S.tab));
   { const hp = $('#hprog'), hd = $('#hdefis'); if (hd) hd.hidden = !(on('jeu') || on('defi') || on('series') || on('bilan')); if (hp) { hp.hidden = !(on('jeu') || on('defi') || on('series') || on('bilan')); try { majBadgeProgres(on('jeu') && S.data ? etatJeu() : null); } catch (e) {} } }
   document.body.classList.toggle('discret', !!LS.get('discret', false));
@@ -3705,7 +3709,7 @@ function rendreMoisGrille() {
   const f = S.form, cur = nowYM();
   $('#sheetIn').innerHTML = enteteSheet('CHOISIR UN MOIS') + `
     <div class="mrow" style="margin:14px 0"><button class="mbtn" data-act="mg:y:-1" aria-label="Année précédente">‹</button><span style="font-size:15px">${f.y}</span><button class="mbtn" data-act="mg:y:1" aria-label="Année suivante">›</button></div>
-    <div class="mgrid">${MC.map((n, i) => `<button class="${f.y === S.y && i + 1 === S.m ? 'on' : ''} ${f.y * 12 + i + 1 === cur ? 'cur' : ''}" data-act="mg:m:${i + 1}">${n.toUpperCase()}</button>`).join('')}</div>
+    <div class="mgrid">${MC.map((n, i) => `<button class="${f.y === S.y && i + 1 === S.m ? 'on' : ''} ${f.y * 12 + i + 1 === cur ? 'cur' : ''} ${tonMois(f.y, i + 1)}" data-act="mg:m:${i + 1}">${n.toUpperCase()}</button>`).join('')}</div>
     <button class="go" data-act="mg:today" style="margin-top:14px">REVENIR À AUJOURD'HUI</button>`;
 }
 
@@ -6132,6 +6136,12 @@ function vueStats() {
   if (v === 'annee') return h + statsAnnee(S.y) + bil('annees');
   return h + statsMois(S.y, S.m) + bil('mois');
 }
+// (9.188, Théo) Couleur d'un mois TERMINÉ : vert s'il finit à 0 ou plus, rouge en dessous (même chiffre que « Mois terminé » de l'accueil).
+// Mois en cours, à venir ou sans aucune donnée : pas de couleur.
+function tonMois(y, m) {
+  if (!S.data || statut(y, m) !== 'passe') return ''; const b = bilan(y, m);
+  return b.rev || b.dep || b.ep || b.av || b.fin ? (b.fin >= 0 ? 'm-ok' : 'm-bad') : '';
+}
 function plateauStats(v) { // (9.126, Théo) années avec des données (jamais après l'année en cours, sauf si on y est déjà) ; 5 mois autour du mois choisi
   const cy = now.getFullYear(), a0 = Math.max(cy - 40, S.journal.reduce((a, e) => !e.deleted && e.y ? Math.min(a, e.y) : a, cy)), a1 = Math.max(cy, S.y);
   if (v === 'annee') {
@@ -6141,7 +6151,7 @@ function plateauStats(v) { // (9.126, Théo) années avec des données (jamais a
   }
   const z = S.y * 12 + S.m - 1, zMin = a0 * 12, zMax = (cy + 1) * 12 + 11;
   let d0 = Math.max(zMin, Math.min(z - 2, zMax - 4)), b = '';
-  for (let k = d0; k <= Math.min(zMax, d0 + 4); k++) { const yy = Math.floor(k / 12), mm = k % 12; b += `<button class="${k === z ? 'on' : ''}" data-act="mo-y" data-d="${k - z}">${esc(MC[mm][0].toUpperCase() + MC[mm].slice(1))}${yy !== cy && (k === d0 || mm === 0) ? ` <small>${yy}</small>` : ''}</button>`; }
+  for (let k = d0; k <= Math.min(zMax, d0 + 4); k++) { const yy = Math.floor(k / 12), mm = k % 12; b += `<button class="${k === z ? 'on' : ''} ${tonMois(yy, mm + 1)}" data-act="mo-y" data-d="${k - z}">${esc(MC[mm][0].toUpperCase() + MC[mm].slice(1))}${yy !== cy && (k === d0 || mm === 0) ? ` <small>${yy}</small>` : ''}</button>`; }
   return `<button class="pfl" data-act="mo-y" data-d="-1" aria-label="Mois d'avant"${z <= zMin ? ' disabled' : ''}>‹</button><div class="pdef">${b}</div><button class="pfl" data-act="mo-y" data-d="1" aria-label="Mois d'après"${z >= zMax ? ' disabled' : ''}>›</button>`;
 }
 function moisAnnee(y) {
@@ -6350,7 +6360,7 @@ function statsMois(y, m) {
   const GLs = gainsLies(), depAu = (yy, mm, d) => S.journal.filter(e => !e.deleted && e.y === yy && e.m === mm && cm[e.cat] && (cm[e.cat].type === 'Dépense' || GLs[e.cat]) && !estAv(e.cat) && (e.date ? (dTri(e).slice(0, 7) === e.date.slice(0, 7) ? +e.date.slice(8, 10) : 1) : 1) <= d).reduce((t, e) => t + (GLs[e.cat] ? -e.montant : e.montant), 0)
     + occurrences(yy, mm).filter(o => cm[o.cat] && cm[o.cat].type === 'Dépense' && !estAv(o.cat) && (o.jour || 1) <= d).reduce((t, o) => t + o.v, 0);
   const tm = nAct >= 3 ? act.reduce((t, o) => t + o.d, 0) / nAct : 0;
-  const T = `<div class="sec"><span>${esc(MOIS[m - 1].toUpperCase())} EN CHIFFRES</span></div><div class="ticket" style="margin-top:0"><div class="tl tot"><span>DÉPENSES DU MOIS</span><span>${e2(tot)}</span></div>
+  const T = `<div class="sec"><span class="${tonMois(y, m)}">${esc(MOIS[m - 1].toUpperCase())} EN CHIFFRES</span></div><div class="ticket" style="margin-top:0"><div class="tl tot"><span>DÉPENSES DU MOIS</span><span>${e2(tot)}</span></div>
     ${enCours ? `<div class="tl"><span>VS ${esc(MOIS[pmm - 1].toUpperCase())} AU ${jp}</span><span>${delta(pct(depAu(y, m, jj), depAu(py, pmm, jp))) || '—'}</span></div>` : `<div class="tl"><span>VS MOIS PRÉCÉDENT</span><span>${delta(pct(tot, pm.dep)) || '—'}</span></div>`}
     <div class="tl"><span>VS TA MOYENNE (${nAct >= 3 ? nAct + ' MOIS' : 'PAS ENCORE'})</span><span>${y * 12 + m < nowYM() ? delta(pct(tot, tm)) || '—' : 'mois pas fini'}</span></div></div>`;
   let h = ''; // (9.131, Théo) comme Année : le camembert en haut, le bilan du mois plus bas
