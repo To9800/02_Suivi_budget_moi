@@ -120,12 +120,18 @@ export async function ouvrirContenu(s) {
   return JSON.parse(t);
 }
 // Lignes des seules catégories « Épargne » et « Retrait » : journal (mois, libellé, type, montant, saisi le) et virements programmés.
+// Les numéros de ligne sont ceux du classeur. Le Portefeuille RETIRE ce qu'il ne voit plus : au moindre doute, une erreur, jamais une liste incomplète.
 function epargne(C) {
-  const date = x => x && x.$d ? String(x.$d).slice(0, 10) : x == null || x === '' ? null : x, L = n => Object.entries((C.onglets[n] || {}).v || {}).map(([k, v]) => [+k, v || []]).sort((a, b) => a[0] - b[0]);
-  const type = {}; L('Paramètres').forEach(([k, v]) => { if (k >= 10 && k <= 40 && v[0] && (v[2] === 'Épargne' || v[2] === 'Retrait')) type[String(v[0]).trim()] = v[2]; });
-  const T = c => type[String(c == null ? '' : c).trim()];
-  return { lignes: L('Journal').filter(([k, v]) => k >= 5 && v[1]).length, journal: L('Journal').filter(([k, v]) => k >= 5 && v[1] && T(v[2])).map(([k, v]) => ({ ligne: k, mois: v[0], lib: v[1], type: T(v[2]), montant: Number(v[3]), saisi: date(v[12]) })),
-    echeancier: L('Échéancier').filter(([k, v]) => k >= 5 && v[0] && T(v[1])).map(([k, v]) => ({ ligne: k, lib: v[0], type: T(v[1]), montant: Number(v[2]), freq: v[3], jour: v[4], premier: date(v[5]), dernier: date(v[6]), depuis: date(v[7]), jusque: date(v[8]), pause: !!v[9] })) };
+  const O = C && C.onglets || {}, ko = m => { throw Object.assign(new Error(m), { lecture: true }); };
+  ['Paramètres', 'Journal', 'Échéancier'].forEach(n => { if (!O[n] || !O[n].v || typeof O[n].v !== 'object') ko('onglet « ' + n + ' » manquant'); });
+  const date = x => x && x.$d ? String(x.$d).slice(0, 10) : x == null || x === '' ? null : x, L = n => Object.entries(O[n].v).map(([k, v]) => [+k, v || []]).sort((a, b) => a[0] - b[0]);
+  const nom = x => String(x == null ? '' : x).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(), type = {};
+  L('Paramètres').forEach(([k, v]) => { if (k >= 10 && k <= 40 && nom(v[0]) && (v[2] === 'Épargne' || v[2] === 'Retrait')) type[nom(v[0])] = v[2]; });
+  if (!Object.keys(type).length) ko('aucune catégorie d\'épargne');
+  const T = c => type[nom(c)], M = (x, n, k) => { const t = String(x == null ? '' : x).replace(/[\s\u00a0\u202f€]/g, '').replace(',', '.'), m = Number(t); if (!Number.isFinite(m)) ko('montant illisible, ' + n + ' ligne ' + k); return m; };
+  const J = L('Journal').filter(([k, v]) => k >= 5 && v.slice(0, 4).some(x => x !== '' && x != null)); // toutes les lignes remplies, toutes catégories
+  return { lignes: J.length, journal: J.filter(([k, v]) => v[1] && T(v[2])).map(([k, v]) => ({ ligne: k, mois: v[0], lib: v[1], type: T(v[2]), montant: M(v[3], 'Journal', k), saisi: date(v[12]) })),
+    echeancier: L('Échéancier').filter(([k, v]) => k >= 5 && v[0] && T(v[1])).map(([k, v]) => ({ ligne: k, lib: v[0], type: T(v[1]), montant: M(v[2], 'Échéancier', k), freq: v[3], jour: v[4], premier: date(v[5]), dernier: date(v[6]), depuis: date(v[7]), jusque: date(v[8]), pause: !!v[9] })) };
 }
 const SANS_COMPTE = {
   async etat(DB, q, req, env) {
@@ -148,7 +154,8 @@ const SANS_COMPTE = {
     const g = await lireJeton(env, 'portefeuille', typeof q.jeton === 'string' ? q.jeton : ''); if (!g) return non('JETON', 'Connexion refusée.', 401);
     const b = await DB.prepare('SELECT b.version, b.le, b.contenu FROM identites i JOIN budgets b ON b.uid = i.uid WHERE i.cle = ?').bind(g.cle.replace('portefeuille:', 'google:')).first();
     if (!b) return non('VIDE', 'Aucun budget pour ce compte Google.', 404);
-    return rep(Object.assign({ ok: true, version: b.version, le: b.le }, epargne((await ouvrirContenu(b.contenu)).classeur)));
+    let d; try { d = epargne((await ouvrirContenu(b.contenu)).classeur); } catch (e) { return non('ILLISIBLE', 'Lecture incomplète : ' + (e && e.lecture ? e.message : 'budget illisible') + '. Rien n\'est envoyé.', 500); }
+    return rep(Object.assign({ ok: true, version: b.version, le: b.le }, d));
   },
   // Code à 6 chiffres : 10 minutes, 5 essais. Il ne marche qu'avec le « ticket » rendu à l'appareil qui l'a demandé :
   // un tiers ne peut ni l'essayer, ni l'user. La réponse est la même que l'adresse ait déjà un compte ou non.
@@ -222,7 +229,7 @@ export async function onRequest({ request, env, params }) {
   // Seules les pages de l'appli peuvent appeler le serveur
   // « livrets » est appelé par un script Google, sans cookie : le jeton fait foi, pas l'origine
   if ((nom !== 'livrets' && request.headers.get('Origin') !== new URL(request.url).origin) || !/^application\/json/.test(request.headers.get('Content-Type') || '')) return non('ORIGINE', 'Demande refusée.', 403);
-  if (!env.DB) return rep({ ok: true, ouvert: false });
+  if (!env.DB) return nom === 'livrets' ? non('FERME', 'Serveur des comptes indisponible.', 503) : rep({ ok: true, ouvert: false });
   try {
     if (Number(request.headers.get('Content-Length') || 0) > TAILLE_MAX * 1.2) return non('TROP_GROS', 'Envoi trop gros.', 413);
     const t = await request.text(); if (t.length > TAILLE_MAX * 1.2) return non('TROP_GROS', 'Envoi trop gros.', 413);
