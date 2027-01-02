@@ -162,13 +162,14 @@ const SANS_COMPTE = {
   async code(DB, q, req, env) {
     const a = adresse(q.email); if (!env.MAIL_CLE || !env.MAIL_DE) return non('FERME', 'Connexion par e-mail indisponible.', 404);
     if (!a) return non('EMAIL', 'Vérifie ton adresse e-mail.');
-    const ip = await adresseReseau(req), b = boite(a), H = 3600000, tard = () => non('TROP', 'Trop de demandes. Réessaie plus tard ou connecte-toi avec Google.', 429);
-    if (!await permis(DB, 'min:' + b + ip, 1, 45000)) return non('TROP', 'Un code vient de partir. Attends un peu avant d\'en redemander.', 429);
-    if (!await permis(DB, 'ip:' + ip, 12, JOUR) || !await permis(DB, 'mail:' + b + ip, 5, H) || !await permis(DB, 'mailj:' + b, 20, JOUR)) return tard();
+    const ip = await adresseReseau(req), b = boite(a), k = await empreinte('mail' + b), H = 3600000, tard = () => non('TROP', 'Trop de demandes. Réessaie plus tard ou connecte-toi avec Google.', 429);
+    if (!await permis(DB, 'min:' + k + ip, 1, 45000)) return non('TROP', 'Un code vient de partir. Attends un peu avant d\'en redemander.', 429);
+    if (!await permis(DB, 'ip:' + ip, 12, JOUR) || !await permis(DB, 'mail:' + k + ip, 5, H) || !await permis(DB, 'mailj:' + k, 20, JOUR)) return tard();
     // E-mails du jour : un tiers est réservé aux personnes qui ont déjà un compte
     const max = Number(env.MAIL_MAX) || 90, connu = await DB.prepare('SELECT 1 x FROM comptes WHERE boite = ?').bind(b).first();
     if (!connu && !await permis(DB, 'jourN', Math.floor(max * 2 / 3), JOUR)) return tard(); if (!await permis(DB, 'jour', max, JOUR)) return tard();
     let n; do { n = crypto.getRandomValues(new Uint32Array(1))[0]; } while (n >= 4294000000); const code = String(n % 1000000).padStart(6, '0'), ticket = hasard(16);
+    await DB.batch([DB.prepare('DELETE FROM codes WHERE expire < ?').bind(Date.now()), DB.prepare('DELETE FROM limites WHERE fin < ?').bind(Date.now())]); // rien ne traîne, même si personne ne se connecte ensuite
     await DB.prepare('INSERT INTO codes (ticket, email, empreinte, expire, essais) VALUES (?, ?, ?, ?, 0)').bind(ticket, a, await empreinte(ticket + ':' + code), Date.now() + 600000).run();
     await envoyerCode(env, a, code); return rep({ ok: true, ticket });
   },
@@ -220,7 +221,7 @@ export const AVEC_COMPTE = {
     return rep({ ok: true, actif: !!a, cree: a && a.cree, vu: a && a.vu, traces: a ? JSON.parse(a.traces || '[]') : [] });
   },
   async deconnexion(DB, q, c) { await DB.prepare('DELETE FROM sessions WHERE jeton = ?').bind(c.jeton).run(); return rep({ ok: true }, 200, cookie('', 0)); },
-  async supprimer(DB, q, c) { await effacer(DB, c.uid); return rep({ ok: true }, 200, cookie('', 0)); }
+  async supprimer(DB, q, c) { await DB.prepare('DELETE FROM codes WHERE email = ?').bind(c.email).run(); await effacer(DB, c.uid); return rep({ ok: true }, 200, cookie('', 0)); }
 };
 
 export async function onRequest({ request, env, params }) {

@@ -30,6 +30,7 @@ const { serveur } = require('./serveur.js'), C = require('crypto'); const OK = {
   const c2 = (await A('connexion', { jeton: S.jeton('1', 'nouveau@x.fr') })); ok('meme_compte', c2.d.compte.uid === a.d.compte.uid && c2.d.compte.email === 'a@x.fr' && c2.d.version === v, c2);
   // E-mail : code, essais, limites ; regroupement des moyens de connexion
   ok('email_ferme', (await A('code', { email: 'e@x.fr' })).s === 404 && (await A('etat')).d.modes.email === false); S.env.MAIL_CLE = 'k'; S.env.MAIL_DE = 'Appli <a@b.fr>'; let tk = null; const IP = n => ({ 'CF-Connecting-IP': '1.1.1.' + n });
+  const sansAdresse = () => !S.db.prepare('SELECT cle FROM limites').all().some(x => /@/.test(x.cle));
   const code = () => /\d{6}/.exec(S.mails.at(-1).subject)[0], recul = () => S.db.prepare("UPDATE limites SET fin = 1 WHERE cle LIKE 'min:%'").run();
   for (const m of ['', 'x', 'a@b', 'a b@c.fr', 'a@b.fr\nBcc: z@z.fr', 'a@b.fr,c@d.fr', null, {}]) ok('email_faux_' + JSON.stringify(m), (await A('code', { email: m })).s === 400); ok('rien_envoye', S.mails.length === 0);
   r = await A('code', { email: ' E@X.fr ' }, null, IP(1)); tk = r.d.ticket; ok('code_envoye', r.d.ok && Object.keys(r.d).join() === 'ok,ticket' && S.mails[0].to[0] === 'e@x.fr', r); ok('code_45s', (await A('code', { email: 'e@x.fr' }, null, IP(1))).s === 429);
@@ -66,6 +67,7 @@ const { serveur } = require('./serveur.js'), C = require('crypto'); const OK = {
   r = await poser(() => {}); ok('liv_revenu', r.d.ok && r.d.journal.length === 2, r);
   ok('liv_refus', (await Lv(jl('L1', 'autre'))).s === 401 && (await Lv(jl('L2', 'script-1'))).s === 404 && (await Lv('x')).s === 401); ok('liv_pas_session', (await A('connexion', { jeton: jl('L1', 'script-1') })).s === 401);
   await A('deconnexion', {}, ca); ok('deconnexion', (await A('lire', {}, ca)).s === 401 && (await A('lire', {}, c2.cookie)).d.ok);
+  ok('limites_sans_adresse', sansAdresse() && S.db.prepare('SELECT count(*) n FROM limites').get().n > 0);
   await A('ecrire', { base: 0, contenu: 'pB' }, cb); r = await A('supprimer', {}, c2.cookie);
   ok('supprimer', r.d.ok && ['comptes', 'budgets', 'sessions', 'identites', 'anciennes'].every(t => S.db.prepare(`SELECT count(*) n FROM ${t} WHERE uid = ?`).get(a.d.compte.uid).n === 0) && (await A('lire', {}, cb)).d.contenu === 'pB', r);
   S.db.prepare('UPDATE sessions SET expire = 1').run(); ok('session_finie', (await A('lire', {}, cb)).s === 401);

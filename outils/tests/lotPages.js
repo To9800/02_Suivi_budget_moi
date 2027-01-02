@@ -1,0 +1,18 @@
+// Pages publiques (présentation, conditions) : fabriquées seulement avec un responsable ET un contact ; liens, images et largeur.
+const path = require('path'), fs = require('fs'), os = require('os'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
+const DEPOT = path.resolve(process.argv[2] || '.'), SHOTS = process.argv[3], OK = {}, errs = [];
+const ok = (k, v, i) => { OK[k] = !!v; console.log((v ? 'ok    ' : 'ÉCHEC ') + k + (v ? '' : ' ' + JSON.stringify(i))); };
+const fab = plus => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'pages-')), c = Object.assign(JSON.parse(fs.readFileSync(path.join(DEPOT, 'commun/commun.json'))), plus), f = path.join(d, 'r.json'); fs.writeFileSync(f, JSON.stringify(c)); execFileSync('python3', [path.join(DEPOT, 'commun/generer.py'), '--une', f, d], { stdio: 'ignore' }); fs.copyFileSync(path.join(DEPOT, 'icon-192.png'), path.join(d, 'icon-192.png')); return d; };
+(async () => {
+  for (const [n, p] of [['rien', { responsable: '', contact: '' }], ['sans_contact', { responsable: 'Camille Exemple', contact: '' }], ['sans_responsable', { responsable: '', contact: 'a@exemple.fr' }]]) { const d = fab(p); ok('pas_de_page_' + n, !fs.existsSync(path.join(d, 'conditions.html')) && !fs.existsSync(path.join(d, 'decouvrir.html')) && /PAGES_PUBLIQUES = false/.test(fs.readFileSync(path.join(d, 'index.html')))); }
+  const D = fab({ responsable: 'Camille Exemple', contact: 'a@exemple.fr' }), T = { html: 'text/html', js: 'text/javascript', css: 'text/css', webp: 'image/webp', png: 'image/png', woff2: 'font/woff2', json: 'application/json' }, manque = [];
+  const b = await chromium.launch();
+  for (const w of [360, 1200]) { const p = await b.newPage({ viewport: { width: w, height: 800 } }); p.on('pageerror', e => errs.push(e.message));
+    await p.route('**/*', r => { const u = new URL(r.request().url()); if (u.host !== 'app.test') return r.fulfill({ status: 200, body: '' }); const f = path.join(D, u.pathname === '/' ? 'index.html' : u.pathname); if (!fs.existsSync(f)) { if (!/^\/(api|icon)/.test(u.pathname)) manque.push(u.pathname); return r.fulfill({ status: 404, body: '' }); } return r.fulfill({ contentType: T[f.split('.').pop()] || 'text/plain', body: fs.readFileSync(f) }); });
+    for (const n of ['decouvrir', 'conditions', 'confidentialite']) { await p.goto('http://app.test/' + n + '.html'); await p.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode(); } });
+      const x = await p.evaluate(() => ({ trop: document.documentElement.scrollWidth - innerWidth, at: /@@/.test(document.body.innerText), t: document.body.innerText, liens: [...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => !/^(https?:|#|\.\/$)/.test(h)), alt: [...document.images].every(i => i.alt) }));
+      ok(n + '_' + w, x.trop <= 0 && !x.at && x.alt && x.liens.every(l => fs.existsSync(path.join(D, l))) && (n === 'decouvrir' || /a@exemple\.fr/.test(x.t) && /Camille Exemple/.test(x.t)), { ...x, t: 0 }); }
+    if (w === 360) { await p.goto('http://app.test/'); await p.waitForTimeout(900); ok('liens_au_depart', await p.evaluate(() => !!document.querySelector('#lock a[href="conditions.html"]') && !!document.querySelector('#lock a[href="decouvrir.html"]') && document.documentElement.scrollWidth <= innerWidth)); if (SHOTS) await p.screenshot({ path: path.join(SHOTS, 'pages-depart.png') }); } }
+  ok('rien_ne_manque', !manque.length, manque); await b.close();
+  console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC')); console.log('ERREURS JS: ' + (errs.join(' | ') || 'aucune'));
+})();

@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budget · combien il te reste, d'un coup d'œil</title>
+<meta name="description" content="Une appli de budget simple : tu notes tes dépenses, l'aiguille te dit combien il te reste jusqu'à la fin du mois. Sans lien avec ta banque, sans publicité.">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="presentation/style.css">
+<style>
+.hero{display:grid;gap:36px;align-items:center;padding:26px 0 72px}
+.hero p{font-size:1.1875rem;color:var(--ink2);margin:20px 0 28px;max-width:33em}
+.hero small{display:block;margin-top:14px;color:var(--ink2);font-size:.9375rem}
+.cadran{width:100%;max-width:440px;margin:0 auto;display:block}
+.cadran text{font-family:var(--mono);fill:var(--ink)}
+.aig{transform-origin:200px 200px;transform:rotate(-16deg);animation:monte 1.5s cubic-bezier(.3,1.3,.5,1) both .15s}
+@keyframes monte{from{transform:rotate(-90deg)}}
+.geste{display:grid;gap:28px;align-items:center;padding:44px 0;border-top:1px dashed var(--rule)}
+.geste p{color:var(--ink2);margin-top:14px;max-width:34em}
+.geste ul{margin:16px 0 0;padding:0;list-style:none}.geste li{padding:10px 0;border-bottom:1px dashed var(--rule);display:flex;justify-content:space-between;gap:16px}.geste li b{font-family:var(--mono);white-space:nowrap}
+.tel{width:min(290px,78vw);margin:0 auto;border:9px solid var(--ink);border-radius:36px;overflow:hidden;background:var(--paper)}
+@media(prefers-color-scheme:dark){.tel{border-color:#4F4E49}}
+.tel img{display:block;width:100%;height:auto}
+.donnees{background:var(--card);border:1px solid var(--rule);border-radius:16px;padding:clamp(22px,5vw,44px);margin:40px 0}
+.donnees dl{display:grid;gap:22px;margin:26px 0 0}.donnees dt{font-weight:600}.donnees dd{margin:4px 0 0;color:var(--ink2)}
+details{border-bottom:1px dashed var(--rule)}summary{cursor:pointer;padding:18px 0;font-weight:600}details p{color:var(--ink2);padding:0 0 20px;max-width:42em}
+.fin{text-align:center;padding:72px 0 0}.fin .btn{margin-top:24px}
+@media(min-width:780px){.hero{grid-template-columns:1.1fr .9fr;padding:48px 0 96px}.geste{grid-template-columns:1fr 1fr;gap:56px;padding:64px 0}.geste:nth-of-type(even) .tel{order:-1}.donnees dl{grid-template-columns:1fr 1fr}}
+</style>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<div class="w">
+<header class="haut"><a class="marque" href="decouvrir.html">BUDGET</a><a href="./">Ouvrir l'appli</a></header>
+<main id="contenu">
+<section class="hero">
+  <div>
+    <h1>Combien il te reste, d'un coup d'œil.</h1>
+    <p>Tu notes tes dépenses. L'aiguille te montre ce qu'il reste une fois les prélèvements passés, et combien tu peux dépenser par jour jusqu'à la fin du mois.</p>
+    <a class="btn" href="./">Commencer mon budget</a>
+    <small>Gratuit pendant la période de test. Tu peux essayer sans créer de compte.</small>
+  </div>
+  <svg class="cadran" viewBox="0 0 400 300" role="img" aria-label="Exemple : il reste 362 euros, soit 32 euros par jour jusqu'au 30">
+    <path d="M50 200A150 150 0 0 1 350 200" fill="none" stroke="var(--track)" stroke-width="26"/>
+    <path d="M50 200A150 150 0 0 1 158.7 55.8" fill="none" stroke="var(--ok)" stroke-width="26"/>
+    <g stroke="var(--ink)" stroke-width="3"><path d="M78 200h16M306 200h16M200 78v16M113.7 113.7l11.3 11.3M286.3 113.7l-11.3 11.3"/></g>
+    <g class="aig"><path d="M194 200L200 72l6 128z" fill="var(--aig)"/></g>
+    <circle cx="200" cy="200" r="13" fill="var(--ink)"/><circle cx="200" cy="200" r="4.5" fill="var(--paper)"/>
+    <text x="200" y="258" text-anchor="middle" font-size="42" font-weight="600">362 €</text>
+    <text x="200" y="285" text-anchor="middle" font-size="15">32 € par jour jusqu'au 30</text>
+  </svg>
+</section>
+
+<section class="geste">
+  <div><h2>Note une dépense en quelques secondes</h2>
+  <p>Le montant, un mot, une catégorie. Tout se retrouve ensuite par un mot ou par un montant, sur toutes les années.</p></div>
+  <div class="tel"><picture><source srcset="presentation/journal-dark.webp" media="(prefers-color-scheme:dark)"><img src="presentation/journal-light.webp" width="780" height="1600" loading="lazy" alt="Le journal : la liste des dépenses du mois, avec une recherche en haut"></picture></div>
+</section>
+<section class="geste">
+  <div><h2>Les prélèvements sont comptés avant de tomber</h2>
+  <p>Loyer, assurance, électricité : tu les notes une seule fois. L'appli les retire d'avance de ce qu'il te reste, pour éviter les mauvaises surprises du 25.</p></div>
+  <div class="tel"><picture><source srcset="presentation/prevu-dark.webp" media="(prefers-color-scheme:dark)"><img src="presentation/prevu-light.webp" width="780" height="1600" loading="lazy" alt="L'écran Prévu : les prélèvements du mois, passés et à venir"></picture></div>
+</section>
+<section class="geste">
+  <div><h2>Vois où part l'argent</h2>
+  <p>Sur 100 € dépensés, combien en charges, en quotidien, en plaisir. Mois par mois, puis année par année.</p></div>
+  <div class="tel"><picture><source srcset="presentation/stats-dark.webp" media="(prefers-color-scheme:dark)"><img src="presentation/stats-light.webp" width="780" height="1600" loading="lazy" alt="Les statistiques de l'année : un anneau montre la part des charges, du quotidien et du plaisir"></picture></div>
+</section>
+<section class="geste">
+  <div><h2>Garde l'envie de continuer</h2>
+  <p>Jours sans dépense, mois dans le vert, petits défis, tirelires pour tes projets. Si ça ne te dit rien, tu peux les ignorer : le budget marche sans.</p></div>
+  <div class="tel"><picture><source srcset="presentation/defis-dark.webp" media="(prefers-color-scheme:dark)"><img src="presentation/defis-light.webp" width="780" height="1600" loading="lazy" alt="L'écran des défis : jours sans dépense, mois dans le vert et défis en cours"></picture></div>
+</section>
+
+<section class="donnees">
+  <h2>Ton budget ne regarde que toi</h2>
+  <dl>
+    <div><dt>Aucun lien avec ta banque</dt><dd>L'appli ne demande jamais tes identifiants bancaires. C'est toi qui notes.</dd></div>
+    <div><dt>Ni publicité, ni revente</dt><dd>Tes données ne sont ni vendues, ni louées, ni analysées pour te cibler.</dd></div>
+    <div><dt>Avec ou sans compte</dt><dd>Sans compte, tout reste sur ton téléphone. Avec un compte, ton budget est sauvegardé et te suit sur tes autres appareils.</dd></div>
+    <div><dt>Tu pars quand tu veux</dt><dd>Tu peux télécharger tes dépenses à tout moment et supprimer ton compte toi-même, dans les réglages.</dd></div>
+  </dl>
+</section>
+
+<section aria-labelledby="qr">
+  <h2 id="qr" style="margin:56px 0 12px">Questions fréquentes</h2>
+  <details><summary>Faut-il installer quelque chose ?</summary><p>Non. L'appli s'ouvre dans le navigateur, sur téléphone comme sur ordinateur. Tu peux ensuite l'ajouter à ton écran d'accueil pour l'ouvrir comme les autres.</p></details>
+  <details><summary>Est-ce que ça marche sans internet ?</summary><p>Oui, une fois l'appli ouverte une première fois. Tes dépenses sont notées sur le téléphone ; avec un compte, elles partent dès que le réseau revient.</p></details>
+  <details><summary>Et si je perds mon téléphone ?</summary><p>Avec un compte, tu te reconnectes sur le nouveau et tu retrouves ton budget. Sans compte, il faut avoir enregistré une sauvegarde.</p></details>
+  <details><summary>Pourquoi noter à la main ?</summary><p>Parce que noter une dépense, c'est déjà y penser. Et ça évite de donner l'accès à ton compte bancaire.</p></details>
+  <details><summary>Combien ça coûte ?</summary><p>Rien pendant la période de test. Si une version payante arrive un jour, tu seras prévenu avant, et rien ne sera prélevé sans ton accord.</p></details>
+</section>
+<section class="fin"><h2>Le prochain mois commence ici.</h2><a class="btn" href="./">Commencer mon budget</a></section>
+</main>
+<footer><nav aria-label="Informations"><a href="conditions.html">Conditions d'utilisation</a><a href="confidentialite.html">Confidentialité</a></nav>Les montants et les noms des images sont inventés.</footer>
+</div>
+</body>
+</html>

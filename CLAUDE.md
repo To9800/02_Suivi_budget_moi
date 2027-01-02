@@ -83,6 +83,7 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
   - Accès Claude (9.189, Théo, option avancée) : Réglages › Options avancées › « Accès Claude » (`claudeDispo`, `rendreClaude`), compte obligatoire. Claude lit, ajoute, corrige, prévoit et paie un achat prévu ; jamais supprimer, ni budgets, prélèvements, réglages. Le connecteur recopie des règles d'index.html (`especesOK`, `estRetraitEp`, `retraitLie`, avances « Prénom · objet ») : **les changer des deux côtés**. Solde et argent restant volontairement non fournis. Une ligne payée avec une tirelire se corrige dans l'appli. **Après la bascule de Théo vers le compte, n'écrire que par ce connecteur, plus jamais dans son ancien Google Sheets** (invisible dans l'appli). Calcul Cloudflare gratuit ≈ 10 ms par demande : à surveiller (erreur 1102). Test `lotClaude`.
   - Pont livrets (9.190) : route `livrets` = réponse complète ou `ok:false` (jamais de liste partielle : le Portefeuille retire ce qu'il ne voit plus) ; numéros de ligne du classeur, **ceux de l'Échéancier ne doivent jamais bouger** (clé anti-doublon) ; « Livrets liés » reste possible avec un compte. Tests `lotServeur` (liv_*), `lotCompte`. Ordre de bascule : `budget/PONT_PORTEFEUILLE.md` (dépôt privé).
   - Copie des 3 mois (9.191, Théo) : avec un compte, carte `carteCopie` sur l'accueil (90 jours depuis la dernière copie ou le premier affichage, « plus tard » = 7 jours) et Réglages › Où sont mes données ; `B.copier(nom)` de sauvegarde.js crée CHAQUE FOIS un nouveau Google Sheets + fichier technique (`archive: true`, clé vidée), jamais réécrits ni supprimés. Un fichier enregistré compte aussi comme copie. Test `lotCopie3`.
+  - Pages publiques (02/01/2027, **pas encore en ligne**) : `commun/site/` (`decouvrir.html`, `conditions.html`, `presentation/` = style, polices, images à données inventées). `generer.py` ne les fabrique que si `commun.json` contient `responsable` ET `contact` (`PAGES_PUBLIQUES`). Serveur : e-mails hachés dans `limites`. Test `lotPages`. Textes relus par `juriste`.
   - Bilan de l'année (9.119) : bouton « TON WRAPPED <an> EST PRÊT » (onglet Progrès › Défis, 1er au 15 janvier) seulement si `bilanAnnee(an-1).n >= 3`. Test `lotWrapped`.
   - Envois (9.116–9.117) : copie locale allégée (`srvPlie`), contenu figé au 1er départ (`op.envL`), ajout gardé avec son contenu (`o.l`), deux fenêtres (`S_vus`, `fileAEnregistrer` : seuls les ajouts d'une autre fenêtre sont gardés). Test `lotX3`.
 - **Fichiers Google** (détail dans l'archive) : fichiers jusqu'à 2100 (05/12) ; fichier de Théo modifié le 08/12 (Coiffeur), le 11/12 (alerte doublon) et le 12/12 (Cantine → Courses, Revente jeux de société), chaque fois après une sauvegarde ; Spliit (05/12) : Échéancier ligne 41. Leçon : après une modification directe du fichier, l'appli ne relit pas tant qu'une fenêtre est ouverte → dire à Théo de tirer l'accueil vers le bas.
@@ -100,7 +101,7 @@ L'appli de budget de Théo (PWA, un seul fichier `index.html`, appelée « Jauge
 - Écarté (12/12) : catégorie unique « Reventes » pour tout (Théo garde « Revente jeux de société » ; un jeu vidéo ou disque revendu → Autres revenus) ; rappel « ce jeu, tu le revends ? » ; passer à 40 catégories.
 - Écarté : mettre de côté chaque mois pour les budgets annuels ; regrouper toutes les applis en une grande appli (23/11).
 
-## Agents (4 au plus, propres au Budget)
+## Agents (5, propres au Budget)
 Méthode de création (la même pour tous les dépôts) : besoin réel → rôle en une phrase → 5 à 8 points de contrôle validés par Théo → interdits (lire/tester, ne rien modifier) → réponse ✅/⚠/« non concerné » avec preuve → quand l'appeler → **essai avec une erreur cachée** dans une copie, consigne corrigée s'il la rate.
 
 | Agent | Rôle | État |
@@ -108,6 +109,7 @@ Méthode de création (la même pour tous les dépôts) : besoin réel → rôle
 | `comptable` | chaque montant juste et partout pareil, le jeu suit les règles | ✅ essai réussi (23/11) |
 | `code-donnees` | rien ne casse, aucune saisie perdue, copies 05/06 bonnes | ✅ essai réussi (23/11) |
 | `utilisateur` | Théo au téléphone comprend tout du premier coup (captures clair + sombre) | ✅ essai réussi (24/11) |
+| `juriste` | textes légaux et commerciaux justes, et vrais d'après le code | ✅ essai réussi (02/01/2027 : 3 erreurs cachées sur 3) |
 | `avocat-du-diable` | conteste chaque idée ou gros changement (avant construction, et toute liste d'idées avant de la présenter à Théo) | ✅ essai réussi (24/11) |
 
 | Changement | Qui relit |
@@ -117,6 +119,7 @@ Méthode de création (la même pour tous les dépôts) : besoin réel → rôle
 | calcul ou jeu | comptable + code-donnees |
 | envois, réglages synchronisés, mise à jour | code-donnees |
 | gros changement, nouvelle fonction | les 4 |
+| texte légal, prix, paiement, données gardées | juriste |
 
 Théo peut toujours demander « le conseil » (les 4).
 

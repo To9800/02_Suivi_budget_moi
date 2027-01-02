@@ -875,7 +875,8 @@ function libSansLivret(lib) { const p = livretPos(lib); let r = String(lib || ''
   return /^retrait livret$/i.test(r) ? '' : r; }
 const DEPART_SANS_TABLEUR = false; // (9.147) appli commune : départ sans Google Sheets (données sur le téléphone + sauvegarde Drive) ; Théo : non
 const MODELE_VIERGE = ''; // (9.153) identifiant du « Budget · modèle vierge » (lien de copie) : appli commune seulement (commun.json)
-const COMPTE_DISPO = false; // (9.187) comptes « Continuer avec Google » sur le serveur de l'appli (compte.js, functions/api) : appli commune seulement
+const COMPTE_DISPO = false;
+const PAGES_PUBLIQUES = false; // présentation et conditions d'utilisation : appli commune, une fois le responsable et le contact connus // (9.187) comptes « Continuer avec Google » sur le serveur de l'appli (compte.js, functions/api) : appli commune seulement
 const TEL_DISPO = false; // essai arrêté par Théo le 24/11 (il reste sur son fichier) ; l'option reste visible tant qu'un téléphone est en mode téléphone
 // Sauvegarde dans le Drive (sauvegarde.js) : identifiant de l'appli chez Google (public, ce n'est pas un secret).
 const GOOGLE_CLIENT_ID = '744152701006-9cm0gsv6sr23ipgq02jikgo5ccacrit4.apps.googleusercontent.com';
@@ -6407,6 +6408,7 @@ function verrouiller(msg) {
     <p class="muted" style="font-size:12px;margin:8px 0 16px;text-align:left">Ton budget est sauvegardé tout seul et tu le retrouves sur tous tes appareils. On garde ton adresse e-mail, ni ton nom ni ta photo. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Tes données</a></p></div>
     <button class="go" id="kvide">COMMENCER MON BUDGET</button>
     <p class="muted" id="kvideP" style="font-size:12px;margin:8px 0 14px;text-align:left">Sans compte : tes dépenses restent sur ce téléphone. Tu pourras en garder une copie de secours.</p>
+    ${PAGES_PUBLIQUES ? '<p class="muted" style="font-size:12px;margin:0 0 14px;text-align:left">En continuant, tu acceptes les <a href="conditions.html" target="_blank" rel="noopener" style="color:inherit">conditions d\'utilisation</a> (15 ans, ou accord d\'un parent). <a href="decouvrir.html" style="color:inherit">Découvrir l\'appli</a></p>' : ''}
     <details style="margin-top:6px"${!S.api && msg ? ' open' : ''}><summary class="muted" style="font-size:13px;cursor:pointer">J'ai déjà des données</summary><div style="margin-top:10px">
     <button class="ghost" id="krest" style="margin-bottom:6px">REPRENDRE MA SAUVEGARDE GOOGLE DRIVE</button>
     <button class="ghost" id="kfic" style="margin-bottom:6px">REPRENDRE UN FICHIER DE SAUVEGARDE</button>

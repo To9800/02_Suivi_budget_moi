@@ -37,6 +37,8 @@ def script_serveur(code):
             + ''.join(f'const {n} = new Proxy({{}}, {{ get: (_, k) => $S.{n}[k] }});\n' for n in noms) + code
             + '\nexport function jouer(C, req) { $S = services(C); SS_ = null; UIDS_ = null; UIDS_SALE_ = false; return traiter_(JSON.parse(JSON.stringify(req))); }\nexport { etendreMois };\n')
 
+def echapper(t): return t.replace('&', '&amp;').replace('<', '&lt;')
+
 def fabriquer(p):
     html = lire('index.html')
     html = remplacer(html, '<title>Budget</title>', f'<title>{p["titre"]}</title>')
@@ -51,6 +53,8 @@ def fabriquer(p):
     html = remplacer(html, "const MODELE_VIERGE = '';", "const MODELE_VIERGE = '" + str(p.get('modele_vierge', '')).replace("'", '') + "';")   # (9.153) modèle vierge à copier (synchro automatique) : appli commune seulement
     html = remplacer(html, 'const TEL_DISPO = false;', f'const TEL_DISPO = {"true" if p.get("tel_dispo", False) else "false"};')   # (9.147) option « Où sont mes données » rallumée : appli commune seulement
     html = remplacer(html, 'const COMPTE_DISPO = false;', f'const COMPTE_DISPO = {"true" if p.get("compte_dispo", False) else "false"};')   # (9.187) comptes sur le serveur Cloudflare : appli commune seulement
+    public = bool(p.get('responsable') and p.get('contact'))   # pages publiques : jamais sans responsable ni contact (RGPD)
+    html = remplacer(html, 'const PAGES_PUBLIQUES = false;', f'const PAGES_PUBLIQUES = {"true" if public else "false"};')
     html = remplacer(html, r'const HEURES_SEMAINE_DEFAUT = [0-9.]+;', f'const HEURES_SEMAINE_DEFAUT = {p.get("heures_semaine", 35)};', regex=True)
     jd = '[' + ', '.join(f"['{a}', '{b}']" for a, b in p['jd_defaut']) + ']'   # jours avec dépenses non saisies (voyage)
     html = remplacer(html, "const JD_DEFAUT = [['2026-11-07', '2026-11-15']];", f'const JD_DEFAUT = {jd};')
@@ -63,7 +67,13 @@ def fabriquer(p):
     gs = remplacer(gs, ' * BUDGET · API du budget (Apps Script)', f' * BUDGET · API {p["nom_script"]} (Apps Script)')
     gs = remplacer(gs, "const ID_FICHIER = '';", f"const ID_FICHIER = '{p['id_fichier']}'; // {p['commentaire_fichier']}")
     clasp = remplacer(lire('apps-script/.clasp.json'), r'"scriptId": "[^"]*"', f'"scriptId": "{p["script_id"]}"', regex=True)
-    return {'index.html': html, 'sw.js': sw, 'moteur.js': lire('moteur.js'), 'sauvegarde.js': lire('sauvegarde.js'), 'compte.js': lire('compte.js'), 'functions/api/[[route]].js': lire('functions/api/[[route]].js'), 'functions/mcp/[[route]].js': lire('functions/mcp/[[route]].js'), 'functions/_script.js': script_serveur(gs), 'confidentialite.html': remplacer(lire('commun/confidentialite.html'), '@@CONTACT@@', p.get('contact', "Demande à la personne qui t'a donné l'appli : c'est elle qui s'en occupe.")), 'manifest.json': man, 'apps-script/Code.js': gs,
+    site = {}
+    if public:
+        D = os.path.join(ICI, 'site')
+        for f in sorted(os.listdir(os.path.join(D, 'presentation'))): site['presentation/' + f] = open(os.path.join(D, 'presentation', f), 'rb').read()
+        site['decouvrir.html'] = lire('commun/site/decouvrir.html')
+        site['conditions.html'] = remplacer(remplacer(lire('commun/site/conditions.html'), '@@EDITEUR@@', echapper(p['responsable'])), '@@CONTACT@@', echapper(p['contact']))
+    return {**site, 'index.html': html, 'sw.js': sw, 'moteur.js': lire('moteur.js'), 'sauvegarde.js': lire('sauvegarde.js'), 'compte.js': lire('compte.js'), 'functions/api/[[route]].js': lire('functions/api/[[route]].js'), 'functions/mcp/[[route]].js': lire('functions/mcp/[[route]].js'), 'functions/_script.js': script_serveur(gs), 'confidentialite.html': remplacer(remplacer(lire('commun/confidentialite.html'), '@@RESPONSABLE@@', (echapper(p['responsable']) + ' · ') if public else ''), '@@CONTACT@@', p.get('contact', "Demande à la personne qui t'a donné l'appli : c'est elle qui s'en occupe.")), 'manifest.json': man, 'apps-script/Code.js': gs,
             'apps-script/appsscript.json': lire('apps-script/appsscript.json'), 'apps-script/.clasp.json': clasp}
 
 # Valeurs propres à Théo qui ne doivent JAMAIS rester dans une copie
@@ -76,6 +86,7 @@ TRACES = [(r"""['"]jauge\.""", "préfixe de stockage de Théo (jauge.)"),
 
 def controler(cle, fichiers):
     for nom, txt in fichiers.items():
+        if isinstance(txt, bytes): continue   # images et polices
         for motif, quoi in TRACES:
             t = re.search(motif, txt)
             if t:
@@ -93,5 +104,5 @@ for cle, p, fichiers in COPIES:
     dest = os.path.abspath(sys.argv[3]) if UNE else os.path.join(RACINE, p['depot'])
     for nom, txt in fichiers.items():
         chemin = os.path.join(dest, nom); os.makedirs(os.path.dirname(chemin), exist_ok=True)
-        open(chemin, 'w', encoding='utf-8').write(txt)
+        open(chemin, 'wb').write(txt if isinstance(txt, bytes) else txt.encode('utf-8'))
     print(f'{cle} : {len(fichiers)} fichiers écrits dans {dest}')
