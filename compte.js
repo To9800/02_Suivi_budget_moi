@@ -28,6 +28,7 @@
       catch (e) { const x = new Error('pas de réseau'); x.code = 'RESEAU'; throw x; }
       let d; try { d = await r.json(); } catch (e) { const x = new Error('le serveur ne répond pas'); x.code = 'SERVEUR'; throw x; }
       if (!d || !d.ok) { const x = new Error((d && d.message) || 'le serveur ne répond pas'); x.code = (d && d.error) || 'SERVEUR'; x.version = d && d.version; throw x; }
+      if (nom === 'etat') B.claude = !!(d.compte && d.claude); // (9.189) option « Accès Claude » ouverte à ce compte
       return d;
     };
     B.modes = { google: true };

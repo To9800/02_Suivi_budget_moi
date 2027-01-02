@@ -17,6 +17,7 @@ const TABLES = [
   'CREATE INDEX IF NOT EXISTS identites_uid ON identites (uid)',
   'CREATE TABLE IF NOT EXISTS codes (ticket TEXT PRIMARY KEY, email TEXT NOT NULL, empreinte TEXT NOT NULL, expire INTEGER NOT NULL, essais INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS limites (cle TEXT PRIMARY KEY, n INTEGER NOT NULL, fin INTEGER NOT NULL)',
+  'CREATE TABLE IF NOT EXISTS acces (jeton TEXT PRIMARY KEY, uid TEXT NOT NULL UNIQUE, cree INTEGER NOT NULL, vu INTEGER, photo INTEGER, traces TEXT)',
   'CREATE TABLE IF NOT EXISTS sessions (jeton TEXT PRIMARY KEY, uid TEXT NOT NULL, expire INTEGER NOT NULL)',
   'CREATE INDEX IF NOT EXISTS sessions_uid ON sessions (uid)',
   'CREATE TABLE IF NOT EXISTS budgets (uid TEXT PRIMARY KEY, version INTEGER NOT NULL, le INTEGER NOT NULL, contenu TEXT NOT NULL)',
@@ -26,12 +27,12 @@ const rep = (o, statut, plus) => new Response(JSON.stringify(o), { status: statu
 const non = (error, message, statut, plus) => rep(Object.assign({ ok: false, error, message }, plus || {}), statut || 400);
 const hex = b => Array.from(new Uint8Array(b), x => x.toString(16).padStart(2, '0')).join('');
 const hasard = n => hex(crypto.getRandomValues(new Uint8Array(n)));
-const empreinte = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
+export const empreinte = async t => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)));
 const b64 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const jour = t => Math.floor(t / JOUR);
 
 let tablesPretes = null; const trousseaux = {};
-function preparerTables(DB) {
+export function preparerTables(DB) {
   return tablesPretes || (tablesPretes = DB.batch(TABLES.map(t => DB.prepare(t))).catch(e => { tablesPretes = null; throw e; }));
 }
 // Clés publiques de Google ou d'Apple, relues au plus une fois par minute pour un identifiant inconnu, sinon une fois par heure.
@@ -70,7 +71,7 @@ const adresse = e => { e = String(e || '').trim().toLowerCase(); return e.length
 // Une seule boîte derrière plusieurs écritures : chez Gmail, les points et ce qui suit « + » ne comptent pas.
 const boite = a => { const [n, d] = a.split('@'); return /^(gmail|googlemail)\.com$/.test(d) ? n.split('+')[0].replace(/\./g, '') + '@gmail.com' : a; };
 // Compteur d'essais : false si la limite est atteinte pendant la période. Une seule requête : pas de course entre deux demandes.
-async function permis(DB, cle, max, duree) {
+export async function permis(DB, cle, max, duree) {
   const t = Date.now(), r = await DB.prepare('INSERT INTO limites (cle, n, fin) VALUES (?, 1, ?) ON CONFLICT (cle) DO UPDATE SET n = CASE WHEN fin < ? THEN 1 ELSE n + 1 END, fin = CASE WHEN fin < ? THEN excluded.fin ELSE fin END RETURNING n').bind(cle, t + duree, t, t).first();
   return r.n <= max;
 }
@@ -104,13 +105,19 @@ const cookie = (v, age) => ({ 'Set-Cookie': `${COOKIE}=${v}; Path=/; Max-Age=${a
 async function session(DB, req) {
   const m = new RegExp('(?:^|;\\s*)' + COOKIE + '=([0-9a-f]{64})(?:;|$)').exec(req.headers.get('Cookie') || ''); if (!m) return null;
   const jeton = await empreinte(m[1]); // seule l'empreinte est gardée : une copie de la base ne permet pas de se connecter
-  const r = await DB.prepare('SELECT c.uid, c.email, c.vu, s.expire FROM sessions s JOIN comptes c ON c.uid = s.uid WHERE s.jeton = ? AND s.expire > ?').bind(jeton, Date.now()).first();
+  const r = await DB.prepare('SELECT c.uid, c.email, c.boite, c.vu, s.expire FROM sessions s JOIN comptes c ON c.uid = s.uid WHERE s.jeton = ? AND s.expire > ?').bind(jeton, Date.now()).first();
   return r ? Object.assign({ jeton, brut: m[1] }, r) : null;
 }
 
-async function ouvrirContenu(s) {
+// Accès Claude (functions/mcp) : réservé aux adresses de la variable ACCES_CLAUDE (ou « * » pour tout le monde)
+export const accesPermis = (env, b) => String(env.ACCES_CLAUDE || '').split(/[\s,]+/).some(x => x === '*' || (x.includes('@') && boite(x.toLowerCase()) === b));
+export async function plierContenu(o) {
+  const u = new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+  let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return 'g' + btoa(b);
+}
+export async function ouvrirContenu(s) {
   const t = s[0] === 'p' ? s.slice(1) : await new Response(new Blob([b64(s.slice(1))]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-  return JSON.parse(t).classeur;
+  return JSON.parse(t);
 }
 // Lignes des seules catégories « Épargne » et « Retrait » : journal (mois, libellé, type, montant, saisi le) et virements programmés.
 function epargne(C) {
@@ -130,7 +137,7 @@ const SANS_COMPTE = {
       plus = cookie(c.brut, SESSION_J * 86400);
     }
     const b = await DB.prepare('SELECT version, le FROM budgets WHERE uid = ?').bind(c.uid).first();
-    return rep({ ok: true, ouvert: true, modes, compte: { uid: c.uid, email: c.email }, version: b ? b.version : 0, le: b ? b.le : null }, 200, plus);
+    return rep({ ok: true, ouvert: true, modes, claude: accesPermis(env, c.boite), compte: { uid: c.uid, email: c.email }, version: b ? b.version : 0, le: b ? b.le : null }, 200, plus);
   },
   async connexion(DB, q, req, env) {
     if (!await permis(DB, 'cx:' + await adresseReseau(req), 60, 3600000)) return non('TROP', 'Trop de connexions. Réessaie dans une heure.', 429);
@@ -141,7 +148,7 @@ const SANS_COMPTE = {
     const g = await lireJeton(env, 'portefeuille', typeof q.jeton === 'string' ? q.jeton : ''); if (!g) return non('JETON', 'Connexion refusée.', 401);
     const b = await DB.prepare('SELECT b.version, b.le, b.contenu FROM identites i JOIN budgets b ON b.uid = i.uid WHERE i.cle = ?').bind(g.cle.replace('portefeuille:', 'google:')).first();
     if (!b) return non('VIDE', 'Aucun budget pour ce compte Google.', 404);
-    return rep(Object.assign({ ok: true, version: b.version, le: b.le }, epargne(await ouvrirContenu(b.contenu))));
+    return rep(Object.assign({ ok: true, version: b.version, le: b.le }, epargne((await ouvrirContenu(b.contenu)).classeur)));
   },
   // Code à 6 chiffres : 10 minutes, 5 essais. Il ne marche qu'avec le « ticket » rendu à l'appareil qui l'a demandé :
   // un tiers ne peut ni l'essayer, ni l'user. La réponse est la même que l'adresse ait déjà un compte ou non.
@@ -167,8 +174,8 @@ const SANS_COMPTE = {
     return entrer(DB, { cle: 'email:' + boite(r.email), email: r.email, sur: true });
   }
 };
-const effacer = (DB, uid) => DB.batch(['anciennes', 'budgets', 'sessions', 'identites', 'comptes'].map(t => DB.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(uid)));
-const AVEC_COMPTE = {
+const effacer = (DB, uid) => DB.batch(['anciennes', 'budgets', 'acces', 'sessions', 'identites', 'comptes'].map(t => DB.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(uid)));
+export const AVEC_COMPTE = {
   async lire(DB, q, c) {
     const b = q.version ? await DB.prepare('SELECT version, le, contenu FROM anciennes WHERE uid = ? AND version = ?').bind(c.uid, Number(q.version) || 0).first()
       : await DB.prepare('SELECT version, le, contenu FROM budgets WHERE uid = ?').bind(c.uid).first();
@@ -186,7 +193,7 @@ const AVEC_COMPTE = {
       const L = await DB.batch([
         DB.prepare(`INSERT INTO anciennes (uid, version, le, contenu) SELECT uid, version, le, contenu FROM budgets WHERE uid = ? AND version = ?${garder} ON CONFLICT DO NOTHING`).bind(c.uid, base),
         DB.prepare('UPDATE budgets SET version = version + 1, le = ?, contenu = ? WHERE uid = ? AND version = ?').bind(t, q.contenu, c.uid, base),
-        DB.prepare(`DELETE FROM anciennes WHERE uid = ? AND version NOT IN (SELECT version FROM anciennes WHERE uid = ? ORDER BY version DESC LIMIT ${GARDEES})`).bind(c.uid, c.uid)]);
+        DB.prepare(`DELETE FROM anciennes WHERE uid = ? AND (CAST(le / ${JOUR} AS INTEGER) NOT IN (SELECT DISTINCT CAST(le / ${JOUR} AS INTEGER) j FROM anciennes WHERE uid = ? ORDER BY j DESC LIMIT ${GARDEES}) OR version NOT IN (SELECT version FROM anciennes WHERE uid = ? ORDER BY version DESC LIMIT ${GARDEES * 3}))`).bind(c.uid, c.uid, c.uid)]); // 14 jours différents (Claude peut ajouter une copie par jour)
       r = L[1];
     }
     if (!r.meta.changes) { const b = await DB.prepare('SELECT version FROM budgets WHERE uid = ?').bind(c.uid).first(); return non('VERSION', 'Une version plus récente existe.', 409, { version: b ? b.version : 0 }); }
@@ -194,6 +201,16 @@ const AVEC_COMPTE = {
   },
   async anciennes(DB, q, c) {
     return rep({ ok: true, liste: (await DB.prepare('SELECT version, le FROM anciennes WHERE uid = ? ORDER BY version DESC').bind(c.uid).all()).results || [] });
+  },
+  // Accès Claude : sans « faire », son état ; « activer » rend le lien UNE seule fois (il remplace le précédent) ; « couper » l'arrête tout de suite.
+  async claude(DB, q, c, env, req) {
+    if (q.faire === 'couper') await DB.prepare('DELETE FROM acces WHERE uid = ?').bind(c.uid).run(); // couper reste toujours possible
+    else if (!accesPermis(env, c.boite)) return non('FERME', 'Option pas disponible.', 404);
+    if (q.faire === 'activer') { const code = hasard(32);
+      await DB.prepare('INSERT INTO acces (jeton, uid, cree) VALUES (?, ?, ?) ON CONFLICT (uid) DO UPDATE SET jeton = excluded.jeton, cree = excluded.cree, vu = NULL').bind(await empreinte(code), c.uid, Date.now()).run();
+      return rep({ ok: true, actif: true, lien: new URL(req.url).origin + '/mcp/' + code }); }
+    const a = await DB.prepare('SELECT cree, vu, traces FROM acces WHERE uid = ?').bind(c.uid).first();
+    return rep({ ok: true, actif: !!a, cree: a && a.cree, vu: a && a.vu, traces: a ? JSON.parse(a.traces || '[]') : [] });
   },
   async deconnexion(DB, q, c) { await DB.prepare('DELETE FROM sessions WHERE jeton = ?').bind(c.jeton).run(); return rep({ ok: true }, 200, cookie('', 0)); },
   async supprimer(DB, q, c) { await effacer(DB, c.uid); return rep({ ok: true }, 200, cookie('', 0)); }
@@ -216,6 +233,6 @@ export async function onRequest({ request, env, params }) {
     if (!Object.hasOwn(AVEC_COMPTE, nom)) return non('INCONNU', 'Demande inconnue.', 404);
     const c = await session(env.DB, request); if (!c) return non('CONNEXION', 'Reconnecte-toi à ton compte.', 401);
     if (q.uid && q.uid !== c.uid) return non('CONNEXION', 'Reconnecte-toi à ton compte.', 401); // l'appareil est relié à un autre compte que la session
-    return await AVEC_COMPTE[nom](env.DB, q, c);
+    return await AVEC_COMPTE[nom](env.DB, q, c, env, request);
   } catch (e) { console.error(nom + ' : ' + (e && e.message || e)); return non('SERVEUR', 'Le serveur ne répond pas, nouvel essai plus tard.', 500); }
 }

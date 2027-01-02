@@ -50,8 +50,8 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   const aller = () => p.evaluate(u => { ouvrirReglages(); S.form = { mode: 'synchro', retour: 'donnees', syncUrl: u }; rendreForm(); }, URL).then(() => p.waitForTimeout(300));
   const go = async () => { await p.click('[data-act="sync-go"]'); await p.waitForTimeout(3500); };
   // A : la section existe, l'écran propose le modèle (plus de collage de code)
-  const a = await p.evaluate(async () => { ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 300)); return $('#sheetIn').innerText; });
-  ok('A_section', /SYNCHRONISATION AUTOMATIQUE/.test(a) && /PASSER EN SYNCHRO/.test(a) && !/Chrome/.test(a), a.slice(-400));
+  const a = await p.evaluate(async () => { ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 300)); document.querySelectorAll('#sheetIn details').forEach(d => { d.open = true; }); return $('#sheetIn').innerText; });
+  ok('A_section', /Utiliser un Google Sheets \(avancé\)/.test(a) && /PASSER EN SYNCHRO/.test(a) && !/Chrome/.test(a), a.slice(-400));
   await p.evaluate(() => document.querySelectorAll('#sheetIn details').forEach(d => { d.open = true; })); await p.click('[data-act="go:synchro"]'); await p.waitForTimeout(300);
   const s0 = await ecran();
   ok('A2_ecran', /OUVRIR LE MODÈLE/.test(s0) && /COPIER LE LIEN/.test(s0) && /COPIER MA CLÉ/.test(s0) && /Budget › Choisir ma clé/.test(s0) && /Application Web/.test(s0) && /COPIER MES DÉPENSES ET ACTIVER/.test(s0) && /ordinateur/.test(s0) && !/Chrome|Claude|COPIER LE CODE|Extensions › Apps Script.*Efface/.test(s0), s0.slice(0, 500));
@@ -138,7 +138,7 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   const h = await p.evaluate(async () => { fermer(); ouvrirReglages(); return $('#sheetIn').innerText; });
   ok('H_plusDoption', !/Où sont mes données/.test(h), h.slice(0, 200));
   { const c = await p.evaluate(() => { S.data.url = 'https://docs.google.com/spreadsheets/d/ABC123/edit'; fermer(); ouvrirReglages(); const a = [...document.querySelectorAll('#sheetIn a.opt')].map(x => x.href); return { a, t: $('#sheetIn').innerText }; });
-    ok('H2_copieSheetsPasExcel', c.a.some(x => x === 'https://docs.google.com/spreadsheets/d/ABC123/copy') && !/Excel/.test(c.t) && /Télécharger une sauvegarde \(fichier \.json\)/.test(c.t) && /Copie Google Sheets dans mon Drive/.test(c.t), c); }
+    ok('H2_copieSheetsPasExcel', c.a.some(x => x === 'https://docs.google.com/spreadsheets/d/ABC123/copy') && !/copie \(Excel\)/i.test(c.t) && /Télécharger une sauvegarde \(fichier \.json\)/.test(c.t) && /Copie Google Sheets dans mon Drive/.test(c.t), c); }
   { // H3 (9.164) : « Livrets liés » = option avancée, éteinte par défaut, pour qui a un lien de script
     const c = await p.evaluate(() => { fermer(); LS.del('livretsLies'); LS.set('regAv', true); ouvrirReglages(); const avant = livretsLies(), t0 = $('#sheetIn').innerText;
       document.querySelector('[data-act="livretslies"]').click(); return { avant, apres: livretsLies(), t0 }; });

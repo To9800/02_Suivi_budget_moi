@@ -66,4 +66,5 @@ Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` 
 ## Appli commune
 Ses réglages de départ diffèrent (pas de livrets, 35 h, montant réel et reçu en avance coupés…) : quelques lots échouent par construction sur la copie (lotLivrets, lotRecup, lotH2, lotTirelires, cas M de lotAvance). Pour tester la copie : remplacer le préfixe `jauge.` par `jauge-commun.` dans une copie des tests.
 - `lotServeur` serveur des comptes (connexions, codes, limites, versions) ; `lotCompte` comptes dans l'appli (plusieurs téléphones, conflits, passage depuis un Google Sheets et retour) ; `serveur.js` = le vrai code du serveur sur une base d'essai (pas un test).
+- `lotClaude` accès Claude (connecteur `functions/mcp`) : lecture, ajouts, corrections, refus, conflits, coupure.
 - `lotTonMois` mois terminé en vert ou en rouge.

@@ -825,7 +825,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.188';
+const VERSION = '9.189';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2704,7 +2704,7 @@ function sectionsModeEmploi() {
     ['reglages', '⚙', 'RÉGLAGES UTILES', 'Adapter l\'appli à ta façon de faire.', [
       ['?', 'AIDES ET EXPLICATIONS', "Masque les « ? », et l'aide de la saisie quand tu n'en as plus besoin. Ce mode d'emploi reste toujours dans Réglages."],
       ['🧺', 'CATÉGORIES QUI NE CASSENT PAS MES SÉRIES', "Ex. Courses cochée : faire les courses ne casse plus un jour sans dépense (les montants comptent toujours dans tes budgets).<br>• <b>Où</b> : Réglages › Catégories et budgets › fiche, case « Ne casse pas mes séries » (cochée d'office pour une nouvelle catégorie comme Coiffeur ; 🔗 = cochée), ou toutes en bas de Stats › Progrès › Défis.<br>• En haut les plus adaptées (courses, cantine, santé, transports, soins, « Sans alerte ») ; cocher une dépense plaisir facilite tes séries.<br>• Compte <b>à partir d'aujourd'hui</b> : les jours passés ne bougent pas.<br>• <b>Pour qu'un jour compte</b> : une dépense saisie (courses comprises) dans la semaine avant ou après ; un budget vide ne gagne rien.<br>• <b>Casse une journée</b> : dépense courante (courses, sorties, divers…) ou charge fixe <b>saisie à la main</b> (abonnement pris en plus…).<br>• <b>Ne la casse jamais</b> : prélèvements de l'Échéancier, lignes « Écart … », revenus, épargne, catégories cochées ici.<br>• Une journée ne compte qu'une fois terminée (le lendemain)."],
-      ['📅', 'CHAQUE MOIS', "En haut des Réglages :<br>• Contrôle du solde (✓ une fois fait pour le mois).<br>• <b>Catégories et budgets</b> : touche-en une (budget, nom, groupe, « Ne casse pas mes séries », retirer).<br>• <b>+ NOUVELLE CATÉGORIE</b> : tout en bas.<br>• <b>Conseils budgets</b> s'il y en a (ex. « Restaurants dépassé 4 mois sur 6 » → Passer à 105 €).<br>• Dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, et repliées sous « Options avancées » : montant réel, écart de solde en dépense, reçu en avance (allumé : salaire reçu avant le 1er, « 📅 Compter pour le mois prochain » tout le mois pour épargne, revenus et dépenses ; coupé : les 10 derniers jours seulement)."],
+      ['📅', 'CHAQUE MOIS', "En haut des Réglages :<br>• Contrôle du solde (✓ une fois fait pour le mois).<br>• <b>Catégories et budgets</b> : touche-en une (budget, nom, groupe, « Ne casse pas mes séries », retirer).<br>• <b>+ NOUVELLE CATÉGORIE</b> : tout en bas.<br>• <b>Conseils budgets</b> s'il y en a (ex. « Restaurants dépassé 4 mois sur 6 » → Passer à 105 €).<br>• Dessous, <b>Au quotidien</b> : retrait d'espèces, achats plaisir, et repliées sous « Options avancées » : montant réel, écart de solde en dépense, reçu en avance (allumé : salaire reçu avant le 1er, « 📅 Compter pour le mois prochain » tout le mois pour épargne, revenus et dépenses ; coupé : les 10 derniers jours seulement)." + (claudeDispo() ? "<br>• <b>Accès Claude</b> (Options avancées) : Claude lit ton budget, ajoute et corrige des lignes quand tu le lui demandes. Pour l'arrêter : même endroit." : '')],
       S.mode === 'tel' ? ['⤓', 'TABLEAU DE TES DÉPENSES', "Réglages › « Télécharger mes dépenses » : toutes tes lignes dans un tableau, pour Excel ou Google Sheets."] : ['⤓', 'COPIE EXCEL', "Réglages › Mon fichier et aide › « Télécharger une copie (Excel) » : une copie de ton fichier Google, à garder de côté au cas où (il faut être connecté à ton compte Google dans le navigateur)."],
       ['⏱', 'TAUX HORAIRE', "Dans Achats plaisir : salaire moyen des 3 derniers mois ÷ tes heures de contrat. Change les heures par semaine ou saisis un taux à la main."],
       ['◀', 'BOUTON RETOUR', "Ferme la fenêtre ouverte, puis revient à l'accueil ; ne fait jamais sortir de l'appli (pour quitter : bouton ou geste « accueil » du téléphone)."],
@@ -2766,7 +2766,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { compte: rendreCompte, file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, synchro: rendreSynchro, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { compte: rendreCompte, claude: rendreClaude, file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, synchro: rendreSynchro, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -3735,9 +3735,10 @@ function rendreReglages() {
     <div class="grp" style="margin-top:18px">AU QUOTIDIEN</div>
     ${op('ret-go', "🏧 Retrait d'espèces", 'de la banque à ta poche', '›')}
     ${op('achats-reglages', '🛍 Achats plaisir', (enviesOn() ? 'envies, ' : 'enveloppe, ') + 'petits achats, prix en heures', '›')}
-    <button class="opt" data-act="regav" aria-expanded="${av}"><span>Options avancées<br><small class="muted" style="font-size:12px">réel, écart de solde, avance, mois prochain, livrets</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${av ? '▴' : '▾'}</span></button>
+    <button class="opt" data-act="regav" aria-expanded="${av}"><span>Options avancées<br><small class="muted" style="font-size:12px">réel, écart de solde, avance, mois prochain…</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${av ? '▴' : '▾'}</span></button>
     ${av ? `${tg('reelon', reelOn(), 'Montant réel', "salaire ou prélèvement différent du prévu")}
     ${!LIVRETS_LIES && S.api && !compteLie() ? tg('livretslies', livretsLies(), 'Livrets liés', "uniquement si ton suivi Patrimoine est relié") : ''}
+    ${claudeDispo() ? op('go:claude', '🤖 Accès Claude', 'Claude lit et complète ton budget', '›') : ''}
     ${tg('ecartdep', ecartDepOn(), 'Écart de solde en dépense', "noter l'argent manquant en dépense")}
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire reçu avant le 1er, compté le mois suivant")}
     <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">bouton 📅 de la saisie, en fin de mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
@@ -6589,6 +6590,29 @@ function rendreCompte() {
   const g = $('#cgoogle'); if (g) { const rate = e => { const z = $('#ferr'); if (z) z.textContent = e ? 'Pas connecté : ' + e.message : ''; }; compteTel().then(c => c.connexion(g, r => relierCompte(r), rate)).catch(rate); }
   if (l && !f.choix && !st) moteurTel().then(m => m.compte()).then(c => { const w = $('#cetat'); if (w && c) w.textContent = c.n || c.rempl || !c.v ? 'Envoi en cours…' : 'À jour ✓ Ton budget est sauvegardé.'; }).catch(() => {});
 }
+// (9.189, Théo) Accès Claude : option avancée, seulement avec un compte et si le serveur l'ouvre à cette adresse (ACCES_CLAUDE). Le lien secret n'est montré qu'une fois.
+const claudeDispo = () => compteLie() && !compteExpire() && !!(COMPTE_.c && COMPTE_.c.claude);
+function rendreClaude() {
+  const f = S.form, d = f.d, pas = t => `<div class="note" style="display:block;margin-top:6px">${t}</div>`;
+  let h = enteteSheet('RÉGLAGES', 'reglages') + '<div class="grp" style="margin-top:14px">ACCÈS CLAUDE</div>';
+  if (!d) h += pas('Vérification…');
+  else if (f.lien) h += pas('✅ <b>Accès activé.</b> Copie ce lien maintenant : il ne sera plus affiché.') + pas('1. Ouvre <b>claude.ai/customize/connectors</b> dans ton navigateur.<br>2. « + Add » (ajouter), puis « Add custom connector » (personnalisé).<br>3. Colle le lien, choisis « No sign-in » (sans connexion), valide.<br>4. Essaie : écris à Claude « Lis mon budget du mois ».')
+      + `<input class="libin mono" id="clalien" readonly value="${esc(f.lien)}" aria-label="Lien secret" style="margin:10px 0 0;font-size:12px"><button class="go" data-act="cla-copie" style="margin-top:8px">COPIER LE LIEN</button>`
+      + pas('⚠ <b>Ce lien ouvre ton budget</b> : ne le donne à personne, ne l\'écris pas dans une conversation.');
+  else if (d.actif) h += pas(d.vu ? `✅ <b>Accès activé.</b> Dernière visite : ${esc(quandC(d.vu))}.` : '✅ <b>Accès activé</b>, mais Claude n\'est pas encore venu. Lien perdu ou pas collé ? Touche « Créer un nouveau lien ».');
+  else h += pas('Claude est un assistant à qui tu écris (il faut un compte Claude). Écris-lui « 12 € de courses hier » : il le note ici.') + pas('• Il peut <b>lire, ajouter et corriger</b>.<br>• Il ne peut <b>rien supprimer</b>, ni toucher à tes budgets ou à ton compte.<br>• Ce qu\'il lit est envoyé à Anthropic, la société qui fait Claude.<br>• Une erreur ? Corrige la ligne dans le Journal.');
+  if (d && d.actif && !f.lien && d.traces.length) h += '<div class="grp" style="margin-top:18px">SES 10 DERNIERS CHANGEMENTS</div>' + d.traces.slice().reverse().map(x => pas(`<span class="muted">${esc(quandC(x.le))}</span><br>${esc(x.t)}`)).join('');
+  h += '<div class="err" id="ferr"></div>';
+  if (d) h += d.actif ? `<button class="danger" data-act="cla-off" style="margin-top:14px">COUPER L'ACCÈS</button>` + (f.lien ? '' : `<button class="${f.armC ? 'danger armed' : 'ghost'}" data-act="cla-on" style="margin-top:8px">${f.armC ? 'ENCORE : L\'ANCIEN LIEN S\'ARRÊTE' : 'CRÉER UN NOUVEAU LIEN'}</button>`) : '<button class="go" data-act="cla-on" style="margin-top:14px">ACTIVER L\'ACCÈS</button>';
+  $('#sheetIn').innerHTML = h;
+}
+async function gesteClaude(a) {
+  const f = S.form; if (a === 'cla-copie') { const i = $('#clalien'); try { await navigator.clipboard.writeText(f.lien); toast('Lien copié ✓'); } catch (e) { i.focus(); i.select(); toast('Appuie longtemps sur le lien pour le copier.'); } return; }
+  if (f.occ) return; if (a === 'cla-on' && f.d && f.d.actif && !confirme('armC', true)) return; f.occ = true;
+  try { const d = await (await compteTel()).demander('claude', a ? { faire: a === 'cla-on' ? 'activer' : 'couper' } : {}); f.d = d; f.d.traces = d.traces || []; f.lien = d.lien || ''; f.armC = false;
+    if (S.form === f) rendreForm(); if (a === 'cla-off') toast('Accès coupé ✓ Claude ne voit plus ton budget.');
+  } catch (e) { const z = S.form === f && $('#ferr'); if (z) z.textContent = (a === 'cla-off' ? 'PAS COUPÉ : ' : 'Pas fait : ') + (e && e.message || e); } finally { f.occ = false; }
+}
 async function gesteCompte(a, v) {
   const f = S.form, dire = x => { const z = $('#ferr'); if (z) z.textContent = x; };
   try {
@@ -7498,6 +7522,8 @@ document.addEventListener('click', ev => {
     case 'dem-synchro': ouvrirReglages(); S.form = { mode: 'synchro', retour: 'donnees' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'go-compte': ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); break;
     case 'go:compte': S.form = { mode: 'compte' }; rendreForm(); break;
+    case 'go:claude': S.form = { mode: 'claude' }; rendreForm(); gesteClaude(''); $('#sheet').scrollTop = 0; break;
+    case 'cla-on': case 'cla-off': case 'cla-copie': gesteClaude(a); break;
     case 'cpt-sync': case 'cpt-choix': case 'cpt-voir': case 'cpt-plus': case 'cpt-ancs': case 'cpt-anc': case 'cpt-out': case 'cpt-suppr': gesteCompte(a, el.dataset.v); break;
     case 'tout-effacer': toutEffacer(); break;
     case 'csv': exporterCSV(); break;

@@ -28,6 +28,15 @@ def remplacer(txt, motif, rempl, n=1, regex=False):
     if trouve != n: raise SystemExit(f'Modèle inattendu : « {motif[:60]} » trouvé {trouve} fois au lieu de {n}')
     return re.sub(motif, lambda m: rempl, txt) if regex else txt.replace(motif, rempl)
 
+def script_serveur(code):
+    """(9.189) Le vrai Code.js + le tableur imité de moteur.js, en un module pour le serveur (Cloudflare interdit de compiler du texte à la volée)."""
+    m = lire('moteur.js'); i = m.index('  const MOIS = ['); j = m.index('  // Le script Google, chargé une fois')
+    k = m.index('  function etendreMois(C) {'); k2 = m.index('\n  }\n', k) + 5
+    noms = ['SpreadsheetApp', 'PropertiesService', 'CacheService', 'LockService', 'Utilities', 'ContentService', 'Logger', 'console']
+    return ('// Fabriqué par commun/generer.py à partir de moteur.js et apps-script/Code.js : ne pas modifier ici.\nconst $services = (() => {\n' + m[i:j] + m[k:k2] + '  return { services, etendreMois };\n})(), { services, etendreMois } = $services;\nlet $S = null;\n'
+            + ''.join(f'const {n} = new Proxy({{}}, {{ get: (_, k) => $S.{n}[k] }});\n' for n in noms) + code
+            + '\nexport function jouer(C, req) { $S = services(C); SS_ = null; UIDS_ = null; UIDS_SALE_ = false; return traiter_(JSON.parse(JSON.stringify(req))); }\nexport { etendreMois };\n')
+
 def fabriquer(p):
     html = lire('index.html')
     html = remplacer(html, '<title>Budget</title>', f'<title>{p["titre"]}</title>')
@@ -54,7 +63,7 @@ def fabriquer(p):
     gs = remplacer(gs, ' * BUDGET · API du budget (Apps Script)', f' * BUDGET · API {p["nom_script"]} (Apps Script)')
     gs = remplacer(gs, "const ID_FICHIER = '';", f"const ID_FICHIER = '{p['id_fichier']}'; // {p['commentaire_fichier']}")
     clasp = remplacer(lire('apps-script/.clasp.json'), r'"scriptId": "[^"]*"', f'"scriptId": "{p["script_id"]}"', regex=True)
-    return {'index.html': html, 'sw.js': sw, 'moteur.js': lire('moteur.js'), 'sauvegarde.js': lire('sauvegarde.js'), 'compte.js': lire('compte.js'), 'functions/api/[[route]].js': lire('functions/api/[[route]].js'), 'confidentialite.html': remplacer(lire('commun/confidentialite.html'), '@@CONTACT@@', p.get('contact', "Demande à la personne qui t'a donné l'appli : c'est elle qui s'en occupe.")), 'manifest.json': man, 'apps-script/Code.js': gs,
+    return {'index.html': html, 'sw.js': sw, 'moteur.js': lire('moteur.js'), 'sauvegarde.js': lire('sauvegarde.js'), 'compte.js': lire('compte.js'), 'functions/api/[[route]].js': lire('functions/api/[[route]].js'), 'functions/mcp/[[route]].js': lire('functions/mcp/[[route]].js'), 'functions/_script.js': script_serveur(gs), 'confidentialite.html': remplacer(lire('commun/confidentialite.html'), '@@CONTACT@@', p.get('contact', "Demande à la personne qui t'a donné l'appli : c'est elle qui s'en occupe.")), 'manifest.json': man, 'apps-script/Code.js': gs,
             'apps-script/appsscript.json': lire('apps-script/appsscript.json'), 'apps-script/.clasp.json': clasp}
 
 # Valeurs propres à Théo qui ne doivent JAMAIS rester dans une copie

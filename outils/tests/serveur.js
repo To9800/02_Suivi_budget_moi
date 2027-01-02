@@ -9,8 +9,11 @@ function d1(db) {
   return { prepare: s => prep(s), batch: async L => { db.exec('BEGIN'); try { const r = L.map(x => x.sync()); db.exec('COMMIT'); return r; } catch (e) { db.exec('ROLLBACK'); throw e; } } };
 }
 async function serveur(DIR) {
-  const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'srv-')), 'route.mjs'); fs.copyFileSync(path.join(DIR, 'functions/api/[[route]].js'), tmp);
-  const { onRequest } = await import(pathToFileURL(tmp).href);
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'srv-')); fs.cpSync(path.join(DIR, 'functions'), tmp, { recursive: true }); fs.writeFileSync(path.join(tmp, 'package.json'), '{"type":"module"}');
+  const { onRequest } = await import(pathToFileURL(path.join(tmp, 'api/[[route]].js')).href);
+  // Accès Claude : seulement avec une copie fabriquée par generer.py (functions/_script.js)
+  const M = fs.existsSync(path.join(tmp, '_script.js')) ? (await import(pathToFileURL(path.join(tmp, 'mcp/[[route]].js')).href)).onRequest : null;
+  const mcp = async (lien, corps, methode) => { const u = new URL(lien), r = await M({ request: new Request(u, Object.assign({ method: methode || 'POST' }, methode ? {} : { headers: { 'Content-Type': 'application/json' }, body: typeof corps === 'string' ? corps : JSON.stringify(corps) })), env, params: { route: u.pathname.split('/').slice(2) } }), t = await r.text(); return { s: r.status, d: t ? JSON.parse(t) : null }; };
   const k = C.generateKeyPairSync('rsa', { modulusLength: 2048 }), jwk = Object.assign(k.publicKey.export({ format: 'jwk' }), { kid: 'k1' });
   const mails = [];
   globalThis.fetch = async (u, o) => { if (String(u) === 'https://api.resend.com/emails') { mails.push(JSON.parse(o.body)); return new Response('{}', { status: mails.panne ? 500 : 200 }); }
@@ -20,6 +23,6 @@ async function serveur(DIR) {
     return t + '.' + C.sign('sha256', Buffer.from(t), m.cle || k.privateKey).toString('base64url'); };
   const appeler = async (nom, corps, cookie, entetes) => { const r = await onRequest({ request: new Request(ORIGINE + '/api/' + nom, { method: 'POST', headers: Object.assign({ Origin: ORIGINE, 'Content-Type': 'application/json' }, cookie ? { Cookie: cookie } : {}, entetes), body: typeof corps === 'string' ? corps : JSON.stringify(corps || {}) }), env, params: { route: nom.split('/') } });
     const sc = r.headers.get('set-cookie'); return { s: r.status, d: await r.json(), cookie: sc ? sc.split(';')[0] : null, sc }; };
-  return { mails, appeler, jeton, db, onRequest, env };
+  return { tmp, mcp, mails, appeler, jeton, db, onRequest, env };
 }
 module.exports = { serveur };

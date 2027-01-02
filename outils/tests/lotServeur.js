@@ -25,7 +25,7 @@ const { serveur } = require('./serveur.js'), C = require('crypto'); const OK = {
   ok('meme_jour_sans_copie', (await A('anciennes', {}, ca)).d.liste.length === 0);
   r = await A('ecrire', { base: 2, contenu: 'pA3', remplace: true }, ca); ok('remplace_garde', r.d.version === 3 && (await A('lire', { version: 2 }, ca)).d.contenu === 'pA2', r);
   ok('copie_cloison', (await A('lire', { version: 2 }, cb)).s === 404);
-  let v = 3; for (let i = 0; i < 20; i++) { S.db.prepare('UPDATE budgets SET le = le - 86400000').run(); r = await A('ecrire', { base: v, contenu: 'pJ' + i }, ca); v = r.d.version; }
+  let v = 3; for (let i = 0; i < 20; i++) { S.db.exec('UPDATE budgets SET le = le - 86400000; UPDATE anciennes SET le = le - 86400000'); r = await A('ecrire', { base: v, contenu: 'pJ' + i }, ca); v = r.d.version; }
   const L = (await A('anciennes', {}, ca)).d.liste; ok('quatorze_copies', L.length === 14 && L[0].version === v - 1, L);
   const c2 = (await A('connexion', { jeton: S.jeton('1', 'nouveau@x.fr') })); ok('meme_compte', c2.d.compte.uid === a.d.compte.uid && c2.d.compte.email === 'a@x.fr' && c2.d.version === v, c2);
   // E-mail : code, essais, limites ; regroupement des moyens de connexion
