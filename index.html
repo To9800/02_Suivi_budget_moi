@@ -835,7 +835,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.194';
+const VERSION = '9.195';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -3822,7 +3822,7 @@ function rendreReglages() {
     ${op('achats-reglages', '🛍 Achats plaisir', (enviesOn() ? 'envies, ' : 'enveloppe, ') + 'petits achats, prix en heures', '›')}
     <button class="opt" data-act="regav" aria-expanded="${av}"><span>Options avancées<br><small class="muted" style="font-size:12px">réel, écart de solde, avance, mois prochain…</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${av ? '▴' : '▾'}</span></button>
     ${av ? `${tg('reelon', reelOn(), 'Montant réel', "salaire ou prélèvement différent du prévu")}
-    ${!LIVRETS_LIES && (S.api || compteLie()) ? tg('livretslies', livretsLies(), 'Livrets liés', "uniquement si ton suivi Patrimoine est relié") : ''}
+    ${livretsDispo() ? tg('livretslies', livretsLies(), 'Livrets liés', "uniquement si ton suivi Patrimoine est relié") : ''}
     ${claudeDispo() ? op('go:claude', '🤖 Accès Claude', 'Claude lit et complète ton budget', '›') : ''}
     ${tg('ecartdep', ecartDepOn(), 'Écart de solde en dépense', "noter l'argent manquant en dépense")}
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire reçu avant le 1er, compté le mois suivant")}
@@ -6733,6 +6733,8 @@ function retourPaiement() {
   let n = 0; const t = setInterval(() => { if (++n > 20) return clearInterval(t); if (!S.data || !$('#lock').hidden || !compteLie()) return; clearInterval(t); if (!S.form) ouvrirAbo(m[1]); }, 400);
 }
 // (9.189, Théo) Accès Claude : option avancée, seulement avec un compte et si le serveur l'ouvre à cette adresse (ACCES_CLAUDE). Le lien secret n'est montré qu'une fois.
+// (9.195, Théo) « Livrets liés » : montré aux mêmes adresses que l'accès Claude (Théo seul), ou s'il est déjà allumé (pour pouvoir l'éteindre)
+const livretsDispo = () => !LIVRETS_LIES && (livretsLies() || claudeDispo());
 const claudeDispo = () => compteLie() && !compteExpire() && !!(COMPTE_.c && COMPTE_.c.claude);
 function rendreClaude() {
   const f = S.form, d = f.d, pas = t => `<div class="note" style="display:block;margin-top:6px">${t}</div>`;

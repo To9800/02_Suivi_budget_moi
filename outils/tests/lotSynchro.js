@@ -139,10 +139,10 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   ok('H_plusDoption', !/Où sont mes données/.test(h), h.slice(0, 200));
   { const c = await p.evaluate(() => { S.data.url = 'https://docs.google.com/spreadsheets/d/ABC123/edit'; fermer(); ouvrirReglages(); const a = [...document.querySelectorAll('#sheetIn a.opt')].map(x => x.href); return { a, t: $('#sheetIn').innerText }; });
     ok('H2_copieSheetsPasExcel', c.a.some(x => x === 'https://docs.google.com/spreadsheets/d/ABC123/copy') && !/copie \(Excel\)/i.test(c.t) && /Télécharger une sauvegarde \(fichier \.json\)/.test(c.t) && /Copie Google Sheets dans mon Drive/.test(c.t), c); }
-  { // H3 (9.164) : « Livrets liés » = option avancée, éteinte par défaut, pour qui a un lien de script
+  { // H3 (9.164) : « Livrets liés » : cachée à tout le monde (9.195), sauf si déjà allumée
     const c = await p.evaluate(() => { fermer(); LS.del('livretsLies'); LS.set('regAv', true); ouvrirReglages(); const avant = livretsLies(), t0 = $('#sheetIn').innerText;
-      document.querySelector('[data-act="livretslies"]').click(); return { avant, apres: livretsLies(), t0 }; });
-    ok('H3_livretsLiesOption', c.avant === false && c.apres === true && /Livrets liés/.test(c.t0), c); }
+      LS.set('livretsLies', true); rendreReglages(); const t1 = $('#sheetIn').innerText, apres = livretsLies(); document.querySelector('[data-act="livretslies"]').click(); rendreReglages(); return { avant, apres, t0, t1, t2: $('#sheetIn').innerText, fin: livretsLies() }; });
+    ok('H3_livretsLiesOption', c.avant === false && c.apres === true && !/Livrets liés/.test(c.t0) && /Livrets liés/.test(c.t1) && !/Livrets liés/.test(c.t2) && c.fin === false, c); }
   const bad0 = errs.filter(x => !/Failed to load resource|net::/.test(x));
   console.log(JSON.stringify(R, null, 1)); const bad = Object.keys(OK).filter(k => !OK[k]);
   console.log(bad.length ? 'ÉCHEC: ' + bad.join(', ') : 'VERDICT: OK'); console.log('ERREURS JS: ' + (bad0.length ? bad0.join(' | ') : 'aucune'));
