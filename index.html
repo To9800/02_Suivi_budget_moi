@@ -835,7 +835,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.192';
+const VERSION = '9.193';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -985,6 +985,15 @@ function fileAEnregistrer() {
 function sauver() { LS.set('queue', fileAEnregistrer()); LS.set('cache', { data: S.data ? Object.assign({}, S.data, { journal: [] }) : S.data, journal: S.journal.map(srvPlie) }); }
 function entriesFromData(d) {
   return d.journal.map(r => { const p = parseMois(r.mois); const base = { mois: r.mois, lib: r.lib, cat: r.cat, montant: typeof r.montant === 'number' ? r.montant : Number(r.montant) }; return Object.assign({ id: 'r' + r.row, row: r.row, date: r.date || null, especes: !!r.especes, enLigne: !r.especes && !!r.enLigne, y: p ? p.y : null, m: p ? p.m : null, srv: Object.assign({}, base, { montant: r.montant }) }, base); });
+}
+
+/* ================= LANGUE (9.193) ================= */
+// L'appli est écrite en français ; langue.js traduit l'affichage (jamais les données). Rien n'est chargé en français.
+const LANGUES = ['en'], langue = () => LANGUES.includes(LS.get('langue', '')) ? LS.get('langue', '') : '';
+function lancerLangue() {
+  const l = langue(); if (!l) return; const d = document.documentElement, voir = () => { d.style.visibility = ''; }; d.style.visibility = 'hidden'; setTimeout(voir, 2000); // pas d'éclair de français à l'ouverture
+  const un = (src, fin) => { const s = document.createElement('script'); s.src = src; s.onload = fin; s.onerror = voir; document.head.appendChild(s); };
+  un('langue-' + l + '.js', () => un('langue.js', voir));
 }
 
 /* ================= ACCESSIBILITÉ (9.192) ================= */
@@ -2586,7 +2595,7 @@ function lignesMois() {
   // (9.27) Une recherche porte sur TOUTES les années (sauf si on choisit « cette année »)
   return S.journal.filter(e => !e.deleted && (q ? (S.filtre.anSeul ? e.y === S.y : true) : recapAn() ? e.y === S.y : e.y === S.y && e.m === S.m))
     .filter(e => okFiltre(e.cat))
-    .filter(e => !q || norm(e.lib + ' ' + e.cat).includes(q) || okMontantQ(e.montant))
+    .filter(e => !q || norm(e.lib + ' ' + e.cat + (window.traduireTexte ? ' ' + window.traduireTexte(e.cat) : '')).includes(q) || okMontantQ(e.montant))
     .sort((a, b) => ((b.y || 0) - (a.y || 0)) || (b.m - a.m) || dTri(b).localeCompare(dTri(a)) || ((b.row == null ? 1e9 : b.row) - (a.row == null ? 1e9 : a.row))) // (9.87) dans un mois : par date (la plus récente en haut ; sans date en bas), puis ordre de saisie ; (9.88) ligne datée du mois d'avant (« compter pour le mois prochain ») rangée au 1er
     .map(e => ({ e, c: cm[e.cat] }));
 }
@@ -3810,6 +3819,8 @@ function rendreReglages() {
     ${aff ? `<div class="regaff">
     <div class="grp" style="margin:10px 0 0;letter-spacing:1px">APPARENCE</div>
     <div class="seg">${[['auto', 'AUTO'], ['light', 'CLAIR'], ['dark', 'SOMBRE']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="grp" style="margin:12px 0 0;letter-spacing:1px">LANGUE · LANGUAGE</div>
+    <div class="seg" data-brut>${[['', 'FRANÇAIS'], ['en', 'ENGLISH']].map(([k, l]) => `<button class="${langue() === k ? 'on' : ''}" data-act="langue" data-t="${k}">${l}</button>`).join('')}</div>
     <div class="grp" style="margin:12px 0 0;letter-spacing:1px">TAILLE DU TEXTE</div>
     <div class="seg">${[['', 'NORMAL'], ['g', 'GRAND'], ['tg', 'TRÈS GRAND']].map(([k, l]) => `<button class="${LS.get('accTaille', '') === k ? 'on' : ''}" data-act="acctaille" data-t="${k}">${l}</button>`).join('')}</div>
     <div style="margin-top:8px"></div>${tg('acccontraste', contrasteOn(), 'Contraste renforcé', 'textes gris plus foncés')}
@@ -6470,6 +6481,7 @@ function verrouiller(msg) {
   const ouvrirF = S.api || S.ouvrirFichier, relie = S.mode === 'tel' && !S.api; S.ouvrirFichier = false; // relie : on vient d'une appli sur le téléphone, rien n'est oublié avant une connexion réussie
   l.innerHTML = `<div class="in"><div class="mono" style="letter-spacing:6px;font-weight:600;font-size:22px">BUDGET</div>
     <p class="muted" style="margin:6px 0 22px">ton budget, à l'aiguille près</p>
+    ${DEPART_SANS_TABLEUR ? `<button data-brut data-act="langue" data-t="${langue() ? '' : 'en'}" class="muted" style="font-size:13px;text-decoration:underline;padding:6px 10px;margin:-14px 0 12px">${langue() ? 'Français' : 'English'}</button>` : ''}
     ${DEPART_SANS_TABLEUR ? `<div id="kcompte" hidden><div id="kgoogle"></div>
     <p class="muted" style="font-size:12px;margin:8px 0 16px;text-align:left">Ton budget est sauvegardé tout seul et tu le retrouves sur tous tes appareils. On garde ton adresse e-mail, ni ton nom ni ta photo. <a href="confidentialite.html" target="_blank" rel="noopener" style="color:inherit">Tes données</a></p></div>
     <button class="go" id="kvide">COMMENCER MON BUDGET</button>
@@ -6519,7 +6531,7 @@ function verrouiller(msg) {
 // La clé est fabriquée toute seule (la personne n'en voit jamais). La sauvegarde Drive se propose ensuite (rappel de l'appli).
 // (9.147) Réglages de ce téléphone (thème, style, favoris ★, ordres, options, étapes cochées…) : gardés dans les sauvegardes (Drive et fichier) avec le classeur.
 // Jamais ce qui est propre à l'appareil (clé, mode, lien, envois en attente, copie de travail, état de la sauvegarde Drive).
-const LOCAL_APPAREIL = ['accTaille', 'accContraste', 'accCalme', 'key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'copieDrive', 'copieFaits', 'demSync', 'compte', 'compteFin', 'compteErr', 'codeAtt', 'sauvPlus'];
+const LOCAL_APPAREIL = ['langue', 'accTaille', 'accContraste', 'accCalme', 'key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'copieDrive', 'copieFaits', 'demSync', 'compte', 'compteFin', 'compteErr', 'codeAtt', 'sauvPlus'];
 function exporterLocal() {
   const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(PREFIXE_LS)) continue; const n = k.slice(PREFIXE_LS.length); if (LOCAL_APPAREIL.includes(n)) continue; try { o[n] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } catch (e) {}
   return o;
@@ -7757,6 +7769,7 @@ document.addEventListener('click', ev => {
     case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(el.dataset.k + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
     case 'livretslies': LS.set('livretsLies', !LS.get('livretsLies', false)); rendreReglages(); rendre(true); break; // (9.164)
+    case 'langue': { const z = el.dataset.t; if (z === langue()) break; if (z) LS.set('langue', z); else LS.del('langue'); location.reload(); break; } // (9.193)
     case 'acctaille': { const z = el.dataset.t; if (z) LS.set('accTaille', z); else LS.del('accTaille'); appliquerAcces(); rendreReglages(); rendre(true); break; } // (9.192)
     case 'acccontraste': LS.set('accContraste', !contrasteOn()); appliquerAcces(); rendreReglages(); rendre(true); break;
     case 'acccalme': LS.set('accCalme', !calmeOn()); appliquerAcces(); rendreReglages(); rendre(true); break;
@@ -7923,7 +7936,7 @@ if (S.mode === 'tel') setTimeout(() => moteurTel().then(m => {
 if (DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' && LS.get('demSync', false)) setTimeout(() => { const j = 86400000, ex = LS.get('expLe', null), depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
   if (Date.now() - Math.max(ex ? ex.t : 0, depuis) < 90 * j || Date.now() - LS.get('copieVu', 0) < 7 * j) return;
   LS.set('copieVu', Date.now()); toast('Pense à garder une copie de ton budget (tous les 3 mois)', 'COPIER', () => exporterFichier()); }, 6000);
-lancerAcces();
+lancerAcces(); lancerLangue();
 if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafraichir(true); pomper(); if (/[?&]saisie=1/.test(location.search)) { ouvrirSaisie(null); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } }
 // (9.27) Mises à jour automatiques : quand une nouvelle version est installée, l'appli se recharge d'elle-même
 // (jamais pendant une saisie : elle attend que la fenêtre soit fermée). Au retour au premier plan (Firefox garde l'appli
