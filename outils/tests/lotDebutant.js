@@ -1,0 +1,41 @@
+// (essai, 02/01/2027) Premiers jours simplifiés (DEBUTANT). Usage : node outils/tests/lotDebutant.js <dossier 02> [captures]
+// Fabrique la version d'essai (commun/essai.json) : premiers pas, rien du jeu, revenu absent = pas de « 0 € », suite proposée après 7 jours ;
+// fabrique aussi la vraie appli (commun.json) et vérifie que rien n'y apparaît.
+const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), { execFileSync } = require('child_process'), { chromium } = require('playwright');
+const SRC = path.resolve(process.argv[2] || '.'), SHOTS = process.argv[3], R = {}, errs = []; let port = 8920;
+const ok = (k, v, i) => { R[k] = !!v; if (!v) console.log('ÉCHEC', k, JSON.stringify(i === undefined ? null : i).slice(0, 900)); };
+const fab = j => { const d = fs.mkdtempSync(path.join(os.tmpdir(), 'deb-')); execFileSync('python3', [path.join(SRC, 'commun/generer.py'), '--une', path.join(SRC, 'commun', j), d], { stdio: 'ignore' }); return d; };
+const servir = d => new Promise(f => { const P = ++port, s = http.createServer((q, r) => { const u = q.url.split('?')[0], x = d + (u === '/' ? '/index.html' : u); fs.readFile(x, (e, b) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': x.endsWith('.js') ? 'text/javascript' : x.endsWith('.html') ? 'text/html' : 'application/octet-stream' }); r.end(b); }); }).listen(P, () => f([s, 'http://localhost:' + P + '/'])); });
+(async () => {
+  const b = await chromium.launch();
+  const ouvrir = async (url, quand) => { const c = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await c.newPage(); p.setDefaultTimeout(6000); p.on('pageerror', e => errs.push(e.message));
+    await p.route(/^https:/, r => r.abort()); await p.clock.setFixedTime(new Date(quand)); await p.goto(url); await p.waitForTimeout(1200); return p; };
+  const txt = p => p.evaluate(() => $('#view').innerText), shot = async (p, n) => { if (SHOTS) { await p.waitForTimeout(600); await p.screenshot({ path: path.join(SHOTS, n + '.png') }); } };
+  await Promise.all([(async () => {
+    const [s, url] = await servir(fab('essai.json')), p = await ouvrir(url, '2027-01-02T10:00:00'), w = (n = 1300) => p.waitForTimeout(n), jeu = /NOUVEAU MOIS|ÉVÉNEMENT|J'ai envie|revois tes|NON DÉPENSÉ|DU NOUVEAU/i;
+    await p.click('#kvide'); await w(2500); let t = await txt(p); await shot(p, 'deb1');
+    ok('depart', /TES PREMIERS PAS/i.test(t) && /0 SUR 5/i.test(t) && /Ajoute ton revenu/.test(t) && !/Plus rien/.test(t) && !jeu.test(t), t);
+    ok('sans_jeu', await p.evaluate(() => $('#hdefis').offsetWidth === 0 && $('#hprog').offsetWidth === 0 && !$('#gains')));
+    // dépense avant le revenu : jamais « −12 € »
+    await p.evaluate(() => { ouvrirSaisie(null); }); await w(300); const sai = await p.evaluate(() => $('#sheetIn').innerText); ok('saisie_simple', /NOUVELLE LIGNE/.test(sai) && !/Payé pour|Pas sûr/.test(sai), sai);
+    await p.evaluate(() => { S.form.montant = '12,50'; S.form.cat = 'Courses'; S._saveT = 0; enregistrer(); }); await w(); t = await txt(p); ok('depense_sans_revenu', /12,50/.test(t) && !/[-−]\s?1[23]\s?€/.test(t.split('ARGENT RESTANT')[0]) && /1 SUR 5/i.test(t), t);
+    await p.click('[data-act="pas-go"]'); await w(300); await shot(p, 'deb2'); await p.fill('[data-f="montant"]', '1500'); await p.click('[data-act="ech-save"]'); ok('jour_exige', await p.evaluate(() => /jour/.test($('#ferr').textContent) && !S.data.echeancier.length)); await p.selectOption('select[data-f="jour"]', '28'); await p.fill('[data-f="montant"]', '1500'); await p.click('[data-act="ech-save"]'); await w(); t = await txt(p);
+    ok('revenu', /1\s?48[78]/.test(t) && /2 SUR 5/i.test(t) && await p.evaluate(() => { const x = S.data.echeancier[0]; return x.jour === 28 && x.cat === 'Salaire' && x.montant === 1500; }), t);
+    await p.click('[data-act="pas-go"]'); await w(300); await shot(p, 'deb3'); const fx = await p.evaluate(() => $('#sheetIn').innerText); ok('prelevement_choix', /CHARGES FIXES/i.test(fx) && !/VIE COURANTE|Salaire/i.test(fx), fx);
+    await p.fill('[data-f="montant"]', '600'); await p.click('[data-act="ech-cat"][data-cat="Logement"]'); await p.selectOption('select[data-f="jour"]', '5'); ok('apercu', await p.evaluate(() => /Prochain passage/.test($('#eap').textContent))); await p.click('[data-act="ech-save"]'); await w(); t = await txt(p); ok('prelevement_sans_nom', /Déjà noté : Logement/.test(t) && /EN AJOUTER UN AUTRE/.test(t) && !/BILAN PRÉVU/.test(t), t); await shot(p, 'deb3b');
+    await p.click('[data-act="pas-saut"]'); await p.click('[data-act="pas-go"]'); await w(300); await shot(p, 'deb4'); ok('budgets_simple', await p.evaluate(() => !/séries/.test($('#sheetIn').innerText) && /par exemple Courses/.test($('#sheetIn').innerText)));
+    await p.click('[data-act="cat-open"][data-cat="Courses"]'); await w(300); await shot(p, 'deb4b'); ok('fiche_simple', await p.evaluate(() => !/SANS ALERTE|RETIRER|séries/i.test($('#sheetIn').innerText))); await p.fill('[data-f="budget"]', '200'); await p.click('[data-act="cat-save"]'); await w(); ok('budget_mensuel', await p.evaluate(() => { const c = cats().find(x => x.nom === 'Courses'); return c.budget === 200 && c.suivi === 'Mensuel'; }));
+    await p.evaluate(() => { S.form = { mode: 'aide', ouv: ['accueil', 'saisie', 'stats', 'prevu'] }; rendreForm(); }); const ai = await p.evaluate(() => $('#sheetIn').innerText); ok('aide_sans_jeu', !/PROGRÈS ET DÉFIS|VITRINE|ACHATS PLAISIR/.test(ai), ai); await p.evaluate(() => { fermer(); rendre(); }); await w(400); await p.click('[data-act="pas-go"]'); await w(300); await shot(p, 'deb5'); ok('solde_simple', await p.evaluate(() => !/RETRAIT|CONTRÔLE|référence/.test($('#sheetIn').innerText)));
+    await p.fill('[data-f="banque"]', '800'); await p.click('[data-act="s-ok"]'); await w(); await p.evaluate(() => { fermer(); rendre(); }); await w(400); t = await txt(p); await shot(p, 'deb6'); ok('fini', /C'EST PRÊT/i.test(t) && /Découvrir la suite/.test(t) && !jeu.test(t), t);
+    await p.click('[data-act="dem-tard"]'); await w(300); ok('compris', !/C'EST PRÊT/i.test(await txt(p))); await p.evaluate(() => { LS.del('demSaut'); rendre(); }); await w(300); ok('reprendre', /4 SUR 5/i.test(await txt(p))); await p.evaluate(() => LS.set('demSaut', ['fix']));
+    await p.evaluate(() => { S.tab = 'stats'; rendre(); }); ok('stats_sans_progres', !/PROGRÈS/.test(await txt(p))); await p.evaluate(() => { S.tab = 'home'; rendre(); });
+    await p.clock.setFixedTime(new Date('2027-01-10T10:00:00')); await p.reload(); await w(1800); t = await txt(p); await shot(p, 'deb7'); ok('apres_7_jours', /TU AS PRIS TES MARQUES/i.test(t), t);
+    const av = await p.evaluate(() => JSON.stringify([S.journal.map(e => [e.lib, e.montant]), bilan(2027, 1).restant])); await p.click('[data-act="dem-decouvrir"]'); await w(300); await shot(p, 'deb8'); await p.click('[data-act="dem-plus-ok"]'); await w(1500); t = await txt(p); await shot(p, 'deb9');
+    ok('tout_affiche', /envie/i.test(t) && !/NOUVEAU MOIS/.test(t) && await p.evaluate(() => $('#hdefis').offsetWidth > 0 && !debutant()) && av === await p.evaluate(() => JSON.stringify([S.journal.map(e => [e.lib, e.montant]), bilan(2027, 1).restant])), t);
+    await p.reload(); await w(1500); ok('reste_affiche', await p.evaluate(() => !debutant() && on('jeu'))); s.close();
+  })(), (async () => {
+    const [s, url] = await servir(fab('commun.json')), p = await ouvrir(url, '2027-01-02T10:00:00'); await p.evaluate(() => { $('#kautres').hidden = false; $('#kvide').click(); }); await p.waitForTimeout(3000); const t = await txt(p);
+    ok('vraie_appli_inchangee', /BIEN DÉMARRER/.test(t) && !/PREMIERS PAS/i.test(t) && await p.evaluate(() => !debutant() && LS.get('debutant', null) === null && on('jeu') && progresVisible()), t); await p.evaluate(() => LS.set('debutant', '2027-01-02')); ok('vraie_appli_jamais', await p.evaluate(() => !debutant())); s.close();
+  })()]);
+  await b.close(); console.log(Object.entries(R).map(([k, v]) => (v ? 'OK ' : 'NON ') + k).join(' · ')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune')); console.log('VERDICT: ' + (Object.values(R).every(Boolean) && !errs.length ? 'OK' : 'ÉCHEC')); process.exit(0);
+})().catch(e => { console.log('ÉCHEC', e.message); process.exit(1); });

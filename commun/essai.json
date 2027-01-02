@@ -1,0 +1,22 @@
+{
+  "_note": "Version d'ESSAI (02/01/2027, demande de Théo) : premiers jours simplifiés, à part de la vraie appli. Publiée seulement sur la branche claude/… de Mon_Budget (adresse d'aperçu Cloudflare), jamais sur main. Sans compte : aucun lien avec les vrais budgets.",
+  "depot": "Mon_Budget",
+  "titre": "Budget essai",
+  "nom_appli": "Budget essai",
+  "nom_court": "Essai",
+  "lien_script": "",
+  "prefixe_stockage": "jauge-essai.",
+  "prefixe_cache": "jauge-essai-v",
+  "jd_defaut": [],
+  "jd_retires": [],
+  "heures_semaine": 35,
+  "nom_script": "du budget",
+  "id_fichier": "",
+  "commentaire_fichier": "fichier de la personne",
+  "script_id": "",
+  "sans_tableur": true,
+  "tel_dispo": true,
+  "compte_dispo": false,
+  "modele_vierge": "1UMLmpmX7zTGdD8noyR_kQd9ocC906BTwRN_jz6Nsm-o",
+  "debutant": true
+}
