@@ -28,8 +28,14 @@ async function abonnement(env, client) {
   const V = L.filter(s => VIVANTS.includes(s.status)); return V.find(s => s.status !== 'incomplete') || V[0] || null;
 }
 const resume = s => { if (!s) return null; const i = s.items.data[0], fin = i.current_period_end, arret = s.cancel_at || (s.cancel_at_period_end ? fin : null);
-  return { statut: s.status, formule: i.price.recurring.interval === 'year' ? 'an' : 'mois', prix: i.price.unit_amount, debut: s.start_date * 1000, fin: fin * 1000, arret: arret ? arret * 1000 : null, retractable: retractable(s), retracterAvant: (s.start_date + 14 * JOUR) * 1000 }; };
-const retractable = s => Date.now() / 1000 < s.start_date + 16 * JOUR; // 14 jours annoncés, deux de marge (jour entier, week-end)
+  return { statut: s.status, formule: i.price.recurring.interval === 'year' ? 'an' : 'mois', prix: i.price.unit_amount, debut: s.start_date * 1000, fin: fin * 1000, arret: arret ? arret * 1000 : null, retractable: retractable(s), retracterAvant: finRetractation(s.start_date) }; };
+// Rétractation : 14 jours après le jour de l'achat (heure de Paris), dernier jour entier, repoussé au premier jour ouvrable (week-end, férié). Rend 'AAAA-MM-JJ'.
+const jourParis = ms => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Paris', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(ms));
+const plusJours = (j, n) => new Date(Date.parse(j + 'T12:00:00Z') + n * JOUR * 1000).toISOString().slice(0, 10);
+function paques(a) { const b = Math.floor(a / 100), c = a % 100, d = (19 * (a % 19) + b - Math.floor(b / 4) - Math.floor((b - Math.floor((b + 8) / 25) + 1) / 3) + 15) % 30, e = (32 + 2 * (b % 4) + 2 * Math.floor(c / 4) - d - c % 4) % 7, m = Math.floor((a % 19 + 11 * d + 22 * e) / 451), x = d + e - 7 * m + 114; return `${a}-0${Math.floor(x / 31)}-${String(x % 31 + 1).padStart(2, '0')}`; }
+const ferie = j => ['01-01', '05-01', '05-08', '07-14', '08-15', '11-01', '11-11', '12-25'].includes(j.slice(5)) || [1, 39, 50].some(n => plusJours(paques(+j.slice(0, 4)), n) === j);
+export function finRetractation(debut) { let j = plusJours(jourParis(debut * 1000), 14); while ([0, 6].includes(new Date(j + 'T12:00:00Z').getUTCDay()) || ferie(j)) j = plusJours(j, 1); return j; }
+const retractable = s => jourParis(Date.now()) <= finRetractation(s.start_date);
 async function client(env, DB, c) {
   const n = await numero(DB, c.uid);
   if (n) { try { const k = await stripe(env, 'GET', 'customers/' + n); if (!k.deleted) return n; } catch (e) { if (e.code !== 'resource_missing') throw e; } }
@@ -47,6 +53,7 @@ async function pageClient(env, origine) { // la page client de Stripe : carte, f
   return (await stripe(env, 'POST', 'billing_portal/configurations', { default_return_url: origine + '/?paiement=retour', metadata: { appli: 'budget-1' }, features: { invoice_history: { enabled: true }, payment_method_update: { enabled: true }, subscription_cancel: { enabled: true, mode: 'at_period_end' }, subscription_update: { enabled: false } } })).id;
 }
 const refus = (error, message) => ({ ok: false, error, message });
+export const connu = async (DB, uid) => !!await numero(DB, uid);
 export async function gererAbonnement(DB, q, c, env, req) {
   const origine = new URL(req.url).origin, anglais = q.langue === 'en', locale = anglais ? 'en' : 'fr';
   const s = await abonnement(env, await numero(DB, c.uid));
@@ -57,7 +64,7 @@ export async function gererAbonnement(DB, q, c, env, req) {
     const k = await client(env, DB, c), p = await prix(env, q.formule);
     for (const x of (await stripe(env, 'GET', 'checkout/sessions', { customer: k, status: 'open', limit: 20 })).data || []) await stripe(env, 'POST', 'checkout/sessions/' + x.id + '/expire', {}).catch(() => {}); // une seule page de paiement ouverte : jamais deux abonnements
     const an = q.formule === 'an';
-    const d = await stripe(env, 'POST', 'checkout/sessions', { mode: 'subscription', customer: k, client_reference_id: c.uid, line_items: [{ price: p, quantity: 1 }], locale, success_url: origine + '/?paiement=ok', cancel_url: origine + '/?paiement=annule', subscription_data: { metadata: { uid: c.uid } },
+    const d = await stripe(env, 'POST', 'checkout/sessions', { mode: 'subscription', customer: k, client_reference_id: c.uid, line_items: [{ price: p, quantity: 1 }], locale, submit_type: 'pay', success_url: origine + '/?paiement=ok', cancel_url: origine + '/?paiement=annule', subscription_data: { metadata: { uid: c.uid } },
       custom_text: { submit: { message: anglais ? `Renews automatically every ${an ? 'year' : 'month'} until you cancel, any time, in Settings. Full refund if you change your mind within 14 days.` : `Renouvelé automatiquement chaque ${an ? 'année' : 'mois'}, résiliable à tout moment dans Réglages. Remboursé en entier si tu changes d'avis sous 14 jours.` } } });
     return { ok: true, lien: d.url };
   }
@@ -85,6 +92,6 @@ export async function gererAbonnement(DB, q, c, env, req) {
 }
 // Compte supprimé : l'abonnement s'arrête tout de suite, sinon la carte serait encore débitée. Une erreur ici bloque la suppression.
 export async function arreterTout(DB, c, env) {
-  if (!essaiOuvert(env)) return; const n = await numero(DB, c.uid);
-  for (let i = 0; n && i < 5; i++) { const s = await abonnement(env, n); if (!s) return; await stripe(env, 'DELETE', 'subscriptions/' + s.id); }
+  const n = await numero(DB, c.uid); if (!n) return; // jamais passé par Stripe : rien à arrêter, même si Stripe est en panne
+  for (let i = 0; i < 5; i++) { const s = await abonnement(env, n); if (!s) return; await stripe(env, 'DELETE', 'subscriptions/' + s.id); }
 }

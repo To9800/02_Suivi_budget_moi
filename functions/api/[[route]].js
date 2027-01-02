@@ -9,7 +9,7 @@
 // - Filet de sécurité : la dernière version de chaque jour modifié est gardée (14 au plus).
 // - Sans base liée, tout répond « fermé » : l'appli cache alors la connexion et marche comme avant.
 // ============================================================================================
-import { TABLE_CLIENTS, essaiOuvert, gererAbonnement, arreterTout } from '../_paiement.js';
+import { TABLE_CLIENTS, essaiOuvert, gererAbonnement, arreterTout, connu } from '../_paiement.js';
 const CLIENT_ID = '744152701006-9cm0gsv6sr23ipgq02jikgo5ccacrit4.apps.googleusercontent.com';
 const COOKIE = '__Host-jauge-session', SESSION_J = 180, INACTIF_J = 3 * 365, GARDEES = 14, TAILLE_MAX = 1500000, JOUR = 86400000;
 const TABLES = [
@@ -114,7 +114,7 @@ async function session(DB, req) {
 // Accès Claude (functions/mcp) : réservé aux adresses de la variable ACCES_CLAUDE (ou « * » pour tout le monde)
 const dansListe = (v, b) => String(v || '').split(/[\s,]+/).some(x => x.includes('@') && boite(x.toLowerCase()) === b);
 export const accesPermis = (env, b) => /(^|[\s,])\*([\s,]|$)/.test(String(env.ACCES_CLAUDE || '')) || dansListe(env.ACCES_CLAUDE, b);
-const essaiPermis = (env, b) => essaiOuvert(env) && dansListe(env.PAIEMENT_ESSAI, b); // paiement d'essai : adresses nommées, jamais tout le monde
+const essaiPermis = async (env, DB, c) => essaiOuvert(env) && (dansListe(env.PAIEMENT_ESSAI, c.boite) || await connu(DB, c.uid)); // paiement d'essai : adresses nommées, jamais tout le monde ; une personne déjà cliente peut toujours résilier
 export async function plierContenu(o) {
   const u = new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return 'g' + btoa(b);
@@ -147,7 +147,7 @@ const SANS_COMPTE = {
       plus = cookie(c.brut, SESSION_J * 86400);
     }
     const b = await DB.prepare('SELECT version, le FROM budgets WHERE uid = ?').bind(c.uid).first();
-    return rep({ ok: true, ouvert: true, modes, claude: accesPermis(env, c.boite), paiement: essaiPermis(env, c.boite), compte: { uid: c.uid, email: c.email }, version: b ? b.version : 0, le: b ? b.le : null }, 200, plus);
+    return rep({ ok: true, ouvert: true, modes, claude: accesPermis(env, c.boite), paiement: await essaiPermis(env, DB, c), compte: { uid: c.uid, email: c.email }, version: b ? b.version : 0, le: b ? b.le : null }, 200, plus);
   },
   async connexion(DB, q, req, env) {
     if (!await permis(DB, 'cx:' + await adresseReseau(req), 60, 3600000)) return non('TROP', 'Trop de connexions. Réessaie dans une heure.', 429);
@@ -227,7 +227,7 @@ export const AVEC_COMPTE = {
   async deconnexion(DB, q, c) { await DB.prepare('DELETE FROM sessions WHERE jeton = ?').bind(c.jeton).run(); return rep({ ok: true }, 200, cookie('', 0)); },
   // Abonnement (functions/_paiement.js), en essai : sans « faire », son état ; payer, gerer et resilier rendent une page Stripe ; retracter rembourse.
   async abo(DB, q, c, env, req) {
-    if (!essaiPermis(env, c.boite)) return non('FERME', 'Option pas disponible.', 404);
+    if (!await essaiPermis(env, DB, c) || (q.faire === 'payer' && !dansListe(env.PAIEMENT_ESSAI, c.boite))) return non('FERME', 'Option pas disponible.', 404);
     if (!await permis(DB, 'abo:' + c.uid, 60, 3600000)) return non('TROP', 'Trop de demandes. Réessaie dans une heure.', 429);
     try { const d = await gererAbonnement(DB, q, c, env, req); return rep(d, d.ok ? 200 : 400); } catch (e) { if (!e.stripe) throw e; console.error('abo : ' + e.message); return non('STRIPE', e.message, 502); }
   },

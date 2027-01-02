@@ -6683,46 +6683,48 @@ function rendreCompte() {
     <button class="${f.armD ? 'danger armed' : 'ghost'}" data-act="cpt-out" style="margin-top:8px">${f.armD ? 'ENCORE : ME DÉCONNECTER' : 'ME DÉCONNECTER'}</button>
     <div class="note" style="display:block;margin-top:6px">Le budget reste sur ce téléphone et dans ton compte.</div>
     <button class="danger ${f.armS ? 'armed' : ''}" data-act="cpt-suppr" style="margin-top:16px">${f.armS ? 'ENCORE : SUPPRIMER LE COMPTE' : 'SUPPRIMER MON COMPTE'}</button>
-    <div class="note" style="display:block;margin-top:6px">Efface tout de suite ton adresse, ton budget et ses copies du serveur. Ce téléphone garde le sien.</div>`;
+    <div class="note" style="display:block;margin-top:6px">Efface tout de suite ton adresse, ton budget et ses copies du serveur. Ce téléphone garde le sien.</div>${COMPTE_.c && COMPTE_.c.paiement ? '<div class="note" style="display:block;margin-top:6px">Un abonnement en cours s\'arrête aussi, sans remboursement. Dans les 14 jours, rétracte-toi d\'abord.</div>' : ''}`;
   h += '<p style="text-align:center;margin-top:18px"><a class="muted" href="confidentialite.html" target="_blank" rel="noopener" style="font-size:12px">Ce que deviennent tes données</a></p>';
   $('#sheetIn').innerHTML = h;
   const g = $('#cgoogle'); if (g) { const rate = e => { const z = $('#ferr'); if (z) z.textContent = e ? 'Pas connecté : ' + e.message : ''; }; compteTel().then(c => c.connexion(g, r => relierCompte(r), rate)).catch(rate); }
   if (l && !f.choix && !st) moteurTel().then(m => m.compte()).then(c => { const w = $('#cetat'); if (w && c) w.textContent = c.n || c.rempl || !c.v ? 'Envoi en cours…' : 'À jour ✓ Ton budget est sauvegardé.'; }).catch(() => {});
 }
 // (9.194, Théo) Abonnement par Stripe, en ESSAI : visible seulement pour les adresses de PAIEMENT_ESSAI, aucune carte réelle, et il n'ouvre ni ne ferme aucune fonction.
-const e2c = c => e2(c / 100) + ' €', jourAbo = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+const e2c = c => e2(c / 100) + ' €', jourAbo = t => new Date(typeof t === 'string' ? t + 'T12:00:00' : t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
 function ouvrirAbo(retour) { S.form = { mode: 'abo', formule: 'an', retour }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; gesteAbo(''); }
 function rendreAbo() {
-  const f = S.form, d = f.d, pas = t => `<div class="note" style="display:block;margin-top:8px">${t}</div>`;
-  let h = enteteSheet('MON COMPTE', 'compte') + '<div class="grp" style="margin-top:14px">MON ABONNEMENT</div>' + pas('🧪 <b>Essai</b> : aucun vrai paiement. Carte d\'essai : <b class="mono">4242 4242 4242 4242</b>, une date à venir, n\'importe quel code.');
-  if (f.retour === 'ok' && d && d.abonnement) h += pas('✅ <b>Merci !</b> Ton abonnement est actif.');
+  const f = S.form, d = f.d, a = d && d.abonnement, pas = t => `<div class="note" style="display:block;margin-top:8px">${t}</div>`, actif = a && (a.statut === 'active' || a.statut === 'trialing');
+  const bt = (k, t, att, cl) => `<button class="${cl || 'ghost'}" data-act="abo-${k}" style="margin-top:8px">${f.occ === k ? att : t}</button>`;
+  let h = enteteSheet('MON COMPTE', 'compte') + '<div class="grp" style="margin-top:14px">MON ABONNEMENT</div>' + pas('🧪 <b>Essai</b> : aucun vrai paiement, et rien ne change dans l\'appli.<br>Carte d\'essai, date à venir, code au choix :<br><b class="mono">4242 4242 4242 4242</b>');
+  if (f.retour === 'ok' && actif) h += pas('✅ <b>Merci !</b> Ton abonnement est actif.');
   if (f.retour === 'annule') h += pas('Paiement abandonné : rien n\'a été débité.');
-  if (f.rendu) h += pas(`✅ <b>Rétractation enregistrée</b> le ${esc(quandC(f.rendu.le))}. ${e2c(f.rendu.rendu)} remboursés sur ta carte. L'abonnement est arrêté.`);
-  if (!d) h += pas(f.ko ? '' : 'Vérification…');
-  else if (d.abonnement) { const a = d.abonnement;
-    h += pas(`<b>${a.formule === 'an' ? 'Formule à l\'année' : 'Formule au mois'}</b> · ${e2c(a.prix)}<br>${a.arret ? `Résilié : ton accès reste ouvert jusqu'au <b>${esc(jourAbo(a.arret))}</b>. Rien ne sera plus débité.` : a.statut === 'active' || a.statut === 'trialing' ? `Prochain paiement le <b>${esc(jourAbo(a.fin))}</b>.` : '⚠ <b>Le paiement n\'est pas passé</b> : vérifie ta carte.'}`)
-      + '<button class="ghost" data-act="abo-gerer" style="margin-top:12px">MA CARTE ET MES FACTURES</button>'
-      + (a.arret ? '' : '<button class="ghost" data-act="abo-resilier" style="margin-top:8px">RÉSILIER MON CONTRAT</button>' + pas('Tu gardes l\'accès jusqu\'à la fin de la période payée.'))
-      + (a.retractable ? `<button class="${f.armRt ? 'danger armed' : 'ghost'}" data-act="abo-retracter" style="margin-top:12px">${f.armRt ? 'CONFIRMER LA RÉTRACTATION' : 'ME RÉTRACTER ICI'}</button>` + pas(`Jusqu'au ${esc(jourAbo(a.retracterAvant))} : remboursé en entier, arrêt immédiat.`) : '');
+  if (f.rendu) h += pas(`✅ <b>Rétractation enregistrée</b> le ${esc(quandC(f.rendu.le))}. L'abonnement est arrêté.${f.rendu.rendu ? `<br>${e2c(f.rendu.rendu)} te seront rendus sous quelques jours.` : ''}`);
+  if (!d) h += f.ko ? '<button class="ghost" data-act="abo-voir" style="margin-top:12px">RÉESSAYER</button>' : pas('Vérification…');
+  else if (a) { const par = a.formule === 'an' ? ' par an' : ' par mois';
+    h += pas(`<b>${a.formule === 'an' ? 'Formule à l\'année' : 'Formule au mois'}</b> · ${e2c(a.prix)}${par}${actif && !a.arret ? `<br>Prochain paiement le <b>${esc(jourAbo(a.fin))}</b>.` : ''}${a.arret ? `<br>Résilié : accès gardé jusqu'au <b>${esc(jourAbo(a.arret))}</b>.<br>Plus aucun paiement ensuite.` : ''}`)
+      + (actif ? bt('gerer', 'MA CARTE ET MES FACTURES', 'OUVERTURE…') : pas('⚠ <b>Le dernier paiement n\'est pas passé.</b>') + bt('gerer', 'CHANGER MA CARTE', 'OUVERTURE…', 'go'))
+      + (a.arret && !a.retractable ? '' : '<div class="grp" style="margin-top:22px">ARRÊTER</div>')
+      + (a.retractable ? pas(`<b>Tu as changé d'avis</b> : tout t'est rendu, arrêt aujourd'hui.<br>Possible jusqu'au <b>${esc(jourAbo(a.retracterAvant))}</b>.`) + bt('retracter', f.armRt ? 'CONFIRMER LA RÉTRACTATION' : 'ME RÉTRACTER ICI', 'REMBOURSEMENT…', f.armRt ? 'danger armed' : 'ghost') : '')
+      + (a.arret ? '' : pas(`<b>Tu ne veux plus payer ensuite</b> : accès gardé jusqu'au <b>${esc(jourAbo(a.fin))}</b>, sans remboursement.`) + bt('resilier', 'RÉSILIER MON CONTRAT', 'OUVERTURE…'));
   } else { const t = d.tarifs, an = f.formule === 'an', eco = Math.round((1 - t.an / (12 * t.mois)) * 100);
     h += `<div class="seg" style="margin-top:12px"><button class="${an ? 'on' : ''}" data-act="abo-f" data-v="an">À L'ANNÉE</button><button class="${an ? '' : 'on'}" data-act="abo-f" data-v="mois">AU MOIS</button></div>`
       + `<div style="text-align:center;margin:16px 0 4px"><b class="mono" style="font-size:30px">${e2c(an ? t.an : t.mois)}</b><div class="muted" style="font-size:13px;margin-top:4px">${an ? `par an, soit ${e2c(t.an / 12)} par mois${eco > 0 ? ` (${eco} % de moins)` : ''}` : 'par mois'}</div></div>`
-      + pas(`• Renouvelé automatiquement chaque ${an ? 'année' : 'mois'}.<br>• Résiliable à tout moment, ici.<br>• Remboursé en entier si tu changes d'avis sous 14 jours.`)
-      + `<label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer"><input type="checkbox" data-act="abo-c" ${f.cgv ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin:0"><span>J'accepte les conditions de vente <span class="muted">(pas encore publiées : essai)</span></span></label>`
-      + `<button class="go" data-act="abo-payer" style="margin-top:12px${f.cgv ? '' : ';opacity:.45'}"${f.cgv ? '' : ' disabled'}>${f.occ ? 'OUVERTURE…' : 'PAYER ET M\'ABONNER'}</button>` + pas('Le paiement se fait chez Stripe : l\'appli ne voit jamais ta carte.')
-      + (d.client ? '<button class="ghost" data-act="abo-gerer" style="margin-top:8px">MES FACTURES</button>' : ''); }
+      + pas(`• Renouvelé automatiquement chaque ${an ? 'année' : 'mois'}.<br>• 14 jours pour changer d'avis : tout est rendu.<br>• Ensuite, résiliable quand tu veux : accès gardé jusqu'à la fin de la période payée, sans remboursement.`)
+      + `<label class="note" style="display:flex;gap:10px;align-items:center;margin-top:12px;cursor:pointer"><input type="checkbox" data-act="abo-c" ${f.cgv ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin:0"><span>J'accepte les conditions de vente<br><span class="muted">pas encore publiées (essai)</span></span></label>`
+      + `<button class="go" data-act="abo-payer" style="margin-top:12px${f.cgv ? '' : ';opacity:.45'}"${f.cgv ? '' : ' disabled'}>${f.occ === 'payer' ? 'OUVERTURE…' : 'PAYER ET M\'ABONNER'}</button>` + pas('Paiement chez Stripe, pas dans l\'appli.')
+      + (d.client ? bt('gerer', 'MES FACTURES', 'OUVERTURE…') : ''); }
   $('#sheetIn').innerHTML = h + `<div class="err" id="ferr">${f.ko ? esc(f.ko) : ''}</div>`;
 }
 async function gesteAbo(faire) {
   const f = S.form; if (!f || f.mode !== 'abo' || f.occ) return;
   if (faire === 'retracter' && !confirme('armRt', true)) return; if (faire === 'payer' && !f.cgv) return;
-  f.occ = true; f.ko = ''; if (faire === 'payer') rendreForm();
+  f.occ = faire || 'voir'; f.ko = ''; if (faire) rendreForm();
   try {
     const c = await compteTel(), q = { faire, formule: f.formule, conditions: !!f.cgv, langue: langue() }; let d = await c.demander('abo', q);
     if (!faire && f.retour === 'ok' && !d.abonnement) { await new Promise(x => setTimeout(x, 2500)); d = await c.demander('abo', q); } // Stripe finit d'enregistrer
     if (d.lien) { if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(d.lien)) throw new Error('lien inattendu'); location.href = d.lien; return; }
     if (faire === 'retracter') { f.rendu = { le: d.le, rendu: d.rendu }; f.armRt = false; f.retour = ''; d.client = true; } f.d = d;
-  } catch (e) { f.ko = 'Pas fait : ' + (e && e.message || e); f.armRt = false; } finally { f.occ = false; }
+  } catch (e) { f.ko = (faire ? 'Pas fait : ' : 'Abonnement pas affiché : ') + (e && e.message || e); f.armRt = false; } finally { f.occ = false; }
   if (S.form === f) rendreForm();
 }
 // Retour de la page Stripe : on rouvre l'abonnement, avec son vrai état
@@ -7692,6 +7694,7 @@ document.addEventListener('click', ev => {
     case 'go:abo': ouvrirAbo(); break;
     case 'abo-f': S.form.formule = el.dataset.v; rendreForm(); break;
     case 'abo-c': S.form.cgv = !S.form.cgv; rendreForm(); break;
+    case 'abo-voir': gesteAbo(''); break;
     case 'abo-payer': case 'abo-gerer': case 'abo-resilier': case 'abo-retracter': gesteAbo(a.slice(4)); break;
     case 'go:claude': S.form = { mode: 'claude' }; rendreForm(); gesteClaude(''); $('#sheet').scrollTop = 0; break;
     case 'cla-on': case 'cla-off': case 'cla-copie': gesteClaude(a); break;
