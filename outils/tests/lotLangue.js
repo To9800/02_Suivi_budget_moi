@@ -32,6 +32,9 @@ for (const t of ['defis', 'succes', 'style']) ETATS.push({ tab: 'stats', y: 2026
   // mêmes chiffres à l'écran (format anglais)
   const nb = (t, en) => (t.match(/\d[\d\u00a0\u202f ,.]*/g) || []).map(x => x.replace(en ? /,(?=\d{3})/g : /[\u00a0\u202f ]/g, '').replace(/[\s.,]+$/, '').replace(',', '.').trim()).filter(x => x.length > 2).sort().join(' ');
   let diff = 0; A.out.slice(0, 2).forEach((t, i) => { if (nb(t) !== nb(C.out[i], true)) { diff++; if (process.env.VOIR) console.log('CHIFFRES', i, '\n', nb(t), '\n', nb(C.out[i], true)); } }); ok('memes_chiffres', !diff, diff);
+  ok('montant_tape', await en.evaluate(() => numTxt('2,000') === 2000 && numTxt('2,000.50') === 2000.5 && numTxt('12,5') === 12.5 && numMilliers('1,600') === 1600) && await fr.evaluate(() => numTxt('2,000') === 2 && numTxt('12,5') === 12.5));
+  const T = await en.evaluate(() => ['LE 7/11', 'par jour jusqu\'au 30', 'le 22', '20,6 k €', '1 LIGNES', ' : ta sauvegarde suffit', '8/10 jours', '0/7 jours · 7 jours'].map(x => traduireTexte(x)));
+  ok('dates_et_pluriels', T[0] === 'ON 7 NOV' && /until the 30th/.test(T[1]) && /22nd$/.test(T[2]) && T[3] === '€20.6k' && T[4] === '1 LINE', JSON.stringify(T)); if (process.env.VOIR) console.log(T);
   ok('recherche_en_anglais', await en.evaluate(() => { S.tab = 'journal'; S.filtre = { cat: null, q: 'groceries', grp: null }; rendre(); const n = document.querySelectorAll('#view .jl').length; S.filtre.q = ''; rendre(); return n > 2; }));
   await en.evaluate(() => { ouvrirReglages(); }); await en.waitForTimeout(300); await en.evaluate(() => { document.querySelectorAll('#sheetIn details').forEach(d => d.open = true); if (!document.querySelector('[data-act=langue]')) { const t = [...document.querySelectorAll('#sheetIn [data-act]')].find(e => /Display & comfort/i.test(e.innerText)); if (t) t.click(); } }); await en.waitForTimeout(300);
   ok('choix_visible', await en.evaluate(() => /FRANÇAIS/.test($('#sheetIn').innerHTML)));
