@@ -3803,5 +3803,6 @@ window.DICO = { code: 'en', dates: {"janvier": "January", "février": "February"
 "(salaire {0} ÷ {1})": "(salary {0} ÷ {1})",
 "30 à 250": "30 to 250",
 "+30 à 250": "+30 to 250",
-"Autres façons de commencer": "Other ways to start"
+"Autres façons de commencer": "Other ways to start",
+"Payé avec {0}": "Paid with {0}"
 } };

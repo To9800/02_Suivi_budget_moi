@@ -10,9 +10,9 @@ for (const v of ['mois', 'annee']) ETATS.push({ tab: 'stats', y: 2026, m: 11, st
 for (const t of ['defis', 'succes', 'style']) ETATS.push({ tab: 'stats', y: 2026, m: 11, statsVue: 'progres', progT: t });
 (async () => {
   const b = await chromium.launch(); let err = [];
-  const J = B.journal('2026-01-01', '2026-11-20', k => k.endsWith('7'), [['2026-11-02', 'Sorties', 49.99, { lib: 'Dépense du loyer' }], ['2026-10-21', 'Restaurants', 1300.5], ['2026-11-15', 'Livret A', 100]]);
+  const J = B.journal('2026-01-01', '2026-11-20', k => k.endsWith('7'), [['2026-11-02', 'Sorties', 49.99, { lib: 'Dépense du loyer' }], ['2026-11-03', 'Courses', 9, { lib: 'Chat' }], ['2026-10-21', 'Restaurants', 1300.5], ['2026-11-15', 'Livret A', 100]]);
   const E = [{ ligne: 5, lib: 'Assurance auto', cat: 'Transport', montant: 45, freq: 'Mensuel', jour: 25, f: 1, g: 12, h: null, i: null, pause: false }];
-  const ouvrir = async ls => { const r = await B.page(b, '2026-11-20T18:30:00', J, {}, Object.assign({ accCalme: true }, ls), E); err.push(r.errs || []); return r.p; };
+  const ouvrir = async ls => { const r = await B.page(b, '2026-11-20T18:30:00', J, { tirelires: [{ n: 'Cadeaux', o: 2000, d: '2027-06', c: '2026-11', f: false }, { n: 'Tirelire Japon', o: 900, d: '2027-06', c: '2026-11', f: false }], envies: { l: [], pn: ['Avril'] } }, Object.assign({ accCalme: true }, ls), E); err.push(r.errs || []); return r.p; };
   const lire = async (p, cap) => { const out = [], large = [];
     for (const [i, e] of ETATS.entries()) { await p.evaluate(e => { Object.assign(S, e); rendre(); scrollTo(0, 0); }, e); await p.waitForTimeout(180); out.push(await p.evaluate(() => document.body.innerText)); if (cap) { await p.screenshot({ path: `${cap}/en-e${i}.png` }); }
       const d = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); if (d > 1) large.push(JSON.stringify(e) + ' +' + d); }
@@ -32,6 +32,8 @@ for (const t of ['defis', 'succes', 'style']) ETATS.push({ tab: 'stats', y: 2026
   // mêmes chiffres à l'écran (format anglais)
   const nb = (t, en) => (t.match(/\d[\d\u00a0\u202f ,.]*/g) || []).map(x => x.replace(en ? /,(?=\d{3})/g : /[\u00a0\u202f ]/g, '').replace(/[\s.,]+$/, '').replace(',', '.').trim()).filter(x => x.length > 2).sort().join(' ');
   let diff = 0; A.out.slice(0, 2).forEach((t, i) => { if (nb(t) !== nb(C.out[i], true)) { diff++; if (process.env.VOIR) console.log('CHIFFRES', i, '\n', nb(t), '\n', nb(C.out[i], true)); } }); ok('memes_chiffres', !diff, diff);
+  const T2 = await en.evaluate(() => { S.tab = 'home'; rendre(); return new Promise(r => setTimeout(() => r({ home: document.querySelector('#view').innerText, t: ['Cadeaux', 'Tirelire Japon', '🐷 Cadeaux · 5 %', 'AVRIL TE DOIT 20 €', 'Payé avec Cadeaux', 'Chat', 'Courses', 'NOVEMBRE 2026'].map(x => traduireTexte(x)) }), 300)); });
+  ok('noms_personnels_intacts', JSON.stringify(T2.t) === JSON.stringify(['Cadeaux', 'Tirelire Japon', '🐷 Cadeaux · 5%', 'AVRIL OWES YOU €20', 'Paid with Cadeaux', 'Chat', 'Groceries', 'NOVEMBER 2026']) && /Cadeaux/.test(T2.home) && !/Gifts|Pot Japon/.test(T2.home), JSON.stringify(T2.t) + T2.home.slice(0, 900));
   ok('montant_tape', await en.evaluate(() => numTxt('2,000') === 2000 && numTxt('2,000.50') === 2000.5 && numTxt('12,5') === 12.5 && numMilliers('1,600') === 1600) && await fr.evaluate(() => numTxt('2,000') === 2 && numTxt('12,5') === 12.5));
   const T = await en.evaluate(() => ['LE 7/11', 'par jour jusqu\'au 30', 'le 22', '20,6 k €', '1 LIGNES', ' : ta sauvegarde suffit', '8/10 jours', '0/7 jours · 7 jours'].map(x => traduireTexte(x)));
   ok('dates_et_pluriels', T[0] === 'ON 7 NOV' && /until the 30th/.test(T[1]) && /22nd$/.test(T[2]) && T[3] === '€20.6k' && T[4] === '1 LINE', JSON.stringify(T)); if (process.env.VOIR) console.log(T);

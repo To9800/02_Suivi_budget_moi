@@ -31,7 +31,11 @@
     .replace(/(?<!\p{L})(on the|until|until the) (\d{1,2})(?=$|[ .,;)]*$| ·|[,;.)]| \()/giu, (m, w, n) => { const H = w === w.toUpperCase(), r = rang(+n); return `${/the$/i.test(w) ? w : w + (H ? ' THE' : ' the')} ${H ? r.toUpperCase() : r}`; })
     .replace(/(?<![\d.,€])1 (line|month|day|week|year)s(?!\p{L})/giu, '1 $1').replace(/(?<![\d.,€\/])(\d+) month(?!\p{L}|-)/giu, (m, n) => +n === 1 ? m : m + (m.slice(-1) === 'H' ? 'S' : 's'));
   const memo = new Map();
+  // Noms de la personne : rendus tels quels, seuls (même écriture) ou dans une phrase (en MAJUSCULES aussi)
+  let PER = new Set(), PERB = new Set(), sig = '';
+  const noms = () => { const N = window.nomsPerso ? window.nomsPerso() : new Set(), k = [...N].join('\n'); if (k === sig) return; sig = k; PER = N; PERB = new Set([...N].map(bas)); memo.clear(); };
   function phrase(s, prof) {
+    if (PER.has(s) || prof && PERB.has(bas(s))) return s;
     let r = EX.get(s); if (r !== undefined) return r;
     const b = bas(s); r = MIN.get(b); if (r !== undefined) return casse(s, r);
     if (!/\p{L}/u.test(s)) return null;
@@ -56,6 +60,6 @@
   function attributs(e) { for (const a of ATT) { const s = e.getAttribute(a); if (!s) continue; const o = faitA.get(e) || {}; if (o[a] === s) continue; const t = traduire(s); o[a] = t; faitA.set(e, o); if (t !== s) e.setAttribute(a, t); } }
   function arbre(r) { if (r.nodeType === 3) return texte(r); if (r.nodeType !== 1) return; attributs(r); const w = document.createTreeWalker(r, 5); while (w.nextNode()) { const n = w.currentNode; if (n.nodeType === 3) texte(n); else attributs(n); } }
   window.traduireTexte = traduire;
-  document.documentElement.lang = D.code; arbre(document.body);
-  new MutationObserver(L => { for (const m of L) { if (m.type === 'childList') m.addedNodes.forEach(arbre); else if (m.type === 'characterData') texte(m.target); else attributs(m.target); } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATT });
+  document.documentElement.lang = D.code; noms(); arbre(document.body);
+  new MutationObserver(L => { noms(); for (const m of L) { if (m.type === 'childList') m.addedNodes.forEach(arbre); else if (m.type === 'characterData') texte(m.target); else attributs(m.target); } }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ATT });
 })();

@@ -931,6 +931,7 @@ function parseMois(s) { const t = norm(s).match(/^([a-z]+)\s+(\d{4})$/); if (!t)
 const F2 = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const F0 = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
 const e0 = v => F0.format(Math.round(v)).replace(/ /g, ' ') + ' €';
+const sansE = v => { const t = e0(Math.max(0, v)).replace(/\s€$/, ''); return langue() === 'en' ? t.replace(/\s/g, ',') : t; }; // « 1 058 / 1 300 € » : premier nombre sans €
 const e2 = v => F2.format(v).replace(/ /g, ' ');
 const sg0 = v => (v > 0.5 ? '+' : '') + e0(v);
 const neg2 = v => Math.abs(v) < 0.005 ? e2(0) : '−' + e2(v);
@@ -990,6 +991,17 @@ function entriesFromData(d) {
 /* ================= LANGUE (9.193) ================= */
 // L'appli est écrite en français ; langue.js traduit l'affichage (jamais les données). Rien n'est chargé en français.
 const LANGUES = ['en'], langue = () => LANGUES.includes(LS.get('langue', '')) ? LS.get('langue', '') : '';
+// Noms choisis par la personne (tirelires, envies, prénoms, voyages, libellés, catégories créées) : jamais traduits. Les catégories de départ le sont, sauf si la personne a repris leur nom ailleurs.
+const CATS_DEPART = ['Épargne', 'Salaire', 'Autres revenus', 'Logement', 'Assurances', 'Transport', 'Énergie', 'Télécom', 'Santé', 'Banque & impôts', 'Abonnements', 'Courses', 'Restaurants & cafés', 'Vêtements', 'Biens personnels', 'Sorties & cinéma', 'Voyages', 'Cadeaux', 'Divers', 'Avances (on me doit)', "Retraits d'épargne", 'Beauté & cosmétiques', 'Sport'];
+function nomsPerso() {
+  const N = new Set(), aj = x => { if (typeof x === 'string' && x.trim()) N.add(x.trim()); }, tout = o => { if (typeof o === 'string') aj(o); else if (Array.isArray(o)) o.forEach(tout); else if (o && typeof o === 'object') Object.entries(o).forEach(([k, v]) => { if (['n', 'l', 'nom', 'lib', 'px', 'pn'].includes(k) || typeof v === 'object') tout(v); }); };
+  const sur = f => { try { f(); } catch (e) {} };
+  sur(() => cats().forEach(c => { if (!CATS_DEPART.includes(c.nom)) aj(c.nom); }));
+  sur(() => ['tirelires', 'envies', 'voyages', 'objectifs'].forEach(k => tout(getPref(k, null))));
+  const L = x => { if (!x || CATS_DEPART.includes(x)) return; aj(x); if (x.includes('·')) x.split('·').forEach(aj); };
+  sur(() => S.journal.forEach(e => L(e.lib))); sur(() => S.data.echeancier.forEach(e => L(e.lib))); sur(() => (S.data.avenir || []).forEach(e => L(e.lib)));
+  return N;
+}
 function lancerLangue() {
   const l = langue(); if (!l) return; const d = document.documentElement, voir = () => { d.style.visibility = ''; }; d.style.visibility = 'hidden'; setTimeout(voir, 2000); // pas d'éclair de français à l'ouverture
   const un = (src, fin) => { const s = document.createElement('script'); s.src = src; s.onload = fin; s.onerror = voir; document.head.appendChild(s); };
@@ -2543,9 +2555,9 @@ function vueAccueil() {
       h += `<button class="brow" data-act="budget" data-cat="${esc(x.c.nom)}"><div class="bhead"><span class="bname">${esc(x.c.nom)}${dfi && dfi.cat === x.c.nom ? ` <span class="tagdefi ${dfi.ok ? '' : 'rate'}">DÉFI ${e0(dfi.montant)}</span>` : ''}</span><span class="bright"><span class="${rs < 0 ? 'c-bad' : ''}">${rs < 0 ? '−' + e0(-rs) : e0(rs)}</span>${st}</span></div>
         ${x.an && x.annuel > 0
           ? `<div class="bar an"><i style="width:${Math.max(0, Math.min(100, x.dep / x.annuel * 100))}%;background:${col}"></i><b style="left:${Math.min(100, x.bud / x.annuel * 100)}%"></b></div>
-        <div class="bsub">${e0(Math.max(0, x.dep)).replace(/\s€$/, '')} / ${e0(x.annuel)}${tirTxt(x) + serieTxt(x)}</div><div class="bsub">ce mois ${e0(Math.max(0, x.mois)).replace(/\s€$/, '')} / ${e0(x.annuel / 12)}${jaugeMois(x)}</div>${miseGain(x)}${rythmeAnnuel(x, S.y)}`
+        <div class="bsub">${sansE(x.dep)} / ${e0(x.annuel)}${tirTxt(x) + serieTxt(x)}</div><div class="bsub">ce mois ${sansE(x.mois)} / ${e0(x.annuel / 12)}${jaugeMois(x)}</div>${miseGain(x)}${rythmeAnnuel(x, S.y)}`
           : `<div class="bar mk"><i style="width:${w}%;background:${col}"></i>${statut(S.y, S.m) === 'cours' && !x.sa && on('reperes') ? `<b style="left:${now.getDate() / dim(S.y, S.m) * 100}%"></b>` : ''}</div>
-        <div class="bsub">ce mois ${e0(Math.max(0, x.dep)).replace(/\s€$/, '')} / ${e0(x.bud)}${jaugeMois(x, x.dep, x.bud, x.sa)}${tirTxt(x) + defiTxt(x) + serieTxt(x)}</div>${miseGain(x)}${ryt}`}</button>`;
+        <div class="bsub">ce mois ${sansE(x.dep)} / ${e0(x.bud)}${jaugeMois(x, x.dep, x.bud, x.sa)}${tirTxt(x) + defiTxt(x) + serieTxt(x)}</div>${miseGain(x)}${ryt}`}</button>`;
     });
     if (tous.length > 5) h += `<button class="chip" style="margin-top:10px" data-act="allbud">${S.allBud ? 'Afficher moins ▴' : 'Tous les budgets (' + tous.length + ') ▾'}</button>`;
   }
