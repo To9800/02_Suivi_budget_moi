@@ -165,7 +165,7 @@ body.accent .fab{background:var(--acc);color:#fff}body.accent .tab.on{color:var(
 .fsai .libin{margin:6px 0;height:40px}
 .fsai .pad{gap:6px;margin:2px 0 8px}.fsai .pad button{height:46px}
 .fsai .go{height:48px}
-.fsai.kb .pad,.fsai.kb>.seg,.fsai.kb .mmois,.fsai.kb .envlnk,.fsai.kb .grab,.fsai.kb .fsp{display:none}
+.fsai.kb .pad,.fsai.kb>.seg,.fsai.kb .mmois,.fsai.kb .grab,.fsai.kb .fsp{display:none}
 .fsai.kb .amt{font-size:26px;margin:0}
 .amt.zero{color:var(--ink3)}
 .hint{text-align:center;font-size:13px;min-height:20px;margin:2px 0 10px;color:var(--ink2)}
@@ -781,7 +781,7 @@ body.discret .ticket .tl span.achn{filter:none}
 [data-tampon=cire] .stamp.s-warn:not(.tprev .stamp){background:radial-gradient(circle at 35% 30%,#E0A33A,#9A6212)}
 :root[data-amb]:not([data-amb=aucune])[data-theme=dark] .fab{box-shadow:0 0 0 2px var(--glow)}
 .optrow .msc{display:flex;align-items:center;gap:4px}.optrow:has(.msc)>*{flex:1 0 auto}.optrow:has(.msc)>[data-act="partage"]{flex:1 1 auto;min-width:0}.optrow .msc .chip{flex:1 0 auto}.optrow:has(.msc) .chip{width:auto}.optrow .msc .chip{padding:6px 8px}.optrow:has(.msc) .chip{padding-left:6px;padding-right:6px;font-size:11px;letter-spacing:-.2px}.optrow .msc .qi{margin:0}
-.envbtn{display:flex;align-items:center;gap:10px;width:100%;margin:4px 0 10px;padding:8px 12px;border:1.5px dashed var(--rule);border-radius:12px;text-align:left;background:none;color:var(--ink)}.envbtn .ei{font-size:20px}.envbtn span:nth-child(2){flex:1;min-width:0}.envbtn b{display:block;font-size:14px}.envbtn small{display:block;font-size:12px;color:var(--ink3)}.envbtn .ea{color:var(--ink3);font-size:18px}
+
 header{padding:6px 0 4px}header .mlabel{font-size:11.5px;letter-spacing:1.6px;color:var(--acc,var(--ok))}header .mlabel small{font-size:9.5px;letter-spacing:1.2px;margin-top:1px}header .mbtn svg,header .ibtn svg{transform:scale(.85)}
 :root header .mlabel.cours{color:var(--ink2)!important;text-shadow:none!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important} /* (9.126, Théo) mois plus discret ; un autre mois garde sa couleur (repère) */
 :root header .mlabel.m-ok,:root header .mlabel.m-bad,:root .sec>span.m-ok:first-child,:root .sec>span.m-bad:first-child{text-shadow:none!important;background:none!important;-webkit-text-fill-color:currentColor!important;animation:none!important}
@@ -837,7 +837,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.196';
+const VERSION = '9.197';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2770,11 +2770,11 @@ const TUTO = [
   ['🏦', 'MON SOLDE (BANQUE + ESPÈCES)', "Quand tu veux (⚙ › Chaque mois › Contrôle du solde) : tape ton compte <b>et</b> le liquide en poche ; l'appli suit ensuite les deux.<br>• Espèces oubliées = elle croira qu'il te manque de l'argent.<br>• Option (Réglages › Au quotidien › Options avancées › Écart de solde en dépense, il faut une catégorie Divers) : s'il manque au moins 20 €, touche « 37 € manquants en dépense Divers » avant « C'EST MON SOLDE » : une ligne « Écart de solde » (aujourd'hui ; du 1er au 5, le dernier jour du mois d'avant, sauf en janvier) les garde dans tes Stats au lieu de les laisser disparaître ; elle ne casse aucun jour sans dépense. Retrouvé la vraie dépense ? Supprime la ligne « Écart de solde »."],
   ['💶', 'ESPÈCES ET DISTRIBUTEUR', "• Achat en liquide : saisi comme les autres, avec <b>« 💶 Espèces »</b> activé ; tes espèces baissent d'autant.<br>• Argent <b>reçu en liquide</b> (cadeau, revente) : REVENU › Autres revenus, puis touche <b>« 💶 Reçu en espèces ? »</b> ; tes espèces montent.<br>• <b>Retrait au distributeur</b> : pas une dépense. Note-le dans ⚙ › Au quotidien › Retrait d'espèces (ou « 🏧 … retrait ? › » sous Espèces) : la banque passe dans ta poche, ton total ne bouge pas."],
   ['🗓', 'COMPTER POUR LE MOIS PROCHAIN', "Bouton « 📅 janv. » (dépense) ou « 📅 Compter pour janvier » (revenu, épargne), les derniers jours du mois : la ligne compte dans le <b>mois prochain</b> (budgets, bilan) mais garde sa <b>vraie date</b> ; une dépense ne casse que le jour payé.<br>• Ex. prime de 150 € reçue le 29/12 → comptée en janvier, décembre ne bouge pas.<br>• Quand il apparaît : ⚙ › Au quotidien › Options avancées › Compter pour le mois prochain (5, 10, 15 derniers jours ou tout le mois). Changer ce réglage ne déplace jamais une ligne déjà notée."],
-  ['💭', "PAS SÛR ? LISTE D'ENVIES", "Une envie d'achat pas indispensable : touche « 💭 Pas sûr ? » en bas d'une dépense. On t'en reparle dans quelques jours ; abandonnée, l'argent reste chez toi (+10 XP)."],
+  ['💭', "LISTE D'ENVIES", "Une envie d'achat pas indispensable : note-la sur l'accueil, « 💭 J'ai envie de… ». On t'en reparle dans quelques jours ; abandonnée, l'argent reste chez toi (+10 XP)."],
   ['📅', 'DATE ET ACHAT À VENIR', "Date du jour par défaut.<br>• Oubli d'hier : recule avec ‹.<br>• Achat déjà prévu (avant-première…) : date après aujourd'hui (ou mois avec ›) → achat à venir, à valider le jour venu."]];
 const ligneTuto = t => `<div style="display:flex;gap:10px;padding:10px 0;border-bottom:1px dashed var(--rule)"><span style="font-size:24px;flex:none;width:34px;text-align:center">${t[0]}</span><div style="flex:1;min-width:0"><div style="font-family:var(--mono);font-size:12px;letter-spacing:1.4px;font-weight:600;margin-bottom:3px">${t[1]}</div><div style="font-size:13px;line-height:1.45;color:var(--ink2)">${t[2]}</div></div></div>`;
 // (9.125, Théo) le « ? » de la saisie explique l'écran ouvert : Dépense, Revenu ou Épargne (tout reste dans le mode d'emploi)
-const TUTO_TYPE = { Dépense: ['DÉPENSE', "PAYÉ POUR D'AUTRES", 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', "PAS SÛR ? LISTE D'ENVIES", 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Revenu: ['REVENU', 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Épargne: ['ÉPARGNE', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'] };
+const TUTO_TYPE = { Dépense: ['DÉPENSE', "PAYÉ POUR D'AUTRES", 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Revenu: ['REVENU', 'ESPÈCES ET DISTRIBUTEUR', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'], Épargne: ['ÉPARGNE', 'COMPTER POUR LE MOIS PROCHAIN', 'DATE ET ACHAT À VENIR', 'PRÉLÈVEMENTS RÉGULIERS'] };
 function rendreTuto() {
   const ty = S.retourSaisie && S.retourSaisie.type, K = TUTO_TYPE[ty], L = (K ? K.map(k => TUTO.find(t => t[1].replace(/\u00a0/g, ' ') === k)).filter(Boolean) : TUTO).filter(t => (enviesOn() && !debutant()) || !/LISTE D'ENVIES/.test(t[1])).filter(t => !debutant() || !/^PAYÉ POUR/.test(t[1]));
   $('#sheetIn').innerHTML = enteteSheet(K ? 'SAISIR ' + (ty === 'Dépense' ? 'UNE DÉPENSE' : ty === 'Revenu' ? 'UN REVENU' : 'DE L\'ÉPARGNE') : 'COMMENT SAISIR', null) + `<div style="margin-top:8px">${L.map(ligneTuto).join('')}</div>
@@ -2940,7 +2940,6 @@ function rendreForm() {
     <input class="libin" id="lib" placeholder="Libellé (facultatif)" value="${esc(f.lib)}" autocomplete="off" maxlength="80" enterkeyhint="done">
     <div class="chips" id="libsug" style="margin:-4px 0 8px;${sugH ? '' : 'display:none'}">${sugH}</div>
     <div class="pad">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k => `<button data-k="${k}"${k === '⌫' ? ' aria-label="Effacer"' : k === ',' ? ' aria-label="Virgule"' : ''}>${k === '⌫' ? ico.back : k}</button>`).join('')}</div>
-    ${f.type === 'Dépense' && f.mode === 'add' && !futur && enviesOn() && !debutant() ? `<button class="envlnk envbtn" data-act="env-depuis"><span class="ei">💭</span><span><b>Pas sûr ?</b><small>Mets-le en liste d'envies, on en reparle</small></span><span class="ea">›</span></button>` : ''}
     <div class="err" id="ferr"></div>
     <button class="go" data-act="save">${f.mode === 'edit' ? 'ENREGISTRER LES MODIFS' : futur ? 'PRÉVOIR POUR ' + esc(MOIS[f.m - 1].toUpperCase()) : 'ENREGISTRER'}</button>
     ${f.mode === 'edit' && f.type === 'Dépense' && reventeDe(f.cat) && f.lib ? `<button class="ghost" data-act="revendu">♻ REVENDU ? NOTER LA REVENTE</button>` : ''}
@@ -3948,7 +3947,7 @@ function rendreReglages() {
     <div class="note" style="margin:2px 0 4px;display:block">Un budget affiche le tampon orange LIMITE quand tu en as dépensé ce pourcentage.</div>
     <div class="seg">${[0.75, 0.85, 0.95].map(k => `<button class="${Math.abs(se - k) < 0.001 ? 'on' : ''}" data-act="seuil" data-t="${k}">${Math.round(k * 100)} %</button>`).join('')}</div>
     <div style="margin-top:8px"></div>${tg('aides', !LS.get('aidesOff', false), "Aides et explications", 'les « ? » et l\'aide de la saisie (le mode d\'emploi reste dans ⚙ Réglages)')}
-    ${debutant() ? '' : tg('envieson', enviesOn(), "Liste d'envies", 'accueil, « Pas sûr ? » de la saisie, onglet Envies')}
+    ${debutant() ? '' : tg('envieson', enviesOn(), "Liste d'envies", 'accueil et onglet Envies')}
     ${tg('discret', LS.get('discret', false), 'Mode discret', 'floute les montants quand tu montres ton téléphone')}
     </div>` : ''}
     <div class="grp" style="margin-top:18px">${S.mode === 'tel' ? 'MES DONNÉES ET AIDE' : 'MON FICHIER ET AIDE'}</div>
@@ -7604,7 +7603,6 @@ function envieAchetee(id) {
 }
 function clicAchats(a, el) {
   const f = S.form;
-  if (a === 'env-depuis') { const n = montantNum(), c = f.cat && catMap()[f.cat] && VAR.includes(catMap()[f.cat].groupe) ? f.cat : ''; ouvrirEnvies({ lib: (f.lib || '').trim(), prix: n > 0 ? txtNum(n) : '', cat: c }); return; }
   if (a === 'env-cat') { f.cat = f.cat === el.dataset.cat ? '' : el.dataset.cat; rendreEnvies(); return; }
   if (a === 'env-delai') { f.delai = +el.dataset.n; const p = prefEnvies(); if (+p.r.delai !== f.delai) { p.r.delai = f.delai; sauverEnvies(p); } rendreEnvies(); return; }
   if (a === 'ach-delai') { f.delai = +el.dataset.n; rendreAchatsRegl(); return; }
@@ -8006,7 +8004,7 @@ document.addEventListener('click', ev => {
     case 'semaine': ouvrirOngletAchats('semaine'); break;
     case 'go:petits': case 'go:semaine': ouvrirOngletAchats(el.dataset.act.slice(3), true); break;
     case 'ach-tab': ouvrirOngletAchats(el.dataset.v, true); break; // (9.127) onglets de la fenêtre Achats plaisir
-    case 'env-depuis': case 'env-add': case 'env-ren': case 'env-ach': case 'env-cat': case 'env-delai': case 'ach-delai': case 'ach-ok': case 'taux-auto': clicAchats(a, el); break;
+    case 'env-add': case 'env-ren': case 'env-ach': case 'env-cat': case 'env-delai': case 'ach-delai': case 'ach-ok': case 'taux-auto': clicAchats(a, el); break;
     case 'ret-go': if (S.form && S.form.mode === 'add') S.retourSaisie = S.form; ouvrirSolde(); S.form.ret = true; rendreForm(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
     case 'ret-open': S.form.ret = true; rendreSolde(); setTimeout(() => { const i = $('#rm'); if (i) i.focus(); }, 50); break;
     case 'ret-x': if (S.retourSaisie) { fermer(); break; } S.form.ret = false; S.form.rm = ''; rendreSolde(); break;
