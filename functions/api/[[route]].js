@@ -111,9 +111,9 @@ async function session(DB, req) {
   return r ? Object.assign({ jeton, brut: m[1] }, r) : null;
 }
 
-// Accès Claude (functions/mcp) : réservé aux adresses de la variable ACCES_CLAUDE (ou « * » pour tout le monde)
+// Accès Claude (functions/mcp) : réservé aux adresses de la variable ACCES_CLAUDE ; aucun réglage ne l'ouvre à tout le monde
 const dansListe = (v, b) => String(v || '').split(/[\s,]+/).some(x => x.includes('@') && boite(x.toLowerCase()) === b);
-export const accesPermis = (env, b) => /(^|[\s,])\*([\s,]|$)/.test(String(env.ACCES_CLAUDE || '')) || dansListe(env.ACCES_CLAUDE, b);
+export const accesPermis = (env, b) => dansListe(env.ACCES_CLAUDE, b);
 const essaiPermis = async (env, DB, c) => essaiOuvert(env) && (dansListe(env.PAIEMENT_ESSAI, c.boite) || await connu(DB, c.uid)); // paiement d'essai : adresses nommées, jamais tout le monde ; une personne déjà cliente peut toujours résilier
 export async function plierContenu(o) {
   const u = new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
