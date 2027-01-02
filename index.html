@@ -825,7 +825,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.190';
+const VERSION = '9.191';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2194,7 +2194,7 @@ function cartePointBas(yC, mC) {
 // (vécu par Théo : son ordi montrait une copie du 24/11, sans décembre). Un bouton ouvre « Où sont mes données » pour revenir.
 function bandeauTel() {
   if (TEL_DISPO || S.mode !== 'tel') return '';
-  return `<button class="alert" data-act="go:donnees" style="display:block;width:100%;text-align:left">⚠ <b>Cet appareil n'est plus relié à ton fichier Google.</b> Il montre une copie gardée pendant l'essai « données sur ce téléphone » : tes dernières saisies faites ailleurs n'y sont pas.<span style="display:block;margin-top:6px;font-weight:600">REVENIR À MON FICHIER ›</span></button>`;
+  return `<button class="alert" data-act="dem-sauv" style="display:block;width:100%;text-align:left">⚠ <b>Cet appareil n'est plus relié à ton fichier Google.</b> Il montre une copie gardée pendant l'essai « données sur ce téléphone » : tes dernières saisies faites ailleurs n'y sont pas.<span style="display:block;margin-top:6px;font-weight:600">REVENIR À MON FICHIER ›</span></button>`;
 }
 function alerteVersion() {
   if (!S.data || versionAuMoins(S.data.apiVersion, API_ATTENDUE)) return '';
@@ -2432,7 +2432,7 @@ function vueAccueil() {
   // 9.37 (Théo) : mois en cours → le grand chiffre = ce qu'il y a sur les comptes ; les espèces sont rappelées en dessous
   const avA = b.st === 'cours' ? avanceTotal() : 0, ps = solde && sc != null && b.st === 'cours' ? partageSolde(sc + avA) : null; // (9.100) revenu du mois prochain déjà reçu
   const val = ps ? ps.banque : solde ? sc : b.restant;
-  let h = bandeauTel() + carteExpire() + carteSauver() + carteDemarrage() + carteDepart() + carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
+  let h = bandeauTel() + carteExpire() + carteSauver() + carteCopie() + carteDemarrage() + carteDepart() + carteBilanMois() + (b.st === 'cours' ? banniereResume() : '') + alerteVersion() + alerteEnvois() + blocAnomalies() + (ouvert('alertes') && b.st === 'cours' ? blocAlertes() : '');
   if (b.st === 'cours') h += blocRappelReel() + banniereEv() + pastilleNouv(); // (9.64) rappel du montant réel en haut
   h += `<div class="gauge">${b.st === 'cours' ? blocMascotte() + blocVitrine() : ''}<button data-act="jmode" style="display:block;width:100%" aria-label="Basculer argent restant / solde">${jaugeSVG(b)}
     <div class="big ${val != null && val < 0 ? 'c-bad' : ''}" id="big" data-v="${val == null ? 0 : val}">${val == null ? '—' : e0(val)}</div>
@@ -2697,7 +2697,7 @@ function sectionsModeEmploi() {
     ['solde', '🏦', 'SOLDE ET ESPÈCES', 'Recaler l\'appli sur ton compte, gérer le liquide.', TUTO.filter(t => TUTO_SOLDE.includes(t[1])).concat([
       ['⇄', 'SUR TES COMPTES', "Touche le grand chiffre de l'accueil : argent restant du mois ↔ ce qu'il y a sur tes comptes aujourd'hui (estimé, sans les espèces, rappelées en petit dessous)."]])],
     ['envois', '🔄', 'ENVOIS', 'Comment tes saisies arrivent dans le fichier.', [
-      S.mode === 'tel' ? ['💾', 'SAUVEGARDE', compteLie() ? "Chaque dépense est gardée sur le téléphone, puis envoyée à ton compte en quelques secondes.<br>• Sans réseau : tout marche, l'envoi se fait au retour du réseau.<br>• Une erreur ? Réglages › Mon compte › Revenir en arrière." : "Tes dépenses sont <b>seulement sur ce téléphone</b>. Pour les mettre à l'abri : Réglages › Où sont mes données."] : ['🟠', 'LE POINT SUR ⚙', "Tes saisies sont gardées sur le téléphone puis envoyées à ton fichier Google Sheets.<br>• Point <b>orange</b> sur ⚙ : envoi en cours.<br>• <b>Rouge</b> : le fichier ne répond pas, l'appli réessaie seule.<br>• Pas de point : tout est à jour."],
+      S.mode === 'tel' ? ['💾', 'SAUVEGARDE', compteLie() ? "Chaque dépense est gardée sur le téléphone, puis envoyée à ton compte en quelques secondes.<br>• Sans réseau : tout marche, l'envoi se fait au retour du réseau.<br>• Une erreur ? Réglages › Mon compte › Revenir en arrière.<br>• Tous les 3 mois, l'appli te propose une copie dans ton Google Drive." : "Tes dépenses sont <b>seulement sur ce téléphone</b>. Pour les mettre à l'abri : Réglages › Où sont mes données."] : ['🟠', 'LE POINT SUR ⚙', "Tes saisies sont gardées sur le téléphone puis envoyées à ton fichier Google Sheets.<br>• Point <b>orange</b> sur ⚙ : envoi en cours.<br>• <b>Rouge</b> : le fichier ne répond pas, l'appli réessaie seule.<br>• Pas de point : tout est à jour."],
       ['📮', 'RÉGLAGES › ENVOIS', "En bas des Réglages, « Envois en attente » (ou bandeau d'alerte de l'accueil) : ce qui attend, avec la dernière erreur.<br>• Réessayer ou abandonner un envoi.<br>• Dépense refusée par le fichier : pas perdue, gardée de côté pour la renvoyer ou la supprimer."],
       S.mode === 'tel' ? ['📱', 'CHANGER DE TÉLÉPHONE', compteLie() || COMPTE_.ouvert ? "• Avec un compte : ouvre l'appli sur le nouveau téléphone et connecte-toi de la même façon. Ton budget revient.<br>• Sans compte : enregistre un fichier (Réglages › Où sont mes données), puis « J'ai déjà des données » sur le nouveau." : "• Enregistre un fichier (Réglages › Où sont mes données).<br>• Sur le nouveau téléphone : « J'ai déjà des données », puis reprends ce fichier."] : ['📱', 'CHANGER DE TÉLÉPHONE', "• Attends qu'il n'y ait plus de point sur ⚙ (tout envoyé).<br>• Nouveau : même lien (garde-le en favori), appli sur l'écran d'accueil, même clé. Tes chiffres reviennent (ils sont dans ton fichier Google).<br>• Restent sur l'ancien : style, mode clair/sombre, ordre des catégories, historique des contrôles du solde.<br>• Ancien téléphone perdu : seules les saisies pas encore envoyées sont perdues."],
       ['↓', 'ACTUALISER', "Tire l'écran vers le bas pour récupérer ce qui a changé dans le fichier (ou sur un autre téléphone). Tes saisies pas encore envoyées sont gardées."]]],
@@ -6394,7 +6394,7 @@ function statsMois(y, m) {
 /* ================= VERROU ================= */
 const URL_OK = u => /^https:\/\/script\.google\.com\/(a\/[^/]+\/)?macros\/s\/[\w-]+\/exec\/?$/.test(u);
 function oublierCompte() {
-  ['key', 'api', 'cache', 'queue', 'effVu', 'rejets', 'prefSecours', 'prefAvant', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'ecartDep', 'avanceOn', 'msJours', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis', 'compte', 'compteFin', 'compteErr', 'sauvPlus'].forEach(k => LS.del(k));
+  ['key', 'api', 'cache', 'queue', 'effVu', 'rejets', 'prefSecours', 'prefAvant', 'ordre', 'pins', 'usage', 'controles', 'bilanVu', 'derDep', 'serieDepuis', 'recordSans', 'jeuVus', 'skin', 'accent', 'nivVu', 'prestVu', 'xpVu', 'cosmVus', 'cosmAnn', 'reelOn', 'ecartDep', 'avanceOn', 'msJours', 'rapReel', 'rapReelVu', 'alertesVues', 'anticipe', 'cos_theme', 'cos_mascotte', 'cos_tampon', 'cos_police', 'cos_fete', 'cos_son', 'cos_aiguille', 'cos_ticket', 'cos_titre', 'pref_tirelires', 'pref_voyages', 'pref_escalier', 'pref_semaines', 'pref_objectifs', 'cos_ui', 'cos_texte', 'progT', 'debloques', 'resumeVu', 'pref_jeu', 'cos_ambiance', 'xpDetail', 'xpLog', 'cosmDf', 'evVus', 'evGagnes', 'evBanCaches', 'anomMasquees', 'rappelsVus', 'ctrlFait', 'mode', 'telDepuis', 'compte', 'compteFin', 'compteErr', 'sauvPlus', 'copieDrive', 'copieFaits', 'copieDepuis', 'copieVu'].forEach(k => LS.del(k));
   Object.assign(S, { key: '', api: '', data: null, journal: [], queue: [], lastBig: null, lastFrac: 0, mode: 'fichier' });
 }
 // Écran de connexion : chacun branche SON script et SA clé. Rien n'est stocké ailleurs que sur ce téléphone.
@@ -6451,7 +6451,7 @@ function verrouiller(msg) {
 // La clé est fabriquée toute seule (la personne n'en voit jamais). La sauvegarde Drive se propose ensuite (rappel de l'appli).
 // (9.147) Réglages de ce téléphone (thème, style, favoris ★, ordres, options, étapes cochées…) : gardés dans les sauvegardes (Drive et fichier) avec le classeur.
 // Jamais ce qui est propre à l'appareil (clé, mode, lien, envois en attente, copie de travail, état de la sauvegarde Drive).
-const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'demSync', 'compte', 'compteFin', 'compteErr', 'codeAtt', 'sauvPlus'];
+const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'copieDrive', 'copieFaits', 'demSync', 'compte', 'compteFin', 'compteErr', 'codeAtt', 'sauvPlus'];
 function exporterLocal() {
   const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(PREFIXE_LS)) continue; const n = k.slice(PREFIXE_LS.length); if (LOCAL_APPAREIL.includes(n)) continue; try { o[n] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } catch (e) {}
   return o;
@@ -6659,6 +6659,29 @@ function carteSauver() {
     <div class="note" style="display:block;margin:4px 0 8px">Tes ${n} lignes sont <b>seulement sur ce téléphone</b>. S'il est perdu, elles le sont aussi.</div>
     <button class="go" data-act="${COMPTE_.ouvert ? 'go-compte' : 'dem-sauv'}">${COMPTE_.ouvert ? 'CRÉER MON COMPTE' : 'SAUVEGARDER MON BUDGET'}</button></div>`;
 }
+// (9.191, Théo) Avec un compte : tous les 3 mois, carte de l'accueil pour garder une copie à part, dans son propre Drive (« plus tard » : une semaine)
+const derCopie = () => Math.max((LS.get('copieDrive', null) || {}).t || 0, (LS.get('expLe', null) || {}).t || 0);
+function carteCopie() {
+  if (!compteLie() || compteArrete() || S.journal.filter(e => !e.deleted).length < 5) return '';
+  const j = 86400000, depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
+  if (Date.now() - Math.max(derCopie(), depuis) < 90 * j || Date.now() - LS.get('copieVu', 0) < 7 * j) return '';
+  sauvegardeTel().then(sv => sv.precharger()).catch(() => {}); // fenêtre Google prête au moment du toucher
+  return `<div class="alerts" id="ccopie"><div class="ah"><span>💾 TA COPIE DES 3 MOIS</span><button data-act="copie-plus" class="muted" style="font-size:12px;background:none;border:0">plus tard</button></div>
+    <div class="note" style="display:block;margin:4px 0 8px">Range une copie de ton budget dans <b>ton Google Drive</b>, en Google Sheets.</div>
+    <div class="err" id="ferrC">${esc(S.copieMsg || '')}</div><button class="go" data-act="copie-drive">ENREGISTRER</button>
+    <button class="ghost" data-act="dem-sauv" style="margin-top:8px">PAS DE COMPTE GOOGLE ?</button></div>`;
+}
+let copieCours = false;
+async function copierDrive() {
+  if (copieCours) return; copieCours = true;
+  const dire = x => { S.copieMsg = x; const z = $('#ferrC'); if (z) z.textContent = x; else if (x) toast(x); }; // gardé : l'accueil peut se redessiner pendant la copie
+  try {
+    const sv = await sauvegardeTel(); if (!sv.connecte()) { dire('Connexion à Google…'); await sv.connecter(!LS.get('copieDrive', null)); }
+    dire('Copie en cours…'); const e = await sv.copier('Budget · copie du ' + new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
+    LS.set('copieDrive', { t: Date.now(), url: e.sheetUrl }); S.copieMsg = ''; if (S.form && S.form.mode === 'donnees') rendreForm(); else if (!S.form) rendre();
+    toast('Copie rangée dans ton Drive ✓', 'OUVRIR', () => window.open(e.sheetUrl, '_blank', 'noopener'));
+  } catch (e) { dire('Copie pas faite : ' + (e instanceof TypeError ? 'pas de connexion' : e && e.message || e)); } finally { copieCours = false; }
+}
 // Nouveau téléphone, depuis l'écran d'accueil : reprendre la dernière sauvegarde du Drive (2 touchers : on montre d'abord sa date).
 async function reprendreDepuisVerrou() {
   const z = $('#kerr0'), b = $('#krest'); if (S.busy) return;
@@ -6674,7 +6697,7 @@ async function reprendreDepuisVerrou() {
     const r = await m.appel({ action: 'data', key: cle }); if (!r || !r.ok) throw new Error((r && r.message) || 'sauvegarde illisible');
     oublierCompte(); appliquerLocal(d.local); S.key = cle; S.api = ''; LS.set('key', cle); LS.set('api', ''); S.mode = 'tel'; LS.set('mode', 'tel');
     LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}), j0: cleJ0(r.data) });
-    LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} });
+    if (!d.archive) LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} }); else LS.del('svg');
     S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
     S.busy = false; $('#lock').hidden = true; setSync('ok'); rendre(true); toastOK('Sauvegarde reprise : tes données sont sur ce téléphone.');
   } catch (e) { S.busy = false; z.textContent = 'Pas repris : ' + (e && e.message || e); }
@@ -6906,6 +6929,10 @@ function rendreDonnees() {
     const cpt = compteLie(); // (9.187) avec un compte, le budget est déjà sauvegardé : ni Drive ni Google Sheets à côté
     if (cpt) h += `<div class="note" style="display:block;margin-top:8px">${compteArrete() ? '⚠ <b>Sauvegarde arrêtée</b> : ouvre Mon compte.' : '✅ Et dans <b>ton compte</b>, sauvegardé tout seul.'}</div><button class="ghost" data-act="go:compte" style="margin-top:8px">MON COMPTE ›</button>`;
     else if (COMPTE_.ouvert && (!S.api || S.mode === 'tel')) h += `<div class="grp" style="margin-top:18px">MON COMPTE · RECOMMANDÉ</div><div class="note" style="display:block">Ton budget est sauvegardé tout seul et tu le retrouves sur tous tes appareils.</div><button class="go" data-act="go:compte" style="margin-top:8px">ME CONNECTER ›</button>`;
+    if (cpt) { const k = LS.get('copieDrive', null); h += `<div class="grp" style="margin-top:18px">COPIE DANS TON GOOGLE DRIVE</div>
+      <div class="note" style="display:block">Un Google Sheets daté avec toutes tes lignes, et un fichier technique pour tout reprendre. L'appli te le rappelle tous les 3 mois.${k ? ' Dernière copie : <b>' + esc(new Date(k.t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })) + '</b>.' : ''}</div>
+      <div class="err" id="ferrC">${esc(S.copieMsg || '')}</div><button class="go" data-act="copie-drive" style="margin-top:8px">ENREGISTRER DANS MON DRIVE</button>
+      ${k && /^https:\/\/docs\.google\.com\//.test(k.url || '') ? `<a class="opt" href="${esc(k.url)}" target="_blank" rel="noopener" style="color:inherit;text-decoration:none"><span>Ouvrir la dernière copie</span><span class="muted">↗</span></a>` : ''}`; }
     h += `<div class="grp" style="margin-top:18px">SAUVEGARDE PAR FICHIER</div>
       <div class="note" style="display:block">Un fichier à garder où tu veux (mail, iCloud, Drive…). Il sert à retrouver tes dépenses sur un nouveau téléphone. ${LS.get('expLe', null) ? 'Dernier fichier : <b>' + esc(new Date(LS.get('expLe', null).t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) + '</b>.' : ''}</div>
       <div class="err" id="ferrF"></div><button class="go" data-act="fichier-export" style="margin-top:8px">ENREGISTRER UN FICHIER</button>
@@ -6996,7 +7023,7 @@ async function restaurerDrive() {
     const m = await moteurTel(); await m.restaurer(d.classeur, S.key); appliquerLocal(d.local);
     const r = await m.appel({ action: 'data', key: S.key }); if (!r || !r.ok) throw new Error((r && r.message) || 'sauvegarde illisible');
     S.mode = 'tel'; LS.set('mode', 'tel'); LS.set('telDepuis', { le: new Date().toISOString(), rev: m.revision(), p0: JSON.stringify(r.data.prefs || {}), j0: cleJ0(r.data) });
-    LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} }); // même Sheet de sauvegarde qu'avant (pas un 2e)
+    if (!d.archive) LS.set('svg', { json: d.id, le: d.sauve, rev: m.revision(), sheet: d.sheet || null, sheetUrl: d.sheetUrl || null, ids: d.ids || {}, lignes: d.lignes || {} }); else LS.del('svg'); // même Sheet de sauvegarde qu'avant (pas un 2e)
     S.data = prepData(r.data); S.journal = entriesFromData(r.data); S.lastFetch = Date.now(); S.actualise = true; sauver();
     fermer(); rendre(true); toastOK('Sauvegarde reprise : tes données sont sur ce téléphone.');
   } catch (e) { dire('Pas repris : ' + (e && e.message || e)); }
@@ -7527,6 +7554,8 @@ document.addEventListener('click', ev => {
     case 'cpt-sync': case 'cpt-choix': case 'cpt-voir': case 'cpt-plus': case 'cpt-ancs': case 'cpt-anc': case 'cpt-out': case 'cpt-suppr': gesteCompte(a, el.dataset.v); break;
     case 'tout-effacer': toutEffacer(); break;
     case 'csv': exporterCSV(); break;
+    case 'copie-drive': copierDrive(); break;
+    case 'copie-plus': LS.set('copieVu', Date.now()); rendre(); break;
     case 'sauv-plus': LS.set('sauvPlus', Date.now()); rendre(); break;
     case 'dem-sauv': ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); break;
     case 'depart-solde': toast('Le 1er jour, ouvre l\'appli : la carte « Nouveau mois » te demandera ton solde'); break;
@@ -7829,7 +7858,7 @@ if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafr
 // endormie), on vérifie s'il y a une nouvelle version.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const avaitSW = !!navigator.serviceWorker.controller; let recharge = false;
-  const rechargerSiLibre = () => { if (!recharge) return; if (document.querySelector('#sheet.on') || document.querySelector('.story') || S.busy) { setTimeout(rechargerSiLibre, 3000); return; } /* S.busy : un envoi est en route (sa réponse serait perdue) */ LS.set('majVue', 1); location.reload(); };
+  const rechargerSiLibre = () => { if (!recharge) return; if (document.querySelector('#sheet.on') || document.querySelector('.story') || S.busy || copieCours) { setTimeout(rechargerSiLibre, 3000); return; } /* S.busy : un envoi est en route (sa réponse serait perdue) */ LS.set('majVue', 1); location.reload(); };
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (!avaitSW || recharge) return; recharge = true; rechargerSiLibre(); });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
     const verif = () => { try { reg.update(); } catch (e) {} };

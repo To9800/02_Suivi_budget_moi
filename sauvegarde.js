@@ -120,21 +120,36 @@
 
     // Une sauvegarde complète : fichier technique puis Google Sheet. Rien n'est écrit dans le téléphone sauf la date.
     // Les sauvegardes passent l'une après l'autre (bouton pendant une sauvegarde automatique : pas de mélange).
-    B.sauver = () => (enCours = enCours.then(faire, faire));
-    async function faire() {
+    B.sauver = () => (enCours = enCours.then(() => faire(), () => faire()));
+    // (9.191) Copie datée, à part : un nouveau Google Sheet et son fichier technique à chaque fois, jamais réécrits. « nom » : titre des deux fichiers.
+    // Un échec en route retire ce qui vient d'être créé : pas de copie à moitié faite dans le Drive.
+    B.copier = nom => (enCours = enCours.then(() => copie1(nom), () => copie1(nom)));
+    async function copie1(nom) {
+      await menage(); // reste d'une copie coupée (réseau, accès expiré, appli fermée)
+      try { const e = await faire(nom, id => LS.set('copieFaits', (LS.get('copieFaits', null) || []).concat([id]))); LS.del('copieFaits'); return e; }
+      catch (err) { await menage(); throw err; }
+    }
+    // Retire les fichiers d'une copie pas finie ; ceux qui résistent sont gardés en mémoire pour la prochaine fois.
+    async function menage() {
+      const reste = []; for (const id of LS.get('copieFaits', null) || []) await g('https://www.googleapis.com/drive/v3/files/' + id, { method: 'DELETE' }).catch(err => { if (!/ 404/.test(err.message)) reste.push(id); });
+      if (reste.length) LS.set('copieFaits', reste); else LS.del('copieFaits');
+    }
+    async function faire(copie, cree) {
       if (!B.connecte()) throw new Error('pas connecté au Drive');
-      const M = await opt.moteur(), C = M.instantane(); if (!C) throw new Error('aucune donnée sur ce téléphone');
-      const e = Object.assign({ ids: {}, lignes: {} }, B.etat() || {});
+      const M = await opt.moteur(), C = copie ? await M.classeur() : M.instantane(); if (!C) throw new Error('aucune donnée sur ce téléphone');
+      if (copie) C.props.APP_KEY = ''; // la clé ne sort jamais dans une copie
+      const e = Object.assign({ ids: {}, lignes: {} }, copie ? {} : B.etat() || {});
+      const technique = () => JSON.stringify({ app: 'jauge', format: 1, archive: copie ? true : undefined, sauve: new Date().toISOString(), sheet: e.sheet || null, sheetUrl: e.sheetUrl || null, ids: e.ids, lignes: e.lignes, local: opt.local ? opt.local() : undefined, classeur: C });
       // 1) fichier technique (JSON complet)
-      const corps = JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet || null, sheetUrl: e.sheetUrl || null, ids: e.ids, lignes: e.lignes, local: opt.local ? opt.local() : undefined, classeur: C });
+      const corps = technique();
       const json = await (e.json
         ? g('https://www.googleapis.com/upload/drive/v3/files/' + e.json + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corps })
           .catch(err => { if (/ 404/.test(err.message)) { e.json = null; return null; } throw err; })
-        : null) || (e.json ? { id: e.json } : await creerJSON(corps));
-      e.json = json.id;
+        : null) || (e.json ? { id: e.json } : await creerJSON(corps, copie ? copie + ' (technique, ne pas modifier).json' : null));
+      e.json = json.id; if (copie) cree(e.json);
       // Une seule copie de sécurité (remise à jour au plus une fois par semaine) : si une écriture abîmait le fichier principal, il reste
       // une copie de moins de 7 jours. Les anciennes copies datées (une par jour, avant la 9.150) sont supprimées.
-      if (!e.copieLe || Date.now() - new Date(e.copieLe).getTime() > 6 * 864e5) {
+      if (!copie && (!e.copieLe || Date.now() - new Date(e.copieLe).getTime() > 6 * 864e5)) {
         try {
           if (e.copie) await g('https://www.googleapis.com/upload/drive/v3/files/' + e.copie + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: corps }).catch(err => { if (/ 404/.test(err.message)) e.copie = null; else throw err; });
           if (!e.copie) e.copie = (await creerJSON(corps, 'Jauge · copie de sécurité (ne pas modifier).json', { jauge: 'copie' })).id;
@@ -148,12 +163,12 @@
       if (e.sheet) { try { await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '?fields=spreadsheetId'); } catch (err) { if (/ 404/.test(err.message)) e.sheet = null; else throw err; } }
       if (!e.sheet) {
         const s = await g('https://sheets.googleapis.com/v4/spreadsheets', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ properties: { title: NOM_SHEET, locale: 'fr_FR', timeZone: 'Europe/Paris' }, sheets: ONGLETS.map(t => ({ properties: { title: TITRES[t], gridProperties: { rowCount: 1000, columnCount: 26 } } })) }) });
-        e.sheet = s.spreadsheetId; e.sheetUrl = s.spreadsheetUrl; e.ids = {}; e.lignes = {};
+          body: JSON.stringify({ properties: { title: copie || NOM_SHEET, locale: 'fr_FR', timeZone: 'Europe/Paris' }, sheets: ONGLETS.map(t => ({ properties: { title: TITRES[t], gridProperties: { rowCount: 1000, columnCount: 26 } } })) }) });
+        e.sheet = s.spreadsheetId; e.sheetUrl = s.spreadsheetUrl; e.ids = {}; e.lignes = {}; if (copie) cree(e.sheet);
         s.sheets.forEach((x, i) => { e.ids[ONGLETS[i]] = x.properties.sheetId; e.lignes[ONGLETS[i]] = x.properties.gridProperties.rowCount; });
         // Le fichier technique doit connaître ce Sheet (sinon une reprise en créerait un 2e) : on le réécrit une fois
         await g('https://www.googleapis.com/upload/drive/v3/files/' + e.json + '?uploadType=media&fields=id', { method: 'PATCH', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ app: 'jauge', format: 1, sauve: new Date().toISOString(), sheet: e.sheet, sheetUrl: e.sheetUrl, ids: e.ids, lignes: e.lignes, local: opt.local ? opt.local() : undefined, classeur: C }) });
+          body: technique() });
       }
       const G = {}; ONGLETS.forEach(t => { G[t] = lisible(C.onglets[t] || { v: {}, c: 1 }, t); });
       // Mise en page : noms lisibles, titres en gras, 1re ligne figée, largeurs, € et dates (se refait à chaque sauvegarde : un vieux Sheet se met à jour tout seul)
@@ -181,7 +196,7 @@
       }
       await g('https://sheets.googleapis.com/v4/spreadsheets/' + e.sheet + '/values:batchClear', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ranges: ONGLETS.map(t => q(t) + '!A' + (nL(t) + 1) + ':Z') }) });
       e.le = new Date().toISOString(); e.rev = C.rev;
-      LS.set('svg', e);
+      if (!copie) LS.set('svg', e);
       return e;
     }
     async function creerJSON(corps, nom, props) {
