@@ -1,7 +1,7 @@
 // Chaque appli ne nettoie que SES anciens caches : les 3 applis partagent la même adresse GitHub.
 const PREFIXE = 'jauge-v';
-const CACHE = PREFIXE + '230';
-const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './moteur.js', './sauvegarde.js', './apps-script/Code.js'];
+const CACHE = PREFIXE + '231';
+const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './moteur.js', './sauvegarde.js', './compte.js', './apps-script/Code.js'];
 // (9.27) Installation : on va chercher les fichiers frais sur le serveur (pas une copie du navigateur vieille de quelques minutes)
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
@@ -13,6 +13,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
   if (e.request.method !== 'GET' || u.origin !== location.origin) return;
+  if (/^\/api\//.test(u.pathname)) return; // serveur des comptes : jamais de copie gardée
   if (u.searchParams.has('maj')) return; // (9.47) contrôle « nouvelle version ? » : toujours sur le serveur, jamais depuis le cache
   e.respondWith(caches.open(CACHE).then(async c => {
     const hit = await c.match(e.request, { ignoreSearch: true });

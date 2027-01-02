@@ -174,7 +174,7 @@
     const lst = k === 0 ? '✅ Aucune anomalie dans les saisies' : '⚠ ' + k + ' ANOMALIE(S) À CORRIGER\n' + res.slice(0, 8).map(([n, o]) => '•  ' + n + '  —  ' + o + '  →  ' + act(n)).join('\n') + (k > 8 ? '\n•  … et ' + (k - 8) + ' autre(s) : corrige d\'abord celles-ci' : '');
     const rap = [lst];
     if (auj.getDate() <= 4) rap.push('📅 Rappel (pas une anomalie) : nouveau mois, salaire arrivé, contrôle ton solde bancaire dans Paramètres ②');
-    if (M === 1 && auj.getDate() <= 4) rap.push('📅 Rappel nouvelle année : revois tes budgets (Paramètres ①)');
+    if (M === 1 && auj.getDate() <= 4) rap.push('📅 Rappel nouvelle année : revois tes budgets (Réglages)');
     void val; return rap.join('\n');
   }
 
@@ -274,7 +274,7 @@
     M.existe = async () => { await ouvrirBase(); return !!(await lireKV(db, 'classeur')); };
     M.importer = async (data, cle) => {
       const nouveau = depuisDonnees(data, cle);
-      await ouvrirBase(); await ecrireTout(db, { classeur: JSON.stringify(nouveau), rev: nouveau.rev }); C = nouveau;
+      await ouvrirBase(); await ecrireTout(db, Object.assign({ classeur: JSON.stringify(nouveau), rev: nouveau.rev }, await remplacement())); C = nouveau;
       try { if (navigator.storage && navigator.storage.persist) await navigator.storage.persist(); } catch (e) {}
       return true;
     };
@@ -283,12 +283,71 @@
       if (!C2 || !C2.onglets || !C2.onglets['Journal'] || !C2.onglets['Paramètres'] || !C2.props) throw new Error('sauvegarde illisible');
       const nouveau = JSON.parse(JSON.stringify(C2)); if (cle) nouveau.props.APP_KEY = cle;
       await ouvrirBase(); const r0 = await lireKV(db, 'rev'); nouveau.rev = Math.max(nouveau.rev || 0, r0 || 0) + 1;
-      await ecrireTout(db, { classeur: JSON.stringify(nouveau), rev: nouveau.rev }); C = nouveau;
+      await ecrireTout(db, Object.assign({ classeur: JSON.stringify(nouveau), rev: nouveau.rev }, await remplacement())); C = nouveau;
       return true;
     };
     M.depuis = (data, cle) => depuisDonnees(data, cle);   // (9.160) classeur de sauvegarde fabriqué depuis la réponse « data » (mode fichier Google), sans toucher au téléphone
     M.revision = () => (C ? C.rev : 0);
     M.instantane = () => (C ? JSON.parse(JSON.stringify(C)) : null);   // pour la sauvegarde
+    // ---------- Compte (serveur Cloudflare, compte.js) ----------
+    // « compte » : { uid, v: dernière version du serveur connue, app: identifiant de cet appareil, seq: numéro du dernier changement, rempl }
+    // « ops » : changements réussis ici et pas encore reçus par le serveur, enregistrés DANS LA MÊME transaction que le classeur.
+    // Chaque classeur emporte « vus » { appareil: dernier numéro inclus } : un changement déjà reçu n'est jamais rejoué (réponse perdue en route).
+    // Un réglage garde aussi sa valeur d'avant : elle sert à fusionner s'il a changé ailleurs.
+    async function aNoter(req, res, avant) {
+      if (!res || !res.ok || req.action === 'data') return {};
+      const c = await lireKV(db, 'compte'); if (!c) return {};
+      const faites = req.action === 'lot' ? (req.ops || []).filter((o, i) => res.res && res.res[i] && res.res[i].ok) : [req];
+      if (!faites.length) return {};
+      const ops = (await lireKV(db, 'ops')) || [], P = {}; faites.forEach(o => { const r = JSON.parse(JSON.stringify(o)); delete r.key;
+        if (r.action === 'pref-set') { const k = 'PREF_' + r.cle; if (!(k in P)) P[k] = JSON.parse(JSON.parse(avant).props[k] || 'null'); r.avant = P[k]; P[k] = r.valeur; }
+        ops.push({ s: ++c.seq, r }); });
+      return { compte: c, ops };
+    }
+    // Le classeur entier vient d'être remplacé (fichier repris, ancienne version…) : il remplacera aussi celui du compte.
+    async function remplacement() { const c = await lireKV(db, 'compte'); return c ? { compte: Object.assign(c, { rempl: (c.rempl || 0) + 1 }), ops: [] } : {}; }
+    const seul = fn => (file = file.then(() => verrou(fn), () => verrou(fn)));
+    M.compte = async () => { await ouvrirBase(); const c = await lireKV(db, 'compte'); return c ? Object.assign({}, c, { n: ((await lireKV(db, 'ops')) || []).length }) : null; };
+    M.lier = (uid, v, rempl) => seul(async () => { await ouvrirBase();
+      await ecrireTout(db, { compte: { uid, v, app: Math.random().toString(36).slice(2, 10) + Date.now().toString(36), seq: 0, rempl: rempl ? 1 : 0 }, ops: [] }); });
+    M.delier = () => seul(async () => { await ouvrirBase(); await ecrireTout(db, { compte: null, ops: [] }); });
+    M.aEnvoyer = () => seul(async () => { await charger(); const c = await lireKV(db, 'compte'); if (!C || !c) return null;
+      const K = JSON.parse(JSON.stringify(C)); K.props.APP_KEY = ''; K.vus = Object.assign({}, K.vus, { [c.app]: c.seq }); return { C: K, v: c.v, seq: c.seq, rempl: c.rempl }; });
+    M.envoye = (v, seq, rempl) => seul(async () => { const c = await lireKV(db, 'compte'); if (!c) return;
+      if (c.rempl !== rempl) { c.v = v; return ecrireTout(db, { compte: c }); } // remplacé pendant l'envoi : il repartira
+      c.v = v; c.rempl = 0; await ecrireTout(db, { compte: c, ops: ((await lireKV(db, 'ops')) || []).filter(o => o.s > seq) }); });
+    // Reprend la version du serveur et rejoue dessus les changements de cet appareil qu'elle ne contient pas. Renvoie ceux qui ne passent plus.
+    M.fusionner = (C2, v) => seul(async () => { await charger(); const c = await lireKV(db, 'compte');
+      if (!c || !C || c.rempl) return null;
+      if (!C2 || !C2.onglets || !C2.onglets['Journal'] || !C2.onglets['Paramètres'] || !C2.props) throw new Error('budget du compte illisible');
+      const cle = C.props.APP_KEY, rev = C.rev || 0, deja = (C2.vus || {})[c.app] || 0, refus = [];
+      let N = JSON.parse(JSON.stringify(C2)); N.props.APP_KEY = cle; etendreMois(N);
+      const ops = ((await lireKV(db, 'ops')) || []).filter(o => o.s > deja);
+      for (const o of ops) { const avant = JSON.stringify(N); let r;
+        if (o.r.action === 'pref-set') o.r = Object.assign({}, o.r, { avant: JSON.parse(N.props['PREF_' + o.r.cle] || 'null'), valeur: fusionPref(o.r.avant, o.r.valeur, JSON.parse(N.props['PREF_' + o.r.cle] || 'null')) });
+        const jouer = q => { S$.courant = services(N); return JSON.parse(JSON.stringify(prog.traiter(JSON.parse(JSON.stringify(Object.assign({}, q, { key: cle })))))); };
+        try { r = jouer(o.r); if (!r.ok && r.error === 'CHANGE') { const l = ligneDe(N, o.r); if (l) r = jouer(Object.assign({}, o.r, { row: l })); } }
+        catch (e) { r = { ok: false, message: String(e && e.message || e) }; }
+        if (!r.ok) { N = JSON.parse(avant); refus.push({ r: o.r, message: r.message }); } }
+      N.rev = Math.max(rev, N.rev || 0) + 1; c.v = v;
+      await ecrireTout(db, { classeur: JSON.stringify(N), rev: N.rev, compte: c, ops: ops.filter(o => !refus.some(x => x.r === o.r)) }); C = N;
+      return { refus, reste: ops.length - refus.length }; });
+    // Réglage (tirelires, envies, jeu…) changé des deux côtés : élément par élément. « a » avant, « m » ici, « s » sur le serveur.
+    function fusionPref(a, m, s) {
+      const J = JSON.stringify, obj = x => x && typeof x === 'object' && !Array.isArray(x);
+      if (J(m) === J(s) || J(a) === J(s)) return m; if (J(a) === J(m)) return s;
+      if (obj(m) && obj(s)) { const r = {}, A = obj(a) ? a : {}; [...new Set(Object.keys(s).concat(Object.keys(m)))].forEach(k => { const v = fusionPref(A[k], m[k], s[k]); if (v !== undefined) r[k] = v; }); return r; }
+      if (Array.isArray(m) && Array.isArray(s)) { const A = Array.isArray(a) ? a : [], id = x => obj(x) ? (x.i != null ? 'i' + x.i : x.id != null ? 'd' + x.id : x.n != null ? 'n' + x.n : J(x)) : J(x), de = L => { const M = new Map(), n = {}; L.forEach(x => { const k = id(x); n[k] = (n[k] || 0) + 1; M.set(k + '#' + n[k], x); }); return M; }; // deux éléments identiques : distingués par leur rang
+        const mA = de(A), mM = de(m), mS = de(s), r = []; [...new Set([...mS.keys(), ...mM.keys()])].forEach(k => { const v = fusionPref(mA.get(k), mM.get(k), mS.get(k)); if (v !== undefined) r.push(v); }); return r; }
+      return m;
+    }
+    // La ligne visée a bougé (ajouts ou suppressions faits sur un autre appareil) : on la cherche par son contenu.
+    function ligneDe(N, r) { const a = r.attendu; if (!a) return 0;
+      const [nom, k] = /^ech/.test(r.action) ? ['Échéancier', 0] : /^av/.test(r.action) ? ['À venir', 1] : ['Journal', 1], v = N.onglets[nom].v;
+      const t = x => String(x == null ? '' : x).trim(), ok = L => L && t(L[k]) === t(a.lib) && t(L[k + 1]) === t(a.cat) && Math.abs(Number(L[k + 2]) - Number(a.montant)) < 0.005 && (nom !== 'Journal' || t(L[0]) === t(a.mois));
+      return Object.keys(v).map(Number).filter(l => l >= 4 && ok(v[l])).sort((x, y) => Math.abs(x - r.row) - Math.abs(y - r.row))[0] || 0; }
+    M.effacer = () => seul(async () => { await ouvrirBase(); await new Promise((ok, ko) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').clear(); t.oncomplete = ok; t.onerror = () => ko(t.error); }); C = null; });
+    M.classeur = () => seul(async () => { await charger(); return C ? JSON.parse(JSON.stringify(C)) : null; });
     // Une demande à la fois, dans l'ordre (comme le verrou du script)
     // Entre fenêtres de l'appli : un verrou du navigateur (si disponible) pour qu'une seule écrive à la fois.
     const verrou = fn => (navigator.locks && navigator.locks.request) ? navigator.locks.request(prefixe + 'telephone', fn) : fn();
@@ -304,7 +363,7 @@
       const apres = JSON.stringify(C);
       if (apres !== avant) {
         C.rev = (C.rev || 0) + 1; C.modifie = new Date().toISOString();
-        try { await ecrireTout(db, { classeur: JSON.stringify(C), rev: C.rev }); }
+        try { await ecrireTout(db, Object.assign({ classeur: JSON.stringify(C), rev: C.rev }, await aNoter(req, res, avant))); }
         catch (err) { C = JSON.parse(avant); return { ok: false, error: 'OCCUPE', message: "Pas pu enregistrer sur le téléphone, nouvel essai automatique." }; }
       }
       if (res && res.ok && res.data && req.action === 'data') { try { res.data.anomalies = anomalies(C); } catch (e) { res.data.anomalies = ''; } }

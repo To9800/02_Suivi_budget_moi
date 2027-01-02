@@ -16,7 +16,7 @@ async function ouvrir(b, G, scriptAppels) {
   await p.clock.setFixedTime(new Date('2026-12-18T10:00:00')); p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', async r => { const u = r.request().url();
     if (u.startsWith('https://script.google.com')) { scriptAppels.n++; const rq = JSON.parse(r.request().postData() || '{}'); scriptAppels.corps.push(rq); let rep = scriptAppels.reponse ? scriptAppels.reponse(rq) : undefined; if (rep === '__coupure') return r.abort(); if (rep === '__fin_perdue') { await p.evaluate(rq => window.__F.appel(rq), rq); return r.abort(); } if (rep === undefined) rep = await p.evaluate(rq => window.__F.appel(rq), rq); return r.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rep) }); }
-    if (/^http:\/\/app\.test\/(moteur\.js|sauvegarde\.js|apps-script\/Code\.js)/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(DIR, new URL(u).pathname.slice(1))) });
+    if (/^http:\/\/app\.test\/(moteur\.js|sauvegarde\.js|compte\.js|apps-script\/Code\.js)/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(DIR, new URL(u).pathname.slice(1))) });
     if (u.startsWith('http://app.test/')) return r.fulfill({ status: 200, contentType: 'text/html', body: html });
     return r.fallback(); });
   await B.fauxGoogle(p, G);
@@ -52,7 +52,7 @@ const MOISN = ['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août
   // A : la section existe, l'écran propose le modèle (plus de collage de code)
   const a = await p.evaluate(async () => { ouvrirReglages(); S.form = { mode: 'donnees' }; rendreForm(); await new Promise(x => setTimeout(x, 300)); return $('#sheetIn').innerText; });
   ok('A_section', /SYNCHRONISATION AUTOMATIQUE/.test(a) && /PASSER EN SYNCHRO/.test(a) && !/Chrome/.test(a), a.slice(-400));
-  await p.click('[data-act="go:synchro"]'); await p.waitForTimeout(300);
+  await p.evaluate(() => document.querySelectorAll('#sheetIn details').forEach(d => { d.open = true; })); await p.click('[data-act="go:synchro"]'); await p.waitForTimeout(300);
   const s0 = await ecran();
   ok('A2_ecran', /OUVRIR LE MODÈLE/.test(s0) && /COPIER LE LIEN/.test(s0) && /COPIER MA CLÉ/.test(s0) && /Budget › Choisir ma clé/.test(s0) && /Application Web/.test(s0) && /COPIER MES DÉPENSES ET ACTIVER/.test(s0) && /ordinateur/.test(s0) && !/Chrome|Claude|COPIER LE CODE|Extensions › Apps Script.*Efface/.test(s0), s0.slice(0, 500));
   // (9.167) choix Ordinateur / Téléphone pour les étapes 2 et 3

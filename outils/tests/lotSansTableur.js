@@ -16,7 +16,7 @@ async function ouvrir(b, G, scriptAppels) {
   await p.clock.setFixedTime(new Date('2026-12-18T10:00:00')); p.on('pageerror', e => errs.push(e.message));
   await p.route('**/*', async r => { const u = r.request().url();
     if (u.startsWith('https://script.google.com')) { scriptAppels.n++; return r.abort(); }
-    if (/^http:\/\/app\.test\/(moteur\.js|sauvegarde\.js|apps-script\/Code\.js)/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(DIR, new URL(u).pathname.slice(1))) });
+    if (/^http:\/\/app\.test\/(moteur\.js|sauvegarde\.js|compte\.js|apps-script\/Code\.js)/.test(u)) return r.fulfill({ status: 200, contentType: 'text/javascript', body: fs.readFileSync(path.join(DIR, new URL(u).pathname.slice(1))) });
     if (u.startsWith('http://app.test/')) return r.fulfill({ status: 200, contentType: 'text/html', body: html });
     return r.fallback(); });
   await B.fauxGoogle(p, G);

@@ -15,7 +15,7 @@ function donnees() {
       { ligne: 10, nom: 'Salaire', groupe: 'Revenus', type: 'Revenu', budget: null, suivi: '' },
       { ligne: 11, nom: 'Courses', groupe: 'Vie courante', type: 'Dépense', budget: 300, suivi: 'Mensuel' },
       { ligne: 12, nom: 'Loyer', groupe: 'Charges fixes', type: 'Dépense', budget: null, suivi: '' }],
-    mois: MOIS.map(m => m + ' 2026'), soldes: JSON.parse(JSON.stringify(srv.soldes)), debut: null,
+    mois: ['2026', '2027', '2028'].flatMap(a => MOIS.map(m => m + ' ' + a)), soldes: JSON.parse(JSON.stringify(srv.soldes)), debut: null,
     echeancier: [{ ligne: 5, lib: 'Loyer', cat: 'Loyer', montant: 500, freq: 'Mensuel', jour: 5, f: 1, g: 12, h: null, i: null, pause: false }],
     // comme le vrai script : especes n'apparaît que s'il est vrai
     journal: srv.journal.map(l => { const o = Object.assign({}, l); if (!o.especes) delete o.especes; return o; }),
