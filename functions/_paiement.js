@@ -39,7 +39,7 @@ const retractable = s => jourParis(Date.now()) <= finRetractation(s.start_date);
 async function client(env, DB, c) {
   const n = await numero(DB, c.uid);
   if (n) { try { const k = await stripe(env, 'GET', 'customers/' + n); if (!k.deleted) return n; } catch (e) { if (e.code !== 'resource_missing') throw e; } }
-  const k = await stripe(env, 'POST', 'customers', { email: c.email, metadata: { uid: c.uid } });
+  const k = await stripe(env, 'POST', 'customers', { email: c.email, metadata: { uid: c.uid } }, 'client-' + c.uid + '-' + (n || '')); // clé unique : deux téléphones en même temps = un seul client
   await DB.prepare('INSERT INTO clients (uid, client) VALUES (?, ?) ON CONFLICT (uid) DO UPDATE SET client = excluded.client').bind(c.uid, k.id).run(); return k.id;
 }
 async function prix(env, formule) { // un tarif changé crée un nouveau prix : les personnes déjà abonnées gardent le leur
@@ -66,7 +66,10 @@ export async function gererAbonnement(DB, q, c, env, req) {
     const an = q.formule === 'an';
     const d = await stripe(env, 'POST', 'checkout/sessions', { mode: 'subscription', customer: k, client_reference_id: c.uid, line_items: [{ price: p, quantity: 1 }], locale, submit_type: 'pay', success_url: origine + '/?paiement=ok', cancel_url: origine + '/?paiement=annule', subscription_data: { metadata: { uid: c.uid } },
       custom_text: { submit: { message: anglais ? `Renews automatically every ${an ? 'year' : 'month'} until you cancel, any time, in Settings. Full refund if you change your mind within 14 days.` : `Renouvelé automatiquement chaque ${an ? 'année' : 'mois'}, résiliable à tout moment dans Réglages. Remboursé en entier si tu changes d'avis sous 14 jours.` } } });
-    return { ok: true, lien: d.url };
+    // Deux téléphones en même temps : une seule page reste ouverte, la même pour les deux
+    const O = ((await stripe(env, 'GET', 'checkout/sessions', { customer: k, status: 'open', limit: 20 })).data || []).sort((x, y) => (y.created - x.created) || (x.id < y.id ? 1 : -1)), garde = O[0] || d;
+    for (const x of O.slice(1)) await stripe(env, 'POST', 'checkout/sessions/' + x.id + '/expire', {}).catch(() => {});
+    return { ok: true, lien: garde.url };
   }
   if (q.faire === 'gerer' || q.faire === 'resilier') {
     const n = await numero(DB, c.uid); if (!n) return refus('VIDE', 'Aucun abonnement.');

@@ -79,6 +79,11 @@ const GIS = `window.google={accounts:{id:{initialize:o=>{window.__g=o},renderBut
   const cle = S.env.STRIPE_CLE; S.env.STRIPE_CLE = ''; ok('sans_cle_pas_de_suppression', (await S.appeler('supprimer', {}, A2.cookie)).s === 502); S.env.STRIPE_CLE = cle;
   { const { finRetractation: F } = await import(require('url').pathToFileURL(path.join(S.tmp, '_paiement.js')).href), D = x => F(Date.parse(x) / 1000);
     const v = ['2027-01-02T10:00:00Z', '2027-01-04T23:30:00Z', '2027-04-22T08:00:00Z', '2027-12-11T08:00:00Z', '2050-04-02T08:00:00Z', '2027-03-15T08:00:00Z'].map(D); ok('fin_retractation', v.join() === '2027-01-18,2027-01-19,2027-05-07,2027-12-27,2050-04-18,2027-03-30', v); }
+  // Deux téléphones paient en même temps (compte neuf) : un seul client, une seule page ouverte
+  { const N = await tel('7', 'duo@exemple.fr'); await entrer(N); S.env.PAIEMENT_ESSAI += ', duo@exemple.fr'; const f0 = X.fetch, nc = Object.keys(X.clients).length; X.fetch = async (u, o) => { await new Promise(r => setTimeout(r, 15)); const r = await f0(u, o); await new Promise(r => setTimeout(r, 15)); return r; };
+    const L = await Promise.all(['an', 'mois', 'an'].map(formule => abo(N, { faire: 'payer', formule, conditions: true }))); X.fetch = f0; const ou = pages().filter(p => p.status === 'open' && X.clients[p.customer] && X.clients[p.customer].email === 'duo@exemple.fr');
+    ok('deux_telephones', Object.keys(X.clients).length === nc + 1 && ou.length === 1 && L.every(x => x.d.ok) && L.some(x => x.d.lien === ou[0].url), [Object.keys(X.clients).length - nc, ou.length, L.map(x => x.d)]);
+    await N.p.goto('http://app.test/index.html?paiement=retour'); await N.p.waitForFunction(() => S.data && $('#lock').hidden); await N.p.evaluate(() => { ouvrirSaisie(null); S.form.montant = '12'; }); await N.p.waitForTimeout(1500); ok('saisie_pas_remplacee', await N.p.evaluate(() => S.form && S.form.mode === 'add' && S.form.montant === '12')); }
   X.reel = true; ok('reponse_reelle_refusee', (await abo(A2)).s === 502); X.reel = false;
   await b.close(); console.log('VERDICT: ' + (Object.values(OK).every(Boolean) ? 'OK' : 'ÉCHEC')); console.log('ERREURS JS: ' + (errs.length ? errs.join(' | ') : 'aucune')); process.exit(Object.values(OK).every(Boolean) ? 0 : 1);
 })().catch(e => { console.log('VERDICT: ÉCHEC ' + e.stack); process.exit(1); });

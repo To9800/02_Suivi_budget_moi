@@ -6730,7 +6730,7 @@ async function gesteAbo(faire) {
 // Retour de la page Stripe : on rouvre l'abonnement, avec son vrai état
 function retourPaiement() {
   const m = /[?&]paiement=(ok|annule|retour)\b/.exec(location.search); if (!m) return; history.replaceState(history.state, '', location.pathname);
-  let n = 0; const t = setInterval(() => { if (++n > 20) return clearInterval(t); if (!S.data || !$('#lock').hidden || !compteLie()) return; clearInterval(t); ouvrirAbo(m[1]); }, 400);
+  let n = 0; const t = setInterval(() => { if (++n > 20) return clearInterval(t); if (!S.data || !$('#lock').hidden || !compteLie()) return; clearInterval(t); if (!S.form) ouvrirAbo(m[1]); }, 400);
 }
 // (9.189, Théo) Accès Claude : option avancée, seulement avec un compte et si le serveur l'ouvre à cette adresse (ACCES_CLAUDE). Le lien secret n'est montré qu'une fois.
 const claudeDispo = () => compteLie() && !compteExpire() && !!(COMPTE_.c && COMPTE_.c.claude);
