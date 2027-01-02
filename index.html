@@ -835,7 +835,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.193';
+const VERSION = '9.194';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -2850,7 +2850,7 @@ function majReelSaisie(inp) {
 function rendreForm() {
   const f = S.form; if (!f) return;
   const RA = vuesAchats()[f.mode]; if (RA) return RA(); // feuilles « Achats plaisir » (liste d'envies, petits achats, réglages)
-  const R = { compte: rendreCompte, claude: rendreClaude, file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, synchro: rendreSynchro, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
+  const R = { compte: rendreCompte, claude: rendreClaude, abo: rendreAbo, file: rendreFile, info: rendreInfo, videotheque: rendreVideotheque, vitrine: rendreVitrine, xplog: rendreXpLog, xpinfo: rendreXpInfo, jd: rendreJD, tuto: rendreTuto, aide: rendreModeEmploi, exclus: rendreExclus, soon: rendreSoon, objedit: rendreObjEdit, objdetail: rendreObjDetail, tiredit: rendreTirEdit, tirdetail: rendreTirDetail, resume: rendreResume, bilmois: rendreBilMois, wrapped: rendreWrapped, remb: rendreRemb, defi: rendreDefi, lien: rendreLien, donnees: rendreDonnees, recup: rendreRecup, loin: rendreLoin, synchro: rendreSynchro, reglages: rendreReglages, budgets: rendreBudgets, conseils: rendreConseils, catedit: rendreCatEdit, solde: rendreSolde, ech: rendreEch, av: rendreAv, mois: rendreMoisGrille, fiche: rendreFiche }[f.mode];
   if (R) return R();
   if (f.type === 'Épargne' && !f.sens) f.sens = f.cat && estRetraitEp(f.cat) ? 'retrait' : 'verser';
   const fav = favoris(f.type, f.sens), pins = LS.get('pins', []), moisFutur = statut(f.y, f.m) === 'futur', futur = estPrevu(f);
@@ -6678,6 +6678,7 @@ function rendreCompte() {
     <div class="err" id="ferr"></div><button class="go" data-act="cpt-sync" style="margin-top:8px">SAUVEGARDER MAINTENANT</button>
     <div class="grp" style="margin-top:22px">REVENIR EN ARRIÈRE</div><div id="canc" class="note" style="display:block">${f.anc ? 'Ce que tu as noté depuis ce jour-là sera retiré.' : 'Pour annuler une erreur des derniers jours.'}</div>
     ${f.anc ? f.anc.map(a => `<button class="${f.armA === a.version ? 'danger armed' : 'opt'}" data-act="cpt-anc" data-v="${a.version}"><span>${f.armA === a.version ? 'ENCORE : REPRENDRE CE JOUR-LÀ' : esc(quandC(a.le))}</span>${f.armA === a.version ? '' : '<span class="muted">›</span>'}</button>`).join('') || '<div class="note" style="display:block">Rien pour l\'instant : la première copie arrive demain.</div>' : '<button class="ghost" data-act="cpt-ancs" style="margin-top:8px">VOIR LES JOURS D\'AVANT</button>'}
+    ${COMPTE_.c && COMPTE_.c.paiement ? '<div class="grp" style="margin-top:22px">ABONNEMENT</div><button class="ghost" data-act="go:abo" style="margin-top:8px">MON ABONNEMENT (ESSAI) ›</button>' : ''}
     <div class="grp" style="margin-top:22px">QUITTER</div>
     <button class="${f.armD ? 'danger armed' : 'ghost'}" data-act="cpt-out" style="margin-top:8px">${f.armD ? 'ENCORE : ME DÉCONNECTER' : 'ME DÉCONNECTER'}</button>
     <div class="note" style="display:block;margin-top:6px">Le budget reste sur ce téléphone et dans ton compte.</div>
@@ -6687,6 +6688,47 @@ function rendreCompte() {
   $('#sheetIn').innerHTML = h;
   const g = $('#cgoogle'); if (g) { const rate = e => { const z = $('#ferr'); if (z) z.textContent = e ? 'Pas connecté : ' + e.message : ''; }; compteTel().then(c => c.connexion(g, r => relierCompte(r), rate)).catch(rate); }
   if (l && !f.choix && !st) moteurTel().then(m => m.compte()).then(c => { const w = $('#cetat'); if (w && c) w.textContent = c.n || c.rempl || !c.v ? 'Envoi en cours…' : 'À jour ✓ Ton budget est sauvegardé.'; }).catch(() => {});
+}
+// (9.194, Théo) Abonnement par Stripe, en ESSAI : visible seulement pour les adresses de PAIEMENT_ESSAI, aucune carte réelle, et il n'ouvre ni ne ferme aucune fonction.
+const e2c = c => e2(c / 100) + ' €', jourAbo = t => new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+function ouvrirAbo(retour) { S.form = { mode: 'abo', formule: 'an', retour }; rendreForm(); ouvrirSheet(); $('#sheet').scrollTop = 0; gesteAbo(''); }
+function rendreAbo() {
+  const f = S.form, d = f.d, pas = t => `<div class="note" style="display:block;margin-top:8px">${t}</div>`;
+  let h = enteteSheet('MON COMPTE', 'compte') + '<div class="grp" style="margin-top:14px">MON ABONNEMENT</div>' + pas('🧪 <b>Essai</b> : aucun vrai paiement. Carte d\'essai : <b class="mono">4242 4242 4242 4242</b>, une date à venir, n\'importe quel code.');
+  if (f.retour === 'ok' && d && d.abonnement) h += pas('✅ <b>Merci !</b> Ton abonnement est actif.');
+  if (f.retour === 'annule') h += pas('Paiement abandonné : rien n\'a été débité.');
+  if (f.rendu) h += pas(`✅ <b>Rétractation enregistrée</b> le ${esc(quandC(f.rendu.le))}. ${e2c(f.rendu.rendu)} remboursés sur ta carte. L'abonnement est arrêté.`);
+  if (!d) h += pas(f.ko ? '' : 'Vérification…');
+  else if (d.abonnement) { const a = d.abonnement;
+    h += pas(`<b>${a.formule === 'an' ? 'Formule à l\'année' : 'Formule au mois'}</b> · ${e2c(a.prix)}<br>${a.arret ? `Résilié : ton accès reste ouvert jusqu'au <b>${esc(jourAbo(a.arret))}</b>. Rien ne sera plus débité.` : a.statut === 'active' || a.statut === 'trialing' ? `Prochain paiement le <b>${esc(jourAbo(a.fin))}</b>.` : '⚠ <b>Le paiement n\'est pas passé</b> : vérifie ta carte.'}`)
+      + '<button class="ghost" data-act="abo-gerer" style="margin-top:12px">MA CARTE ET MES FACTURES</button>'
+      + (a.arret ? '' : '<button class="ghost" data-act="abo-resilier" style="margin-top:8px">RÉSILIER MON CONTRAT</button>' + pas('Tu gardes l\'accès jusqu\'à la fin de la période payée.'))
+      + (a.retractable ? `<button class="${f.armRt ? 'danger armed' : 'ghost'}" data-act="abo-retracter" style="margin-top:12px">${f.armRt ? 'CONFIRMER LA RÉTRACTATION' : 'ME RÉTRACTER ICI'}</button>` + pas(`Jusqu'au ${esc(jourAbo(a.retracterAvant))} : remboursé en entier, arrêt immédiat.`) : '');
+  } else { const t = d.tarifs, an = f.formule === 'an', eco = Math.round((1 - t.an / (12 * t.mois)) * 100);
+    h += `<div class="seg" style="margin-top:12px"><button class="${an ? 'on' : ''}" data-act="abo-f" data-v="an">À L'ANNÉE</button><button class="${an ? '' : 'on'}" data-act="abo-f" data-v="mois">AU MOIS</button></div>`
+      + `<div style="text-align:center;margin:16px 0 4px"><b class="mono" style="font-size:30px">${e2c(an ? t.an : t.mois)}</b><div class="muted" style="font-size:13px;margin-top:4px">${an ? `par an, soit ${e2c(t.an / 12)} par mois${eco > 0 ? ` (${eco} % de moins)` : ''}` : 'par mois'}</div></div>`
+      + pas(`• Renouvelé automatiquement chaque ${an ? 'année' : 'mois'}.<br>• Résiliable à tout moment, ici.<br>• Remboursé en entier si tu changes d'avis sous 14 jours.`)
+      + `<label class="note" style="display:flex;gap:10px;align-items:flex-start;margin-top:12px;cursor:pointer"><input type="checkbox" data-act="abo-c" ${f.cgv ? 'checked' : ''} style="width:22px;height:22px;flex:none;margin:0"><span>J'accepte les conditions de vente <span class="muted">(pas encore publiées : essai)</span></span></label>`
+      + `<button class="go" data-act="abo-payer" style="margin-top:12px${f.cgv ? '' : ';opacity:.45'}"${f.cgv ? '' : ' disabled'}>${f.occ ? 'OUVERTURE…' : 'PAYER ET M\'ABONNER'}</button>` + pas('Le paiement se fait chez Stripe : l\'appli ne voit jamais ta carte.')
+      + (d.client ? '<button class="ghost" data-act="abo-gerer" style="margin-top:8px">MES FACTURES</button>' : ''); }
+  $('#sheetIn').innerHTML = h + `<div class="err" id="ferr">${f.ko ? esc(f.ko) : ''}</div>`;
+}
+async function gesteAbo(faire) {
+  const f = S.form; if (!f || f.mode !== 'abo' || f.occ) return;
+  if (faire === 'retracter' && !confirme('armRt', true)) return; if (faire === 'payer' && !f.cgv) return;
+  f.occ = true; f.ko = ''; if (faire === 'payer') rendreForm();
+  try {
+    const c = await compteTel(), q = { faire, formule: f.formule, conditions: !!f.cgv, langue: langue() }; let d = await c.demander('abo', q);
+    if (!faire && f.retour === 'ok' && !d.abonnement) { await new Promise(x => setTimeout(x, 2500)); d = await c.demander('abo', q); } // Stripe finit d'enregistrer
+    if (d.lien) { if (!/^https:\/\/(checkout|billing)\.stripe\.com\//.test(d.lien)) throw new Error('lien inattendu'); location.href = d.lien; return; }
+    if (faire === 'retracter') { f.rendu = { le: d.le, rendu: d.rendu }; f.armRt = false; f.retour = ''; d.client = true; } f.d = d;
+  } catch (e) { f.ko = 'Pas fait : ' + (e && e.message || e); f.armRt = false; } finally { f.occ = false; }
+  if (S.form === f) rendreForm();
+}
+// Retour de la page Stripe : on rouvre l'abonnement, avec son vrai état
+function retourPaiement() {
+  const m = /[?&]paiement=(ok|annule|retour)\b/.exec(location.search); if (!m) return; history.replaceState(history.state, '', location.pathname);
+  let n = 0; const t = setInterval(() => { if (++n > 20) return clearInterval(t); if (!S.data || !$('#lock').hidden || !compteLie()) return; clearInterval(t); ouvrirAbo(m[1]); }, 400);
 }
 // (9.189, Théo) Accès Claude : option avancée, seulement avec un compte et si le serveur l'ouvre à cette adresse (ACCES_CLAUDE). Le lien secret n'est montré qu'une fois.
 const claudeDispo = () => compteLie() && !compteExpire() && !!(COMPTE_.c && COMPTE_.c.claude);
@@ -7647,6 +7689,10 @@ document.addEventListener('click', ev => {
     case 'dem-synchro': ouvrirReglages(); S.form = { mode: 'synchro', retour: 'donnees' }; rendreForm(); $('#sheet').scrollTop = 0; break;
     case 'go-compte': ouvrirReglages(); S.form = { mode: 'compte' }; rendreForm(); break;
     case 'go:compte': S.form = { mode: 'compte' }; rendreForm(); break;
+    case 'go:abo': ouvrirAbo(); break;
+    case 'abo-f': S.form.formule = el.dataset.v; rendreForm(); break;
+    case 'abo-c': S.form.cgv = !S.form.cgv; rendreForm(); break;
+    case 'abo-payer': case 'abo-gerer': case 'abo-resilier': case 'abo-retracter': gesteAbo(a.slice(4)); break;
     case 'go:claude': S.form = { mode: 'claude' }; rendreForm(); gesteClaude(''); $('#sheet').scrollTop = 0; break;
     case 'cla-on': case 'cla-off': case 'cla-copie': gesteClaude(a); break;
     case 'cpt-sync': case 'cpt-choix': case 'cpt-voir': case 'cpt-plus': case 'cpt-ancs': case 'cpt-anc': case 'cpt-out': case 'cpt-suppr': gesteCompte(a, el.dataset.v); break;
@@ -7954,7 +8000,7 @@ if (S.mode === 'tel') setTimeout(() => moteurTel().then(m => {
 if (DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' && LS.get('demSync', false)) setTimeout(() => { const j = 86400000, ex = LS.get('expLe', null), depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
   if (Date.now() - Math.max(ex ? ex.t : 0, depuis) < 90 * j || Date.now() - LS.get('copieVu', 0) < 7 * j) return;
   LS.set('copieVu', Date.now()); toast('Pense à garder une copie de ton budget (tous les 3 mois)', 'COPIER', () => exporterFichier()); }, 6000);
-lancerAcces(); lancerLangue();
+lancerAcces(); lancerLangue(); if (COMPTE_DISPO) retourPaiement();
 if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafraichir(true); pomper(); if (/[?&]saisie=1/.test(location.search)) { ouvrirSaisie(null); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } }
 // (9.27) Mises à jour automatiques : quand une nouvelle version est installée, l'appli se recharge d'elle-même
 // (jamais pendant une saisie : elle attend que la fenêtre soit fermée). Au retour au premier plan (Firefox garde l'appli

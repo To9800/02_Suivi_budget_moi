@@ -9,9 +9,11 @@
 // - Filet de sécurité : la dernière version de chaque jour modifié est gardée (14 au plus).
 // - Sans base liée, tout répond « fermé » : l'appli cache alors la connexion et marche comme avant.
 // ============================================================================================
+import { TABLE_CLIENTS, essaiOuvert, gererAbonnement, arreterTout } from '../_paiement.js';
 const CLIENT_ID = '744152701006-9cm0gsv6sr23ipgq02jikgo5ccacrit4.apps.googleusercontent.com';
 const COOKIE = '__Host-jauge-session', SESSION_J = 180, INACTIF_J = 3 * 365, GARDEES = 14, TAILLE_MAX = 1500000, JOUR = 86400000;
 const TABLES = [
+  TABLE_CLIENTS,
   'CREATE TABLE IF NOT EXISTS comptes (uid TEXT PRIMARY KEY, email TEXT NOT NULL, boite TEXT NOT NULL UNIQUE, cree INTEGER NOT NULL, vu INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS identites (cle TEXT PRIMARY KEY, uid TEXT NOT NULL)',
   'CREATE INDEX IF NOT EXISTS identites_uid ON identites (uid)',
@@ -96,7 +98,7 @@ async function entrer(DB, g) {
     DB.prepare('UPDATE comptes SET vu = ? WHERE uid = ?').bind(t, c.uid), DB.prepare('DELETE FROM sessions WHERE expire < ?').bind(t),
     DB.prepare('DELETE FROM codes WHERE expire < ?').bind(t), DB.prepare('DELETE FROM limites WHERE fin < ?').bind(t)]);
   // Ménage au passage : comptes sans aucune visite depuis 3 ans (annoncé dans la page de confidentialité)
-  const vieux = (await DB.prepare('SELECT uid FROM comptes WHERE vu < ? LIMIT 20').bind(t - INACTIF_J * JOUR).all()).results || [];
+  const vieux = (await DB.prepare('SELECT uid FROM comptes WHERE vu < ? AND uid NOT IN (SELECT uid FROM clients) LIMIT 20').bind(t - INACTIF_J * JOUR).all()).results || [];
   for (const v of vieux) await effacer(DB, v.uid);
   const b = await DB.prepare('SELECT version, le FROM budgets WHERE uid = ?').bind(c.uid).first();
   return rep({ ok: true, compte: c, version: b ? b.version : 0, le: b ? b.le : null }, 200, cookie(brut, SESSION_J * 86400));
@@ -110,7 +112,9 @@ async function session(DB, req) {
 }
 
 // Accès Claude (functions/mcp) : réservé aux adresses de la variable ACCES_CLAUDE (ou « * » pour tout le monde)
-export const accesPermis = (env, b) => String(env.ACCES_CLAUDE || '').split(/[\s,]+/).some(x => x === '*' || (x.includes('@') && boite(x.toLowerCase()) === b));
+const dansListe = (v, b) => String(v || '').split(/[\s,]+/).some(x => x.includes('@') && boite(x.toLowerCase()) === b);
+export const accesPermis = (env, b) => /(^|[\s,])\*([\s,]|$)/.test(String(env.ACCES_CLAUDE || '')) || dansListe(env.ACCES_CLAUDE, b);
+const essaiPermis = (env, b) => essaiOuvert(env) && dansListe(env.PAIEMENT_ESSAI, b); // paiement d'essai : adresses nommées, jamais tout le monde
 export async function plierContenu(o) {
   const u = new Uint8Array(await new Response(new Blob([JSON.stringify(o)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
   let b = ''; for (let i = 0; i < u.length; i += 32768) b += String.fromCharCode.apply(null, u.subarray(i, i + 32768)); return 'g' + btoa(b);
@@ -143,7 +147,7 @@ const SANS_COMPTE = {
       plus = cookie(c.brut, SESSION_J * 86400);
     }
     const b = await DB.prepare('SELECT version, le FROM budgets WHERE uid = ?').bind(c.uid).first();
-    return rep({ ok: true, ouvert: true, modes, claude: accesPermis(env, c.boite), compte: { uid: c.uid, email: c.email }, version: b ? b.version : 0, le: b ? b.le : null }, 200, plus);
+    return rep({ ok: true, ouvert: true, modes, claude: accesPermis(env, c.boite), paiement: essaiPermis(env, c.boite), compte: { uid: c.uid, email: c.email }, version: b ? b.version : 0, le: b ? b.le : null }, 200, plus);
   },
   async connexion(DB, q, req, env) {
     if (!await permis(DB, 'cx:' + await adresseReseau(req), 60, 3600000)) return non('TROP', 'Trop de connexions. Réessaie dans une heure.', 429);
@@ -182,7 +186,7 @@ const SANS_COMPTE = {
     return entrer(DB, { cle: 'email:' + boite(r.email), email: r.email, sur: true });
   }
 };
-const effacer = (DB, uid) => DB.batch(['anciennes', 'budgets', 'acces', 'sessions', 'identites', 'comptes'].map(t => DB.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(uid)));
+const effacer = (DB, uid) => DB.batch(['anciennes', 'budgets', 'acces', 'clients', 'sessions', 'identites', 'comptes'].map(t => DB.prepare(`DELETE FROM ${t} WHERE uid = ?`).bind(uid)));
 export const AVEC_COMPTE = {
   async lire(DB, q, c) {
     const b = q.version ? await DB.prepare('SELECT version, le, contenu FROM anciennes WHERE uid = ? AND version = ?').bind(c.uid, Number(q.version) || 0).first()
@@ -221,7 +225,15 @@ export const AVEC_COMPTE = {
     return rep({ ok: true, actif: !!a, cree: a && a.cree, vu: a && a.vu, traces: a ? JSON.parse(a.traces || '[]') : [] });
   },
   async deconnexion(DB, q, c) { await DB.prepare('DELETE FROM sessions WHERE jeton = ?').bind(c.jeton).run(); return rep({ ok: true }, 200, cookie('', 0)); },
-  async supprimer(DB, q, c) { await DB.prepare('DELETE FROM codes WHERE email = ?').bind(c.email).run(); await effacer(DB, c.uid); return rep({ ok: true }, 200, cookie('', 0)); }
+  // Abonnement (functions/_paiement.js), en essai : sans « faire », son état ; payer, gerer et resilier rendent une page Stripe ; retracter rembourse.
+  async abo(DB, q, c, env, req) {
+    if (!essaiPermis(env, c.boite)) return non('FERME', 'Option pas disponible.', 404);
+    if (!await permis(DB, 'abo:' + c.uid, 60, 3600000)) return non('TROP', 'Trop de demandes. Réessaie dans une heure.', 429);
+    try { const d = await gererAbonnement(DB, q, c, env, req); return rep(d, d.ok ? 200 : 400); } catch (e) { if (!e.stripe) throw e; console.error('abo : ' + e.message); return non('STRIPE', e.message, 502); }
+  },
+  async supprimer(DB, q, c, env) {
+    try { await arreterTout(DB, c, env); } catch (e) { console.error('supprimer : ' + e.message); return non('STRIPE', 'Ton abonnement n\'a pas pu être arrêté, donc rien n\'est supprimé. Réessaie dans un moment.', 502); }
+    await DB.prepare('DELETE FROM codes WHERE email = ?').bind(c.email).run(); await effacer(DB, c.uid); return rep({ ok: true }, 200, cookie('', 0)); }
 };
 
 export async function onRequest({ request, env, params }) {

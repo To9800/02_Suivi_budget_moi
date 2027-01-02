@@ -65,6 +65,7 @@ Les noms des fichiers sont gardés tels quels (ils sont cités dans `CLAUDE.md` 
 
 ## Appli commune
 Ses réglages de départ diffèrent (pas de livrets, 35 h, montant réel et reçu en avance coupés…) : quelques lots échouent par construction sur la copie (lotLivrets, lotRecup, lotH2, lotTirelires, cas M de lotAvance). Pour tester la copie : remplacer le préfixe `jauge.` par `jauge-commun.` dans une copie des tests.
+- `lotPaiement` abonnement Stripe en essai (`stripe.js` = faux Stripe).
 - `lotServeur` serveur des comptes (connexions, codes, limites, versions) ; `lotCompte` comptes dans l'appli (plusieurs téléphones, conflits, passage depuis un Google Sheets et retour) ; `serveur.js` = le vrai code du serveur sur une base d'essai (pas un test).
 - `lotLangue` (9.193) anglais : textes traduits, données et chiffres identiques, retour au français.
 - `lotAcces` (9.192) accessibilité : tailles de texte sans débordement, contraste, clavier, lecteurs d'écran.

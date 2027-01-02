@@ -8,7 +8,7 @@ R=$(cd "${1:-$(dirname "$0")/../../..}" && pwd); T=$(mktemp -d); KO=0
 ok() { echo "OK    · $1"; }; ko() { echo "ÉCHEC · $1"; KO=1; }
 cp -r "$R/02_Suivi_budget_moi" "$T/"
 G="$T/02_Suivi_budget_moi/commun/generer.py"; J="$T/02_Suivi_budget_moi/commun/commun.json"
-FICH="index.html sw.js langue.js langue-en.js moteur.js sauvegarde.js compte.js functions/api/[[route]].js functions/mcp/[[route]].js functions/_script.js manifest.json apps-script/Code.js"
+FICH="index.html sw.js langue.js langue-en.js moteur.js sauvegarde.js compte.js functions/api/[[route]].js functions/mcp/[[route]].js functions/_script.js functions/_paiement.js manifest.json apps-script/Code.js"
 # (a) mode habituel : sans copie personnelle, il ne doit rien casser
 python3 "$G" "$T" > /dev/null && ok "mode habituel sans erreur" || ko "mode habituel en échec"
 # (b) mode --une avec les réglages de l'appli commune : tous les fichiers, préfixes de l'appli commune, sans lien ni livrets de Théo
