@@ -126,7 +126,7 @@ svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stro
 .up span:nth-child(2){flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .muted{color:var(--ink3)}
 .search{display:flex;align-items:center;gap:8px;background:var(--card);border-radius:8px;padding:0 10px;height:40px}
-.search input{border:0;background:transparent;outline:0;flex:1;font-size:16px}
+.search input{min-width:0;border:0;background:transparent;outline:0;flex:1;font-size:16px}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{font-family:var(--mono);font-size:12px;border:1.5px solid var(--rule);border-radius:16px;padding:6px 11px;white-space:nowrap}
 .chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
@@ -352,6 +352,16 @@ body.discret .axe{filter:blur(4px)}
 @keyframes tirBalance{0%,100%{transform:rotate(0)}20%{transform:rotate(-5deg)}45%{transform:rotate(4deg)}70%{transform:rotate(-2deg)}}.cochon.tirbalance{animation:tirBalance .9s ease-in-out both;transform-origin:50% 85%}
 [data-theme=dark] .cochon .tircorps{opacity:.62}
 @media (prefers-reduced-motion:reduce){*{animation:none!important}.cochon .tirpiece{display:none}}
+/* Accessibilité (9.192) : Réglages › Affichage et confort */
+:root[data-calme] *,:root[data-calme] *::before,:root[data-calme] *::after{animation:none!important;transition-duration:.01ms!important}:root[data-calme] .cochon .tirpiece{display:none}
+:root[data-taille=g]{zoom:1.15;--zt:1.15}:root[data-taille=tg]{zoom:1.3;--zt:1.3}
+:root[data-taille] .app{min-height:calc(100dvh / var(--zt))}:root[data-taille] .sheet{max-height:calc(94dvh / var(--zt))}:root[data-taille] .plateau{max-width:calc(100vw / var(--zt) - 24px)}
+:root[data-taille=tg] :is(.app,.sheet,nav,.plateau) *{letter-spacing:normal!important}:root[data-taille=tg] :is(.evgrid,.vidgrid){grid-template-columns:repeat(3,1fr)}:root[data-taille=tg] #sheetIn .optrow{display:flex!important;flex-wrap:wrap}:root[data-taille=tg] #sheetIn .optrow>*{flex:1 0 auto}:root[data-taille=tg] .anlig{flex-direction:column;align-items:stretch!important}:root[data-taille=tg] .anlig>svg{align-self:center}:root[data-taille=tg] #view{overflow-x:clip}:root[data-taille] .ptr{white-space:nowrap}
+:root[data-contraste]{--ink3:var(--ink2)!important;--rule:var(--ink2)!important}
+:root[data-contraste] :is(.qi,.lblsub,.anoml small,.gl .glx,.gperte,.cit small.cvia,.plateau button small,.lvin p,.whero small,.whero span,.sbody small){opacity:1!important}:root[data-contraste] :is(.pend,.cit.verr,.cit.proche,.dmi.fait b,.libin.verrou){opacity:.85!important}
+:root[data-contraste] #view [style*="opacity:.6"]{opacity:.9!important}:root[data-contraste] .sxp{color:var(--ink)!important}:root[data-contraste][data-theme=dark] .decban{color:#1C1B19}
+:root[data-contraste][data-theme=light]{--ok:#0F6E56;--warn:#854F0B;--bad:#993C1D;--ep:#9A2F58;--epInk:#9A2F58;--a1:#2A62A8;--a2:#6A42AB}
+:root[data-clavier] :focus-visible{outline:3px solid var(--a1)!important;outline-offset:2px}#sheetIn:focus{outline:0!important}
 .bilban{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin:8px 0 2px;padding:11px 14px;border-radius:12px;color:#fff;background:linear-gradient(90deg,#1D9E75,#2B7FD8,#7B5BD6,#D85A30);background-size:200% 100%;animation:bshift 6s ease-in-out infinite alternate}
 .bilban>span:nth-child(2){flex:1;min-width:0}.bilban b{display:block;font-family:var(--mono);font-size:12.5px;letter-spacing:1.2px}.bilban small{display:block;font-size:12px;opacity:.9}
 .debm{border:1.5px solid var(--ink);border-radius:12px;padding:6px 12px 4px;margin:8px 0 4px;background:var(--card)}.dmh{display:flex;align-items:center;justify-content:space-between;font-family:var(--mono);font-size:11px;letter-spacing:1.2px;font-weight:600}.dmi{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:8px 0;border-top:1px dashed var(--rule)}.dmi>span:nth-child(2){flex:1;min-width:0}.dmi b{display:block;font-size:13.5px;font-weight:600}.dmi small{display:block;font-size:11.5px;color:var(--ink3)}.dmi>span:last-child{color:var(--ink3);font-size:18px}.dmc{width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ink3);display:flex;align-items:center;justify-content:center;font-size:12px;flex:none}.dmi.fait b{text-decoration:line-through;opacity:.55}.dmi.fait .dmc{background:var(--ok);border-color:var(--ok);color:#fff}.consl{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--rule);font-size:13px}.consl>div{flex:1;min-width:0}.consl .chip{flex:none;white-space:nowrap}
@@ -803,9 +813,9 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
 
 <div class="plateau" id="plateau"></div>
 <div class="ptr" id="ptr">↓ RELÂCHE POUR ACTUALISER</div>
-<div class="veil" id="veil" data-act="close"></div>
-<div class="sheet" id="sheet"><div class="in" id="sheetIn"></div></div>
-<div class="toast" id="toast"><span id="toastT"></span><button id="toastB"></button></div>
+<div class="veil" id="veil" data-act="close" aria-hidden="true"></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true"><div class="in" id="sheetIn" tabindex="-1"></div></div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastB"></button></div>
 <div class="lock" id="lock" hidden></div>
 
 <script>
@@ -825,7 +835,7 @@ body.sanshaut .app>header{display:none}body.sanshaut .ptabs{top:0}
    BOUTON RETOUR / ÉVÉNEMENTS / DÉMARRAGE ... gestes (data-act) et lancement
    ========================================================================== */
 /* ================= CONFIG ================= */
-const VERSION = '9.191';
+const VERSION = '9.192';
 const HEURES_SEMAINE_DEFAUT = 38.67; // heures de contrat par semaine (réglable dans Achats plaisir)
 // Toutes les fonctionnalités (jeu, défis, séries, bilans, alertes, saisons, semaine, résumé, objectif, collection…) sont actives pour tout le monde :
 // plus d'interrupteurs dans Réglages. on() reste pour ne pas toucher aux appels ; l'ancienne préférence locale « off » est ignorée.
@@ -977,6 +987,58 @@ function entriesFromData(d) {
   return d.journal.map(r => { const p = parseMois(r.mois); const base = { mois: r.mois, lib: r.lib, cat: r.cat, montant: typeof r.montant === 'number' ? r.montant : Number(r.montant) }; return Object.assign({ id: 'r' + r.row, row: r.row, date: r.date || null, especes: !!r.especes, enLigne: !r.especes && !!r.enLigne, y: p ? p.y : null, m: p ? p.m : null, srv: Object.assign({}, base, { montant: r.montant }) }, base); });
 }
 
+/* ================= ACCESSIBILITÉ (9.192) ================= */
+// Réglages propres à l'appareil. Sans choix de la personne, on suit ceux du téléphone (contraste, animations).
+const contrasteOn = () => LS.get('accContraste', matchMedia('(prefers-contrast: more)').matches), calmeOn = () => LS.get('accCalme', matchMedia('(prefers-reduced-motion: reduce)').matches);
+const zoomTexte = () => ({ g: 1.15, tg: 1.3 })[LS.get('accTaille', '')] || 1;
+function appliquerAcces() {
+  const d = document.documentElement.dataset, t = LS.get('accTaille', '');
+  if (t) d.taille = t; else delete d.taille;
+  if (contrasteOn()) d.contraste = '1'; else delete d.contraste;
+  if (calmeOn()) d.calme = '1'; else delete d.calme;
+}
+// Lecteurs d'écran et clavier : après chaque affichage, tout ce qui se touche est annoncé comme un bouton, avec son état ;
+// une fenêtre ouverte met le reste de l'appli hors de portée, et le bouton utilisé garde sa place quand l'écran est redessiné.
+let accDernier = null, accAttente = 0, accAvant = null;
+const accCle = e => JSON.stringify(e.dataset) + e.id;
+function annoter() {
+  accAttente = 0;
+  // (les parts de l'anneau des Stats sont laissées de côté : la légende juste à côté ouvre la même chose)
+  document.querySelectorAll('[data-act]:not(button):not(a):not(input):not(select):not([role]):not(.veil):not(circle)').forEach(e => { e.setAttribute('role', 'button'); e.tabIndex = 0; });
+  document.querySelectorAll('[role=button]:not(button):not([tabindex])').forEach(e => { e.tabIndex = 0; });
+  document.querySelectorAll('.grp:not([role]):not([data-act])').forEach(e => { e.setAttribute('role', 'heading'); e.setAttribute('aria-level', '2'); });
+  document.querySelectorAll('button.tgl').forEach(e => { e.setAttribute('role', 'switch'); e.setAttribute('aria-checked', e.classList.contains('on')); });
+  document.querySelectorAll(':is(.seg,.anpills,.ptabs,.ctabs,.pdef)>button').forEach(e => e.setAttribute('aria-pressed', e.classList.contains('on')));
+  document.querySelectorAll('nav .tab').forEach(e => { if (e.classList.contains('on')) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); });
+  const j = document.querySelector('.gauge>button[data-act=jmode]'); if (j) { const t = j.parentNode.innerText.replace(/\?/g, '').replace(/\s+/g, ' ').trim().slice(0, 140); j.setAttribute('aria-label', t + '. Toucher pour passer de l\'argent restant au solde.'); }
+  const a = document.activeElement; if (accDernier && (!a || a === document.body)) { // l'écran vient d'être redessiné
+    const ouv = $('#sheet').classList.contains('on'), z = ouv ? $('#sheetIn') : document, e = [...z.querySelectorAll('button,[role=button]')].find(x => accCle(x) === accDernier);
+    if (e) e.focus({ preventScroll: true }); else if (ouv) $('#sheetIn').focus({ preventScroll: true }); }
+}
+function suivreFenetre() { // la fenêtre du bas s'ouvre ou se ferme
+  const s = $('#sheet'), on = s.classList.contains('on'), A = document.querySelector('.app'); if (A.inert === on) return;
+  if (on) { accAvant = accDernier; const t = $('#sheetIn .shead'); s.setAttribute('aria-label', t ? t.textContent.replace('‹', '').trim() : 'Fenêtre'); }
+  [A, document.querySelector('nav'), $('#plateau')].forEach(e => { e.inert = on; });
+  if (on && !s.contains(document.activeElement)) { accDernier = null; $('#sheetIn').focus({ preventScroll: true }); }
+  if (!on) { if (s.contains(document.activeElement)) document.activeElement.blur(); accDernier = accAvant; accAvant = null; if (!accAttente) accAttente = setTimeout(annoter, 80); }
+}
+function lancerAcces() {
+  new MutationObserver(() => { if (!accAttente) accAttente = setTimeout(annoter, 80); }).observe(document.body, { childList: true, subtree: true });
+  new MutationObserver(suivreFenetre).observe($('#sheet'), { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('focusin', e => { const b = e.target.closest && e.target.closest('button,[role=button]'); accDernier = b ? accCle(b) : null; });
+  document.addEventListener('keydown', e => {
+    if (/^(Tab|Arrow)/.test(e.key) && !(e.key !== 'Tab' && e.target.matches && e.target.matches('input,textarea,select'))) document.documentElement.dataset.clavier = '1'; // contour visible : seulement au clavier
+    if (e.key === 'Escape') { const P = $('#plein'), a = document.activeElement, on = $('#sheet').classList.contains('on');
+      if (P && getComputedStyle(P).display !== 'none') { e.preventDefault(); fermerPlein(); return; }
+      if (!on) return; e.preventDefault();
+      if (a && a.matches('input,textarea,select')) { accDernier = null; $('#sheetIn').focus({ preventScroll: true }); return; } // on quitte d'abord le champ
+      if (S.form && S.form.montant !== undefined && !S.form.id && (String(S.form.montant || '') || String(S.form.lib || ''))) { toast('Saisie pas enregistrée : ✕ pour fermer sans garder'); return; } // jamais de saisie perdue par Échap
+      ($('#sheetIn [data-act=close]') || $('#veil')).click(); return; }
+    const b = e.target; if ((e.key === 'Enter' || e.key === ' ') && b.matches && b.matches('[role=button]:not(button):not(a)')) { e.preventDefault(); b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true })); } });
+  document.addEventListener('pointerdown', () => { delete document.documentElement.dataset.clavier; }, true);
+  annoter();
+}
+
 /* ================= THÈME ================= */
 function themeDeBase() { // réglage clair/sombre de la personne, avant cosmétiques
   const t = LS.get('theme', 'auto');
@@ -988,7 +1050,7 @@ function appliquerTheme() {
   themeDeBase();
   try { appliquerCosmetiques(); } catch (e) { /* modules pas encore chargés au tout premier appel */ }
 }
-appliquerTheme();
+appliquerTheme(); appliquerAcces();
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', appliquerTheme);
 
 /* ================= API ================= */
@@ -2818,7 +2880,7 @@ function rendreForm() {
     <div class="fsp" id="fsp"></div>
     <input class="libin" id="lib" placeholder="Libellé (facultatif)" value="${esc(f.lib)}" autocomplete="off" maxlength="80" enterkeyhint="done">
     <div class="chips" id="libsug" style="margin:-4px 0 8px;${sugH ? '' : 'display:none'}">${sugH}</div>
-    <div class="pad">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k => `<button data-k="${k}">${k === '⌫' ? ico.back : k}</button>`).join('')}</div>
+    <div class="pad">${['1','2','3','4','5','6','7','8','9',',','0','⌫'].map(k => `<button data-k="${k}"${k === '⌫' ? ' aria-label="Effacer"' : k === ',' ? ' aria-label="Virgule"' : ''}>${k === '⌫' ? ico.back : k}</button>`).join('')}</div>
     ${f.type === 'Dépense' && f.mode === 'add' && !futur && enviesOn() ? `<button class="envlnk envbtn" data-act="env-depuis"><span class="ei">💭</span><span><b>Pas sûr ?</b><small>Mets-le en liste d'envies, on en reparle</small></span><span class="ea">›</span></button>` : ''}
     <div class="err" id="ferr"></div>
     <button class="go" data-act="save">${f.mode === 'edit' ? 'ENREGISTRER LES MODIFS' : futur ? 'PRÉVOIR POUR ' + esc(MOIS[f.m - 1].toUpperCase()) : 'ENREGISTRER'}</button>
@@ -3744,10 +3806,14 @@ function rendreReglages() {
     ${tg('avanceon', avanceOn(), 'Reçu en avance', "salaire reçu avant le 1er, compté le mois suivant")}
     <div class="opt" style="display:block"><span>📅 Compter pour le mois prochain<br><small class="muted" style="font-size:12px">bouton 📅 de la saisie, en fin de mois</small></span><div class="seg" style="margin:8px 0 2px">${[[5, '5 J'], [10, '10 J'], [15, '15 J'], [31, 'TOUT']].map(([k, l]) => `<button class="${msJours() === k ? 'on' : ''}" data-act="msjours" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="grp" style="margin-top:18px">AFFICHAGE</div>
-    <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, budgets, aides, envies, mode discret</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
+    <button class="opt" data-act="regaff" aria-expanded="${aff}"><span>Affichage et confort<br><small class="muted" style="font-size:12px">apparence, taille du texte, budgets, aides</small></span><span class="muted mono" style="font-size:12px;flex-shrink:0;margin-left:10px">${aff ? '▴' : '▾'}</span></button>
     ${aff ? `<div class="regaff">
     <div class="grp" style="margin:10px 0 0;letter-spacing:1px">APPARENCE</div>
     <div class="seg">${[['auto', 'AUTO'], ['light', 'CLAIR'], ['dark', 'SOMBRE']].map(([k, l]) => `<button class="${t === k ? 'on' : ''}" data-act="theme" data-t="${k}">${l}</button>`).join('')}</div>
+    <div class="grp" style="margin:12px 0 0;letter-spacing:1px">TAILLE DU TEXTE</div>
+    <div class="seg">${[['', 'NORMAL'], ['g', 'GRAND'], ['tg', 'TRÈS GRAND']].map(([k, l]) => `<button class="${LS.get('accTaille', '') === k ? 'on' : ''}" data-act="acctaille" data-t="${k}">${l}</button>`).join('')}</div>
+    <div style="margin-top:8px"></div>${tg('acccontraste', contrasteOn(), 'Contraste renforcé', 'textes gris plus foncés')}
+    ${tg('acccalme', calmeOn(), 'Moins d\'animations', 'aiguille et confettis à l\'arrêt')}
     <div class="grp" style="margin:12px 0 0;letter-spacing:1px">ORDRE DES BUDGETS SUR L'ACCUEIL</div>
     <div class="note" style="margin:2px 0 4px;display:block">${ob === 'perso' ? 'Mon ordre : celui que tu as choisi dans Réglages › Catégories et budgets (flèches ▲▼).' : 'Les plus urgents d\'abord : ceux proches de leur limite, puis ceux déjà dépassés, puis ceux bien tenus.'}</div>
     <div class="seg">${[['urgence', 'PLUS URGENTS'], ['perso', 'MON ORDRE']].map(([k, l]) => `<button class="${ob === k ? 'on' : ''}" data-act="ordreBud" data-t="${k}">${l}</button>`).join('')}</div>
@@ -4439,12 +4505,12 @@ function majBadgeProgres(e) {
 }
 function confettis() {
   const cv = document.createElement('canvas'), W = innerWidth, H = innerHeight;
-  cv.width = W; cv.height = H; cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99';
+  cv.width = W; cv.height = H; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99';
   document.body.appendChild(cv); const x = cv.getContext('2d');
   const cols = ['#D85A30', '#E8A33A', '#1D9E75', '#2B7FD8', '#F1EFE8'];
   const P = Array.from({ length: 90 }, () => ({ x: W / 2 + (Math.random() - .5) * 80, y: H * .35, vx: (Math.random() - .5) * 9, vy: -Math.random() * 9 - 3, r: Math.random() * 6 + 3, c: cols[Math.random() * cols.length | 0], a: Math.random() * 6 }));
   let t = 0; const step = () => { x.clearRect(0, 0, W, H); P.forEach(p => { p.vy += .25; p.x += p.vx; p.y += p.vy; p.a += .2; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.r / 2, -p.r / 4, p.r, p.r / 2); x.restore(); }); if (++t < 110) requestAnimationFrame(step); else cv.remove(); };
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(step); else cv.remove();
+  if (!calmeOn()) requestAnimationFrame(step); else cv.remove();
 }
 // --- Skins de jauge ---
 // (9.186, Théo) ni fond ni cadre : chaque jauge est dessinée à même le décor, traits aux couleurs du thème (var(--…))
@@ -4808,7 +4874,7 @@ const ECUSSONS = { blanche: ['lune', 0], cochon: ['canyon', 0], chrono: ['comete
   panier: ['station', 0], sourdine: ['ville', 0], poche: ['trounoir', 2], marathon: ['vaisseau', 1], halloween: ['citrouille', 0], paques: ['oeufs', 0], ete: ['plage', 0], noel: ['neige', 0], novsobre: ['feuilles', 0],
   janvier: ['aurore', 1], soldes: ['ville', 2], valentin: ['nebuleuse', 1], menage: ['station', 2], rentree: ['foret', 2], blackfriday: ['trounoir', 0] };
 let BADN = 0;
-const animOK = () => !matchMedia('(prefers-reduced-motion: reduce)').matches;
+const animOK = () => !calmeOn();
 const CADRES = { a: ['35 MM', 'GRAND ÉCRAN', 'LASER', '70 MM'], e: ['FIL COTON', 'FIL ARGENT', 'FIL OR', 'HOLO'] };
 function defsCadre(k) {
   return `<linearGradient id="${k}gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF4B8"/><stop offset=".5" stop-color="#E8B931"/><stop offset="1" stop-color="#9A6E0C"/></linearGradient>
@@ -5884,9 +5950,9 @@ function appliquerCosmetiques() {
 // --- Fêtes ---
 function celebrer() {
   if (Date.now() - (S._fete || 0) < 4000) return; S._fete = Date.now(); // (9.55) une seule fête à la fois (tirelire pleine + carte du jeu)
-  let f = cos('fete'); if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let f = cos('fete'); if (calmeOn()) return;
   if (f === 'confettis') return confettis();
-  const cv = document.createElement('canvas'), W = innerWidth, H = innerHeight; cv.width = W; cv.height = H; cv.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:99';
+  const cv = document.createElement('canvas'), W = innerWidth, H = innerHeight; cv.width = W; cv.height = H; cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99';
   document.body.appendChild(cv); const x = cv.getContext('2d'); let t = 0, P;
   const EMO = { supernova: ['🌟', '⭐', '💫', '✨', '🌠'], pieces: ['🪙'], etoiles: ['⭐', '✨', '🌟'], coeurs: ['💖', '💚', '💛', '💜'], neige: ['❄️', '❅', '❆'], billets: ['💶', '💵', '💸'], emojis: ['🥳', '🎉', '🎊', '🤑', '🙌', '🍾'] }[f];
   if (EMO) { f = 'pluie'; P = Array.from({ length: 42 }, () => ({ x: Math.random() * W, y: -Math.random() * H * .7, vy: (EMO[0] === '❄️' ? 1.3 : 3) + Math.random() * 3, vx: (Math.random() - .5) * (EMO[0] === '❄️' ? 1.4 : .6), a: Math.random() * 6, e: EMO[Math.floor(Math.random() * EMO.length)], s: 18 + Math.random() * 14 })); }
@@ -6030,7 +6096,7 @@ function ecranNiveau(avant, e, prestige) {
 }
 function xpFlottante(n) {
   const b = $('#hprog'); if (!b || n <= 0) return; const r = b.getBoundingClientRect();
-  const el = document.createElement('div'); el.className = 'xpf'; el.textContent = '+' + n + ' XP'; el.style.left = (r.left + r.width / 2) + 'px'; el.style.top = (r.bottom + 4) + 'px';
+  const el = document.createElement('div'); el.className = 'xpf'; el.textContent = '+' + n + ' XP'; const zt = zoomTexte(); el.style.left = (r.left + r.width / 2) / zt + 'px'; el.style.top = (r.bottom + 4) / zt + 'px';
   document.body.appendChild(el); setTimeout(() => el.remove(), 1700);
 }
 
@@ -6186,7 +6252,7 @@ function graphMois(l) {
   let s = `<svg viewBox="0 0 ${W + AXE_L} ${H}" style="width:100%" role="img" aria-label="Revenus et dépenses par mois">` + axeY(0, mx, y, W) + `<g transform="translate(${AXE_L} 0)">`;
   l.forEach((x, i) => {
     const o = x.reel ? 1 : 0.35, x0 = i * bw + 4, w = (bw - 8) / 2;
-    s += `<g data-act="gomois" data-m="${x.m}" style="cursor:pointer"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
+    s += `<g data-act="gomois" data-m="${x.m}" aria-label="${MOIS[x.m - 1]} : ouvrir le mois" style="cursor:pointer"><rect x="${i * bw}" y="0" width="${bw}" height="${H}" fill="transparent"/>
       <rect x="${x0}" y="${y(x.rev)}" width="${w}" height="${H - 16 - y(x.rev)}" rx="1.5" fill="none" stroke="var(--ok)" stroke-width="1.5" opacity="${o}"/>
       <rect x="${x0 + w + 1}" y="${y(x.dep)}" width="${w}" height="${H - 16 - y(x.dep)}" rx="1.5" fill="var(--ink)" opacity="${o * (x.dep > x.rev ? 1 : 0.8)}"/>
       ${x.dep > x.rev && x.reel ? `<circle cx="${x0 + w * 1.5}" cy="${y(x.dep) - 5}" r="2.5" fill="var(--bad)"/>` : ''}
@@ -6270,7 +6336,7 @@ function blocOuPart(cl, tot, prev, y, dern, o = {}) {
   // (9.131, Théo) TOUT · CHARGES · PLAISIR en pastilles discrètes (plus une 2e rangée d'onglets) ; glisser sur ce bloc change de vue
   h += `<div class="oupz"><div class="anpills">${[['tout', 'TOUT'], ['cha', 'CHARGES'], ['pla', 'PLAISIR']].map(([k, l]) => `<button class="${v === k ? 'on' : ''}" data-act="anvue" data-v="${k}">${l}</button>`).join('')}</div>`;
   if (!liste.length) { S._ep = ep; return h + `<div class="note">Rien dans ${v === 'cha' ? 'les charges' : 'le plaisir'} sur cette période.</div></div>`; }
-  h += `<div style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total), acts)}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span>${acts.length ? '<span style="width:8px"></span>' : ''}</div>` : ''}${noms.map((n, i) => `<${acts[i] ? 'button ' + acts[i] : 'div'} class="lgann" style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px;width:100%;text-align:left"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}${acts.length ? `<span class="muted" style="flex:none;width:8px;font-size:12px">${acts[i] ? '›' : ''}</span>` : ''}</${acts[i] ? 'button' : 'div'}>`).join('')}</div></div>`;
+  h += `<div class="anlig" style="display:flex;gap:12px;align-items:center">${anneauSVG(C, op, coul, e0(total), acts)}<div style="flex:1;min-width:0">${CP ? `<div class="mono muted" style="display:flex;justify-content:flex-end;gap:6px;font-size:10px;letter-spacing:.5px"><span>${esc(labC)}</span><span style="width:38px;text-align:right">${esc(labP)}</span>${acts.length ? '<span style="width:8px"></span>' : ''}</div>` : ''}${noms.map((n, i) => `<${acts[i] ? 'button ' + acts[i] : 'div'} class="lgann" style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:13.5px;width:100%;text-align:left"><i style="flex:none;width:10px;height:10px;border-radius:3px;background:${coul[i]};opacity:${op[i]}"></i><span style="flex:1;min-width:0;overflow:hidden;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere">${esc(n)}</span><b style="flex:none">${C[i]} €</b>${CP ? `<small class="muted" style="flex:none;font-size:12px;width:38px;text-align:right">${CP[i]} €</small>` : ''}${acts.length ? `<span class="muted" style="flex:none;width:8px;font-size:12px">${acts[i] ? '›' : ''}</span>` : ''}</${acts[i] ? 'button' : 'div'}>`).join('')}</div></div>`;
   h += `<div class="note muted" style="display:block;margin-top:4px;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Sur ${e0(total)} · ${per}</div>`; // (9.132, Théo) sur une ligne : les catégories en gain net (ex. paris sportifs) sont expliquées dans le « ? » // (9.125, Théo) l'explication passe dans le « ? »
   if (v === 'cha') { const abo = cl.filter(n => cm[n] && cm[n].groupe === 'Abonnements').reduce((t, n) => t + tot[n], 0), sT = somme(cl, tot); // (9.122) le poids des abonnements
     if (abo >= 0.5 && sT > 0) h += `<div class="note" style="display:block;margin-top:4px">📺 Abonnements : <b>${e0(abo)}</b> · ${Math.round(abo / sT * 100)} € sur 100 € dépensés</div>`; }
@@ -6453,7 +6519,7 @@ function verrouiller(msg) {
 // La clé est fabriquée toute seule (la personne n'en voit jamais). La sauvegarde Drive se propose ensuite (rappel de l'appli).
 // (9.147) Réglages de ce téléphone (thème, style, favoris ★, ordres, options, étapes cochées…) : gardés dans les sauvegardes (Drive et fichier) avec le classeur.
 // Jamais ce qui est propre à l'appareil (clé, mode, lien, envois en attente, copie de travail, état de la sauvegarde Drive).
-const LOCAL_APPAREIL = ['key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'copieDrive', 'copieFaits', 'demSync', 'compte', 'compteFin', 'compteErr', 'codeAtt', 'sauvPlus'];
+const LOCAL_APPAREIL = ['accTaille', 'accContraste', 'accCalme', 'key', 'api', 'mode', 'telDepuis', 'svg', 'svgRappel', 'queue', 'rejets', 'cache', 'majVue', 'prefSecours', 'prefAvant', 'expLe', 'copieDepuis', 'copieVu', 'copieDrive', 'copieFaits', 'demSync', 'compte', 'compteFin', 'compteErr', 'codeAtt', 'sauvPlus'];
 function exporterLocal() {
   const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (!k || !k.startsWith(PREFIXE_LS)) continue; const n = k.slice(PREFIXE_LS.length); if (LOCAL_APPAREIL.includes(n)) continue; try { o[n] = JSON.parse(localStorage.getItem(k)); } catch (e) {} } } catch (e) {}
   return o;
@@ -7691,6 +7757,9 @@ document.addEventListener('click', ev => {
     case 'rapreel-ok': LS.set('rapReelVu', LS.get('rapReelVu', []).concat(el.dataset.k + '|' + el.dataset.id).slice(-40)); rendre(true); toast('Noté : même montant que prévu'); break;
     case 'reelon': LS.set('reelOn', !reelOn()); rendreReglages(); rendre(true); break;
     case 'livretslies': LS.set('livretsLies', !LS.get('livretsLies', false)); rendreReglages(); rendre(true); break; // (9.164)
+    case 'acctaille': { const z = el.dataset.t; if (z) LS.set('accTaille', z); else LS.del('accTaille'); appliquerAcces(); rendreReglages(); rendre(true); break; } // (9.192)
+    case 'acccontraste': LS.set('accContraste', !contrasteOn()); appliquerAcces(); rendreReglages(); rendre(true); break;
+    case 'acccalme': LS.set('accCalme', !calmeOn()); appliquerAcces(); rendreReglages(); rendre(true); break;
     case 'envieson': LS.set('enviesOff', enviesOn()); rendreReglages(); rendre(true); break;
     case 'ecartdep': LS.set('ecartDep', !ecartDepOn()); rendreReglages(); break;
     case 's-ecdep': S.form.ecDep = !S.form.ecDep; majSolde(); break;
@@ -7854,6 +7923,7 @@ if (S.mode === 'tel') setTimeout(() => moteurTel().then(m => {
 if (DEPART_SANS_TABLEUR && S.api && S.mode !== 'tel' && LS.get('demSync', false)) setTimeout(() => { const j = 86400000, ex = LS.get('expLe', null), depuis = LS.get('copieDepuis', 0) || (LS.set('copieDepuis', Date.now()), Date.now());
   if (Date.now() - Math.max(ex ? ex.t : 0, depuis) < 90 * j || Date.now() - LS.get('copieVu', 0) < 7 * j) return;
   LS.set('copieVu', Date.now()); toast('Pense à garder une copie de ton budget (tous les 3 mois)', 'COPIER', () => exporterFichier()); }, 6000);
+lancerAcces();
 if (!S.key || (!S.api && S.mode !== 'tel')) verrouiller(); else { rendre(); rafraichir(true); pomper(); if (/[?&]saisie=1/.test(location.search)) { ouvrirSaisie(null); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } }
 // (9.27) Mises à jour automatiques : quand une nouvelle version est installée, l'appli se recharge d'elle-même
 // (jamais pendant une saisie : elle attend que la fenêtre soit fermée). Au retour au premier plan (Firefox garde l'appli
